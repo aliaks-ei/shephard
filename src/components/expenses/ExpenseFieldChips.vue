@@ -176,7 +176,8 @@ import { computed, ref } from 'vue'
 import type { QPopupProxy } from 'quasar'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import type { PlanOption } from 'src/types'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDateInput, formatDateRelative } from 'src/utils/date'
 import { formatDateRange } from 'src/utils/plans'
 
@@ -209,6 +210,8 @@ const props = defineProps<{
   expenseDate: string
   disable: boolean
 }>()
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   'update:categoryId': [value: string | null]
@@ -244,9 +247,9 @@ function isCategoryOver(option: CategoryOption): boolean {
 function categoryBalanceLabel(option: CategoryOption): string {
   const currencyCode = props.planCurrency ?? 'EUR'
   if (isCategoryOver(option)) {
-    return `${formatCurrency(option.actualAmount - option.plannedAmount, currencyCode)} over`
+    return `${format(option.actualAmount - option.plannedAmount, currencyCode)} over`
   }
-  return `${formatCurrency(Math.max(option.remainingAmount, 0), currencyCode)} left`
+  return `${format(Math.max(option.remainingAmount, 0), currencyCode)} left`
 }
 </script>
 

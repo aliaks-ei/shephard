@@ -1,13 +1,19 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
 import TemplateReadOnlyView from './TemplateReadOnlyView.vue'
 import { createMockCategories } from 'test/fixtures'
 import type { TemplateItemUI } from 'src/types'
+import { usePreferencesStore } from 'src/stores/preferences'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 type TemplateReadOnlyViewProps = ComponentProps<typeof TemplateReadOnlyView>
 
@@ -155,5 +161,23 @@ describe('TemplateReadOnlyView', () => {
     })
     const manager = wrapper.findComponent({ name: 'CategoryItemsManager' })
     expect(manager.props('showItemCount')).toBe(true)
+  })
+
+  it('should mask the total amount in privacy mode', async () => {
+    const wrapper = renderComponent({
+      form: { name: 'Test Template', duration: 'weekly', currency: 'USD' },
+      categoryGroups: mockCategoryGroups,
+      categories: createMockCategories(),
+      totalAmount: 100,
+      currency: 'USD',
+      allExpanded: false,
+    })
+    expect(wrapper.text()).toContain('$100.00')
+
+    usePreferencesStore().preferences.isPrivacyModeEnabled = true
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('$****')
+    expect(wrapper.text()).not.toContain('100.00')
   })
 })

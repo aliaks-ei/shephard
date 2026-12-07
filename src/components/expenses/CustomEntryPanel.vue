@@ -101,7 +101,6 @@
         :amount="effectiveAmount"
         :currency="(selectedPlan?.currency as CurrencyCode) ?? null"
         :category-option="selectedCategoryOption ?? null"
-        :masked="isPrivacyModeEnabled"
       />
     </div>
 
@@ -165,18 +164,12 @@ import ExpenseFieldChips, { type CategoryStatus } from './ExpenseFieldChips.vue'
 import AmountKeypad from './AmountKeypad.vue'
 import BudgetImpactCard from './BudgetImpactCard.vue'
 import type { ExpenseSuggestion } from 'src/composables/useExpenseRegistration'
-import {
-  formatCurrency,
-  formatCurrencyPrivate,
-  getCurrencySymbol,
-  isValidCurrencyCode,
-  type CurrencyCode,
-} from 'src/utils/currency'
+import { getCurrencySymbol, isValidCurrencyCode, type CurrencyCode } from 'src/utils/currency'
 import { parseDecimalInput } from 'src/utils/decimal'
 import { amountToKeypadText, applyKeypadKey, type KeypadKey } from 'src/utils/amount-keypad'
 import { useAICategorization } from 'src/composables/useAICategorization'
 import { useCurrencyConversion } from 'src/composables/useCurrencyConversion'
-import { usePreferencesStore } from 'src/stores/preferences'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 
 type Plan = {
   id: string
@@ -239,8 +232,7 @@ const emit = defineEmits<{
 }>()
 
 const $q = useQuasar()
-const preferencesStore = usePreferencesStore()
-const isPrivacyModeEnabled = computed(() => preferencesStore.isPrivacyModeEnabled)
+const { format } = useMoneyFormat()
 
 const ExpensePhotoAnalysisSection = defineAsyncComponent(
   () => import('./ExpensePhotoAnalysisSection.vue'),
@@ -395,9 +387,7 @@ const visibleSuggestions = computed(() => {
 
 function suggestionAmountLabel(suggestion: ExpenseSuggestion): string {
   const currencyCode = isValidCurrencyCode(suggestion.currency) ? suggestion.currency : 'EUR'
-  return isPrivacyModeEnabled.value
-    ? formatCurrencyPrivate(currencyCode)
-    : formatCurrency(suggestion.amount, currencyCode)
+  return format(suggestion.amount, currencyCode)
 }
 
 function resetAiState(name: string) {
@@ -531,10 +521,7 @@ const convertedAmountDisplay = computed(() => {
     return ''
   }
 
-  return formatCurrency(
-    conversionResult.value.convertedAmount,
-    props.selectedPlan.currency as CurrencyCode,
-  )
+  return format(conversionResult.value.convertedAmount, props.selectedPlan.currency as CurrencyCode)
 })
 
 const handleUpdateAmount = (value: number | string | null) => {

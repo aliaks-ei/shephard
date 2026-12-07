@@ -52,14 +52,14 @@
       >
         <div class="column items-end">
           <q-item-label class="text-weight-bold text-amount">
-            {{ formatCurrency(expense.amount, currency) }}
+            {{ format(expense.amount, currency) }}
           </q-item-label>
           <q-item-label
             v-if="expense.original_amount && expense.original_currency"
             caption
             class="text-caption text-amount"
           >
-            {{ formatCurrency(expense.original_amount, expense.original_currency as CurrencyCode) }}
+            {{ format(expense.original_amount, expense.original_currency as CurrencyCode) }}
           </q-item-label>
         </div>
       </q-item-section>
@@ -105,14 +105,14 @@
       <div class="row items-center q-gutter-sm">
         <div class="column items-end">
           <q-item-label class="text-weight-bold text-amount">
-            {{ formatCurrency(expense.amount, currency) }}
+            {{ format(expense.amount, currency) }}
           </q-item-label>
           <q-item-label
             v-if="expense.original_amount && expense.original_currency"
             caption
             class="text-caption text-amount"
           >
-            {{ formatCurrency(expense.original_amount, expense.original_currency as CurrencyCode) }}
+            {{ format(expense.original_amount, expense.original_currency as CurrencyCode) }}
           </q-item-label>
         </div>
         <q-btn
@@ -137,7 +137,8 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDayInline } from 'src/utils/date'
 import { DEFAULT_CATEGORY_COLOR } from 'src/utils/categories'
 import { useExpenseActions } from 'src/composables/useExpenseActions'
@@ -165,6 +166,8 @@ const props = withDefaults(defineProps<ExpenseListItemProps>(), {
   showDate: true,
   itemClass: '',
 })
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   deleted: []

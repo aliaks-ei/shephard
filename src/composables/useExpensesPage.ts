@@ -9,7 +9,8 @@ import { queryKeys } from 'src/queries/query-keys'
 import { useUserStore } from 'src/stores/user'
 import { usePreferencesStore } from 'src/stores/preferences'
 import { useNetworkStatus } from './useNetworkStatus'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDateRelative } from 'src/utils/date'
 import { buildActivitySummary } from 'src/utils/activity-summary'
 import type { ExpenseSort, ExpenseWithCategoryAndPlan } from 'src/api'
@@ -17,6 +18,7 @@ import type { ExpenseSort, ExpenseWithCategoryAndPlan } from 'src/api'
 export function useExpensesPage() {
   const userStore = useUserStore()
   const preferencesStore = usePreferencesStore()
+  const { format, isMasked } = useMoneyFormat()
   const userId = computed(() => userStore.userProfile?.id)
   const searchQuery = ref('')
   const debouncedSearchQuery = refDebounced(searchQuery, 300)
@@ -93,9 +95,9 @@ export function useExpensesPage() {
     const first = groupExpenses[0]
     if (!first) return ''
     const currency = expenseCurrency(first)
-    if (preferencesStore.isPrivacyModeEnabled) return formatCurrencyPrivate(currency)
+    if (isMasked.value) return format(null, currency)
     if (groupExpenses.some((expense) => expenseCurrency(expense) !== currency)) return ''
-    return formatCurrency(
+    return format(
       groupExpenses.reduce((sum, expense) => sum + expense.amount, 0),
       currency,
     )
@@ -140,9 +142,7 @@ export function useExpensesPage() {
     const currency = summary.currency as CurrencyCode
     const peak = Math.max(...summary.days.map((day) => day.total), 0)
     return {
-      monthTotalLabel: preferencesStore.isPrivacyModeEnabled
-        ? formatCurrencyPrivate(currency)
-        : formatCurrency(summary.monthTotal, currency),
+      monthTotalLabel: format(summary.monthTotal, currency),
       // Bar heights as a share of the busiest day; empty days keep a small stub
       days: summary.days.map((day, index) => ({
         date: day.date,

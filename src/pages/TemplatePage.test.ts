@@ -1,4 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils'
+import { createTestingPinia } from '@pinia/testing'
 import { it, expect, vi, beforeEach, describe } from 'vitest'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
 import { ref } from 'vue'
@@ -8,6 +9,10 @@ import type { TemplateItemUI } from 'src/types'
 import type { TemplateCategoryGroup } from 'src/composables/useTemplateItems'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 const mockRouterPush = vi.fn()
 const mockRoute = {

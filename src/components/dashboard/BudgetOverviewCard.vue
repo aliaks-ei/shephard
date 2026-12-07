@@ -127,11 +127,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePreferencesStore } from 'src/stores/preferences'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import { useCountUp } from 'src/composables/useCountUp'
 import { getStatusText, getPlanPace, type PlanPaceStatus } from 'src/utils/plans'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { PlanWithPermission } from 'src/api'
 import type { DashboardPlanOverview } from 'src/composables/useDashboardOverview'
 
@@ -148,7 +148,7 @@ const props = defineProps<{
   isRetrying?: boolean
 }>()
 
-const preferencesStore = usePreferencesStore()
+const { format, isMasked } = useMoneyFormat()
 
 const PACE_LABELS: Record<PlanPaceStatus, string> = {
   'on-track': 'On track',
@@ -185,7 +185,7 @@ const overallProgress = computed(() => {
 })
 
 const { displayValue: animatedRemaining } = useCountUp(remainingBudget, {
-  enabled: () => !preferencesStore.isPrivacyModeEnabled,
+  enabled: () => !isMasked.value,
 })
 
 // "€708,10" -> "€708" + ",10", so the cents can sit smaller than the units
@@ -207,12 +207,7 @@ function retry(): void {
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.plan.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 </script>
 

@@ -1,3 +1,4 @@
+import { createTestingPinia } from '@pinia/testing'
 import { it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
@@ -6,6 +7,17 @@ import { createMockExpenseWithCategory } from 'test/fixtures/expenses'
 import type { CurrencyCode } from 'src/utils/currency'
 
 installQuasarPlugin()
+
+function enablePrivacyMode() {
+  createTestingPinia({
+    createSpy: vi.fn,
+    initialState: { preferences: { preferences: { isPrivacyModeEnabled: true } } },
+  })
+}
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 const deleteExpenseMock = vi.fn()
 const confirmDeleteExpenseMock = vi.fn()
@@ -227,4 +239,25 @@ it('should apply itemClass prop', () => {
 
   const qItem = wrapper.findComponent({ name: 'QItem' })
   expect(qItem.classes()).toContain('q-px-md')
+})
+
+it('should show the amount when privacy mode is off', () => {
+  const wrapper = mount(ExpenseListItem, { props: defaultProps })
+
+  expect(wrapper.text()).toContain('$25.50')
+})
+
+it('should mask the amount and the original amount in privacy mode', () => {
+  enablePrivacyMode()
+  const wrapper = mount(ExpenseListItem, {
+    props: {
+      ...defaultProps,
+      expense: { ...mockExpense, original_amount: 30, original_currency: 'EUR' },
+    },
+  })
+
+  expect(wrapper.text()).toContain('$****')
+  expect(wrapper.text()).toContain('€****')
+  expect(wrapper.text()).not.toContain('25.50')
+  expect(wrapper.text()).not.toContain('30,00')
 })

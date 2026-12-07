@@ -157,7 +157,7 @@
                 <q-item-section>
                   <q-item-label>{{ item.name }}</q-item-label>
                   <q-item-label caption>
-                    {{ formatCurrency(item.amount, currency) }}
+                    {{ format(item.amount, currency) }}
                   </q-item-label>
                 </q-item-section>
               </q-item>
@@ -173,7 +173,8 @@
 import { ref, computed } from 'vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { PlanItem } from 'src/api/plans'
 
 type CategoryGroup = {
@@ -191,6 +192,8 @@ const props = defineProps<{
   isLoading?: boolean
   selectedCategoryId?: string | null
 }>()
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   'item-selected': [items: PlanItem[]]

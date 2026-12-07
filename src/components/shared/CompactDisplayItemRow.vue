@@ -43,7 +43,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   (e: 'click'): void
@@ -67,7 +70,7 @@ const props = withDefaults(
   },
 )
 
-const formattedAmount = computed(() => formatCurrency(props.amount, props.currency))
+const formattedAmount = computed(() => format(props.amount, props.currency))
 
 const nameClass = computed(() => {
   if (props.muted) {

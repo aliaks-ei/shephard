@@ -69,9 +69,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
-import { usePreferencesStore } from 'src/stores/preferences'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { getCategoryToneStyle } from 'src/utils/categories'
 import type { PlanWithPermission } from 'src/api'
 import type { DashboardPlanOverview } from 'src/composables/useDashboardOverview'
@@ -89,7 +89,7 @@ const props = defineProps<{
 }>()
 
 const $q = useQuasar()
-const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 const spentCategories = computed(() =>
   [...(props.overview?.categoryBudgets ?? [])]
@@ -118,12 +118,7 @@ const stackLabel = computed(() =>
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.plan.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 
 function retry(): void {

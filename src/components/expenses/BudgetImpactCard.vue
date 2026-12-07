@@ -21,11 +21,7 @@
     </div>
     <div class="budget-impact__text q-mt-sm">
       <span class="text-amount text-weight-bold budget-impact__amount">
-        {{
-          masked
-            ? formatCurrencyPrivate(currency)
-            : formatCurrency(Math.abs(newRemainingAmount), currency)
-        }}
+        {{ format(Math.abs(newRemainingAmount), currency) }}
       </span>
       {{ newRemainingAmount >= 0 ? 'left' : 'over' }} in {{ categoryOption.label }} after this
     </div>
@@ -34,7 +30,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { getCategoryToneStyle } from 'src/utils/categories'
 
 interface CategoryOption {
@@ -52,10 +49,11 @@ interface Props {
   amount: number | null
   currency: CurrencyCode | null
   categoryOption: CategoryOption | null
-  masked?: boolean
 }
 
 const props = defineProps<Props>()
+
+const { format } = useMoneyFormat()
 
 const toneStyle = computed(() => getCategoryToneStyle(props.categoryOption?.color))
 
