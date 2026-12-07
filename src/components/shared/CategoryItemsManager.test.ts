@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import type { ComponentProps } from 'vue-component-type-helpers'
@@ -32,6 +33,10 @@ vi.mock('src/composables/useEnrichedCategories', () => ({
 }))
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 type CategoryItemsManagerProps = ComponentProps<typeof CategoryItemsManager>
 

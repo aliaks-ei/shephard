@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
@@ -8,6 +9,10 @@ import PlanSummaryCard from './PlanSummaryCard.vue'
 import type { PlanWithItems } from 'src/api'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 vi.mock('src/utils/currency', () => ({
   formatCurrency: vi.fn((amount: number, currency: string) => `${currency} ${amount.toFixed(2)}`),

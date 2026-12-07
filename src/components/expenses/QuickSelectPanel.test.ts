@@ -1,4 +1,5 @@
-import { it, expect, vi } from 'vitest'
+import { createTestingPinia } from '@pinia/testing'
+import { it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
@@ -8,6 +9,10 @@ import { createMockCategories } from 'test/fixtures/categories'
 import type { PlanOption } from 'src/types'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 vi.mock('src/queries/categories', () => ({
   useCategoriesQuery: vi.fn(() => ({

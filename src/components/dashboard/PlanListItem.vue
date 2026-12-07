@@ -71,10 +71,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDateRange } from 'src/utils/plans'
 import { useUserStore } from 'src/stores/user'
-import { usePreferencesStore } from 'src/stores/preferences'
 import type { PlanWithPermission } from 'src/api'
 import { getBudgetRemainingColorClass } from 'src/utils/budget'
 import type { DashboardPlanOverview } from 'src/composables/useDashboardOverview'
@@ -93,7 +93,7 @@ const props = defineProps<{
 }>()
 
 const userStore = useUserStore()
-const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 const isOwner = computed(() => props.plan.owner_id === userStore.userProfile?.id)
 const isViewOnly = computed(() => props.plan.permission_level === 'view')
@@ -111,12 +111,7 @@ const remainingColorClass = computed(() => getBudgetRemainingColorClass(progress
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.plan.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 
 function retry(): void {

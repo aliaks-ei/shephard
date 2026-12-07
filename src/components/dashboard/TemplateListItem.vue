@@ -45,9 +45,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { useUserStore } from 'src/stores/user'
-import { usePreferencesStore } from 'src/stores/preferences'
 import type { TemplateWithPermission } from 'src/api'
 
 const emit = defineEmits<{
@@ -59,7 +59,7 @@ const props = defineProps<{
 }>()
 
 const userStore = useUserStore()
-const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 const isOwner = computed(() => props.template.owner_id === userStore.userProfile?.id)
 const isViewOnly = computed(() => props.template.permission_level === 'view')
@@ -70,11 +70,6 @@ function formatDuration(duration: string): string {
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.template.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 </script>

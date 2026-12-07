@@ -1,10 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type * as Quasar from 'quasar'
 
 import EditableItemRow from './EditableItemRow.vue'
 import type { BaseItemUI } from 'src/types'
+import { usePreferencesStore } from 'src/stores/preferences'
 
 const { mockScreen } = vi.hoisted(() => ({
   mockScreen: { lt: { md: false } },
@@ -19,6 +21,10 @@ vi.mock('quasar', async (importOriginal) => {
 })
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 const baseItem: BaseItemUI = {
   id: 'i1',
@@ -89,6 +95,30 @@ describe('EditableItemRow', () => {
     expect(amountRules.map((rule) => rule(''))).toContain('Enter an amount')
     expect(amountRules.map((rule) => rule('0'))).toContain('Must be above 0')
     expect(amountRules.every((rule) => rule('9,99') === true)).toBe(true)
+  })
+
+  it('masks the amount in privacy mode until the field is focused', async () => {
+    const wrapper = renderRow()
+    usePreferencesStore().preferences.isPrivacyModeEnabled = true
+    await wrapper.vm.$nextTick()
+    const amountInput = wrapper.findAll('.q-input')[1]
+
+    expect((amountInput?.element as HTMLInputElement).value).toBe('****')
+
+    await amountInput?.trigger('focus')
+    expect((amountInput?.element as HTMLInputElement).value).toBe('12')
+
+    await amountInput?.trigger('blur')
+    expect((amountInput?.element as HTMLInputElement).value).toBe('****')
+  })
+
+  it('validates the real amount behind the mask', () => {
+    const wrapper = renderRow({ modelValue: { ...baseItem, amount: 0 } })
+    const amountRules = wrapper.findAllComponents({ name: 'QInput' })[1]?.props('rules') as ((
+      val: unknown,
+    ) => true | string)[]
+
+    expect(amountRules.map((rule) => rule('****'))).toContain('Must be above 0')
   })
 
   it('shows the Fixed badge only for fixed payments', async () => {

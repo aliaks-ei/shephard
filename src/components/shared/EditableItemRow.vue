@@ -58,7 +58,7 @@
       </span>
 
       <q-input
-        :model-value="displayAmount"
+        :model-value="amountInputValue"
         :rules="amountRules"
         :prefix="currencySymbol"
         class="editable-item-row__amount"
@@ -72,6 +72,8 @@
         no-error-icon
         hide-bottom-space
         @update:model-value="updateAmount"
+        @focus="isAmountFocused = true"
+        @blur="isAmountFocused = false"
       />
 
       <q-btn
@@ -143,7 +145,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { QSlideItem, useQuasar, type QInput } from 'quasar'
-import { formatCurrency, getCurrencySymbol, type CurrencyCode } from 'src/utils/currency'
+import { getCurrencySymbol, PRIVATE_AMOUNT_MASK, type CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { parseDecimalInput } from 'src/utils/decimal'
 import type { BaseItemUI } from 'src/types'
 
@@ -164,11 +167,19 @@ const props = withDefaults(
 )
 
 const $q = useQuasar()
+const { format, isMasked } = useMoneyFormat()
 const nameInputRef = ref<QInput | null>(null)
 
 const currencySymbol = computed(() => getCurrencySymbol(props.currency))
-const formattedAmount = computed(() => formatCurrency(props.modelValue.amount, props.currency))
+const formattedAmount = computed(() => format(props.modelValue.amount, props.currency))
 const displayAmount = computed(() => (props.modelValue.amount ? props.modelValue.amount : ''))
+const isAmountFocused = ref(false)
+// Privacy mode masks the amount until the user focuses the field to edit it
+const amountInputValue = computed(() =>
+  isMasked.value && !isAmountFocused.value && displayAmount.value !== ''
+    ? PRIVATE_AMOUNT_MASK
+    : displayAmount.value,
+)
 const fixedAriaChecked = computed(() => String(props.modelValue.isFixedPayment))
 const menuLabel = computed(() => `Actions for ${props.modelValue.name.trim() || 'unnamed item'}`)
 
@@ -179,10 +190,14 @@ const swipeAttrs = computed(() =>
 )
 
 const nameRules = [(val: string | null | undefined) => !!val?.trim() || 'Item name is required']
+// A masked field still validates the real amount behind the mask
+function amountToValidate(val: string | number | null | undefined) {
+  return parseDecimalInput(val === PRIVATE_AMOUNT_MASK ? props.modelValue.amount : val)
+}
 const amountRules = [
-  (val: string | number | null | undefined) => parseDecimalInput(val) !== null || 'Enter an amount',
+  (val: string | number | null | undefined) => amountToValidate(val) !== null || 'Enter an amount',
   (val: string | number | null | undefined) =>
-    (parseDecimalInput(val) ?? 0) > 0 || 'Must be above 0',
+    (amountToValidate(val) ?? 0) > 0 || 'Must be above 0',
 ]
 
 function emitUpdate(changes: Partial<BaseItemUI>): void {

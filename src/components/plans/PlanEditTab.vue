@@ -102,7 +102,8 @@ import CategoryItemsManager from 'src/components/shared/CategoryItemsManager.vue
 import type { Category } from 'src/api'
 import type { ItemDraft, PlanItemUI } from 'src/types'
 import type { CategoryGroup } from 'src/composables/useItemsManager'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 
 interface Props {
   form: {
@@ -123,7 +124,7 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const formattedTotal = computed(() => formatCurrency(props.totalAmount, props.currency))
+const formattedTotal = computed(() => format(props.totalAmount, props.currency))
 
 const emit = defineEmits<{
   (e: 'submit'): void
@@ -133,6 +134,8 @@ const emit = defineEmits<{
   (e: 'remove-item', itemId: string): void
   (e: 'add-item', categoryId: string, categoryColor: string, draft: ItemDraft): void
 }>()
+
+const { format } = useMoneyFormat()
 
 const formRef = ref<QForm>()
 

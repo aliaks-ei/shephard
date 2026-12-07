@@ -61,7 +61,7 @@
               </div>
               <div class="col-auto row items-center q-gutter-sm">
                 <div class="text-weight-bold text-primary">
-                  {{ formatCurrency(scope.opt.total, scope.opt.currency) }}
+                  {{ format(scope.opt.total, scope.opt.currency) }}
                 </div>
               </div>
             </div>
@@ -90,8 +90,10 @@
 <script setup lang="ts">
 import SectionHeader from 'src/components/shared/SectionHeader.vue'
 import TemplateCard from 'src/components/templates/TemplateCard.vue'
-import { formatCurrency } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { TemplateWithItems } from 'src/api'
+
+const { format } = useMoneyFormat()
 
 interface TemplateOption {
   id: string

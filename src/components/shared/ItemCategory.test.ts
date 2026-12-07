@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import type { ComponentProps } from 'vue-component-type-helpers'
@@ -8,6 +9,10 @@ import ItemCategory from './ItemCategory.vue'
 import type { BaseItemUI } from 'src/types'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 type ItemCategoryProps = ComponentProps<typeof ItemCategory>
 

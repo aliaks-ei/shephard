@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
@@ -8,6 +9,10 @@ import { createMockCategories } from 'test/fixtures'
 import type { TemplateItemUI } from 'src/types'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 type TemplateEditViewProps = ComponentProps<typeof TemplateEditView>
 

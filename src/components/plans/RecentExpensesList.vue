@@ -123,7 +123,7 @@
                 <div class="row items-center q-gutter-sm">
                   <div class="column items-end">
                     <q-item-label class="text-weight-bold text-amount">
-                      {{ formatCurrency(expense.amount, currency) }}
+                      {{ format(expense.amount, currency) }}
                     </q-item-label>
                     <q-item-label
                       v-if="expense.original_amount && expense.original_currency"
@@ -131,10 +131,7 @@
                       class="text-caption text-amount"
                     >
                       {{
-                        formatCurrency(
-                          expense.original_amount,
-                          expense.original_currency as CurrencyCode,
-                        )
+                        format(expense.original_amount, expense.original_currency as CurrencyCode)
                       }}
                     </q-item-label>
                   </div>
@@ -175,19 +172,14 @@
               <div class="row items-center q-gutter-sm">
                 <div class="column items-end">
                   <q-item-label class="text-weight-bold text-amount">
-                    {{ formatCurrency(expense.amount, currency) }}
+                    {{ format(expense.amount, currency) }}
                   </q-item-label>
                   <q-item-label
                     v-if="expense.original_amount && expense.original_currency"
                     caption
                     class="text-caption text-amount"
                   >
-                    {{
-                      formatCurrency(
-                        expense.original_amount,
-                        expense.original_currency as CurrencyCode,
-                      )
-                    }}
+                    {{ format(expense.original_amount, expense.original_currency as CurrencyCode) }}
                   </q-item-label>
                 </div>
                 <q-btn
@@ -234,7 +226,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDayInline } from 'src/utils/date'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
 import { useExpenseActions } from 'src/composables/useExpenseActions'
@@ -247,6 +240,8 @@ const props = defineProps<{
   canEdit?: boolean
   canAddExpenses?: boolean
 }>()
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   (e: 'view-all'): void

@@ -46,8 +46,10 @@ export function formatCurrencyWithSign(
   return value < 0 ? `−${formatted}` : formatted
 }
 
+export const PRIVATE_AMOUNT_MASK = '****'
+
 export function formatCurrencyPrivate(currencyCode: CurrencyCode): string {
-  return `${getCurrencySymbol(currencyCode)}****`
+  return `${getCurrencySymbol(currencyCode)}${PRIVATE_AMOUNT_MASK}`
 }
 
 export function isValidCurrencyCode(code: string): code is CurrencyCode {

@@ -26,7 +26,7 @@
             <div class="text-center">
               <div class="text-caption text-caption-secondary">Budget</div>
               <div class="text-body1 text-weight-bold text-amount">
-                {{ formatCurrency(category?.plannedAmount || 0, currency) }}
+                {{ format(category?.plannedAmount || 0, currency) }}
               </div>
             </div>
           </div>
@@ -34,7 +34,7 @@
             <div class="text-center">
               <div class="text-caption text-caption-secondary">Spent</div>
               <div class="text-body1 text-weight-bold text-amount">
-                {{ formatCurrency(category?.actualAmount || 0, currency) }}
+                {{ format(category?.actualAmount || 0, currency) }}
               </div>
             </div>
           </div>
@@ -47,7 +47,7 @@
                 class="text-body1 text-weight-bold text-amount"
                 :class="{ 'text-over': isOver }"
               >
-                {{ formatCurrency(balanceAmount, currency) }}
+                {{ format(balanceAmount, currency) }}
               </div>
             </div>
           </div>
@@ -158,7 +158,7 @@
                     class="text-amount"
                     :class="item.is_completed ? 'text-faint' : ''"
                   >
-                    {{ formatCurrency(item.amount, currency) }}
+                    {{ format(item.amount, currency) }}
                   </span>
                 </q-item-label>
               </q-item-section>
@@ -201,7 +201,7 @@
                   </q-item-label>
                   <q-item-label caption>
                     <span class="text-caption-secondary text-amount">
-                      {{ formatCurrency(item.amount, currency) }}
+                      {{ format(item.amount, currency) }}
                     </span>
                   </q-item-label>
                 </q-item-section>
@@ -318,12 +318,15 @@ import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import ExpenseRegistrationDialog from 'src/components/expenses/ExpenseRegistrationDialog.vue'
 import ExpenseListItem from 'src/components/expenses/ExpenseListItem.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { DEFAULT_CATEGORY_COLOR, getCategoryToneStyle } from 'src/utils/categories'
 import { useItemCompletion } from 'src/composables/useItemCompletion'
 import { useTrackablePlanItems } from 'src/composables/useTrackablePlanItems'
 import type { PlanItem } from 'src/api/plans'
 import type { ExpenseWithCategory } from 'src/api'
+
+const { format } = useMoneyFormat()
 
 type CategoryData = {
   categoryId: string

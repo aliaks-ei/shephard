@@ -23,11 +23,11 @@
           class="plan-summary__amount text-amount"
           :class="{ 'text-over': remaining < 0 }"
         >
-          {{ formatCurrency(Math.abs(animatedRemaining), currency) }}
+          {{ format(Math.abs(animatedRemaining), currency) }}
         </span>
         <span class="plan-summary__amount-label">
           {{ remaining >= 0 ? 'left of' : 'over' }}
-          <span class="text-amount">{{ formatCurrency(totalBudget, currency) }}</span>
+          <span class="text-amount">{{ format(totalBudget, currency) }}</span>
         </span>
       </div>
 
@@ -48,14 +48,14 @@
 
       <div class="row items-center justify-between text-caption q-mt-sm">
         <span>
-          <span class="text-amount">{{ formatCurrency(animatedSpent, currency) }}</span> spent,
+          <span class="text-amount">{{ format(animatedSpent, currency) }}</span> spent,
           {{ Math.round(progressPercentage) }}%
         </span>
         <span
           v-if="pace && remaining >= 0"
           class="text-amount"
         >
-          {{ formatCurrency(pace.dailyAllowance, currency) }} a day
+          {{ format(pace.dailyAllowance, currency) }} a day
         </span>
       </div>
     </q-card-section>
@@ -67,7 +67,8 @@ import { computed } from 'vue'
 import StatusPill from 'src/components/shared/StatusPill.vue'
 import { statusColorToTone, type StatusTone } from 'src/components/shared/status-tone'
 import { useCountUp } from 'src/composables/useCountUp'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import {
   getStatusText,
   getStatusColor,
@@ -84,6 +85,8 @@ const props = defineProps<{
   stillToPay: number
   currency: CurrencyCode
 }>()
+
+const { format } = useMoneyFormat()
 
 const remaining = computed(() => props.stillToPay)
 

@@ -99,7 +99,8 @@ import { useRouter } from 'vue-router'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import { usePreferencesStore } from 'src/stores/preferences'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDayInline } from 'src/utils/date'
 import { DEFAULT_CATEGORY_COLOR } from 'src/utils/categories'
 import type { ExpenseWithCategoryAndPlan } from 'src/api'
@@ -117,6 +118,7 @@ const emit = defineEmits<{
 const $q = useQuasar()
 const router = useRouter()
 const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 function retry(): void {
   emit('retry')
@@ -128,12 +130,7 @@ function expenseCurrency(expense: ExpenseWithCategoryAndPlan): CurrencyCode {
 
 function formatAmount(expense: ExpenseWithCategoryAndPlan): string {
   const currency = expenseCurrency(expense)
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(expense.amount, currency)
+  return format(expense.amount, currency)
 }
 
 // "Food, today" reads faster than a plan name plus a full date

@@ -58,7 +58,8 @@ import { computed } from 'vue'
 import CategoryListSection from './CategoryListSection.vue'
 import ItemsSummarySection from './ItemsSummarySection.vue'
 import { useEnrichedCategories } from 'src/composables/useEnrichedCategories'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { CategoryGroup } from 'src/composables/useItemsManager'
 import type { Category } from 'src/api'
 import type { BaseItemUI } from 'src/types'
@@ -105,6 +106,8 @@ const props = withDefaults(defineProps<Props>(), {
   showSummary: true,
 })
 
+const { format } = useMoneyFormat()
+
 defineEmits<{
   (e: 'toggle-expand'): void
 }>()
@@ -114,5 +117,5 @@ const categoriesComputed = computed(() => props.categories)
 
 const { enrichedCategories } = useEnrichedCategories(categoryGroupsComputed, categoriesComputed)
 
-const formattedTotal = computed(() => formatCurrency(props.totalAmount, props.currency))
+const formattedTotal = computed(() => format(props.totalAmount, props.currency))
 </script>

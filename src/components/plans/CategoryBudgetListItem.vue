@@ -22,21 +22,19 @@
           class="category-budget-row__status text-amount q-pl-sm"
           :class="`category-budget-row__status--${state}`"
         >
-          <template v-if="state === 'over'"
-            >{{ formatCurrency(overAmount, currency) }} over</template
-          >
+          <template v-if="state === 'over'">{{ format(overAmount, currency) }} over</template>
           <template v-else-if="state === 'used'">All used</template>
           <template v-else>
-            {{ formatCurrency(category.remainingAmount, currency) }}
+            {{ format(category.remainingAmount, currency) }}
             <span class="category-budget-row__unit">left</span>
           </template>
         </span>
       </div>
 
       <div class="text-caption q-mt-xs">
-        <span class="text-amount">{{ formatCurrency(category.actualAmount, currency) }}</span>
+        <span class="text-amount">{{ format(category.actualAmount, currency) }}</span>
         of
-        <span class="text-amount">{{ formatCurrency(category.plannedAmount, currency) }}</span>
+        <span class="text-amount">{{ format(category.plannedAmount, currency) }}</span>
       </div>
 
       <!-- Category colour up to the budget, then a red tail for the overspend -->
@@ -65,7 +63,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { getCategoryToneStyle } from 'src/utils/categories'
 import type { CategoryBudget } from 'src/types'
 
@@ -73,6 +72,8 @@ const props = defineProps<{
   category: CategoryBudget
   currency: CurrencyCode
 }>()
+
+const { format } = useMoneyFormat()
 
 defineEmits<{
   (e: 'click', category: CategoryBudget): void

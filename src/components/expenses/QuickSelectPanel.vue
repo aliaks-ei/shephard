@@ -81,12 +81,7 @@
                   </q-item-section>
                   <q-item-section side>
                     <div class="text-body2 text-weight-medium">
-                      {{
-                        formatCurrency(
-                          item.amount,
-                          (selectedPlan?.currency as CurrencyCode) || 'USD',
-                        )
-                      }}
+                      {{ format(item.amount, (selectedPlan?.currency as CurrencyCode) || 'USD') }}
                     </div>
                   </q-item-section>
                   <q-item-section
@@ -113,10 +108,7 @@
                 <q-space />
                 <div class="text-subtitle2 text-weight-bold text-primary">
                   {{
-                    formatCurrency(
-                      selectedItemsTotal,
-                      (selectedPlan?.currency as CurrencyCode) || 'USD',
-                    )
+                    format(selectedItemsTotal, (selectedPlan?.currency as CurrencyCode) || 'USD')
                   }}
                 </div>
               </div>
@@ -133,7 +125,8 @@ import { ref, computed } from 'vue'
 import PlanSelectorField from './PlanSelectorField.vue'
 import type { PlanOption } from 'src/types'
 import PlanItemSelector from './PlanItemSelector.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { PlanItem } from 'src/api/plans'
 
 type Plan = {
@@ -165,6 +158,8 @@ const props = withDefaults(defineProps<Props>(), {
   isLoadingPlanItems: false,
   selectedCategoryId: null,
 })
+
+const { format } = useMoneyFormat()
 
 const emit = defineEmits<{
   'update:planId': [value: string | null]

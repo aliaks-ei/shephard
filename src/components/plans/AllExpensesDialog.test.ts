@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
@@ -7,6 +8,10 @@ import AllExpensesDialog from './AllExpensesDialog.vue'
 import type { ExpenseWithCategory } from 'src/api'
 
 installQuasarPlugin()
+
+beforeEach(() => {
+  createTestingPinia({ createSpy: vi.fn })
+})
 
 const mockConfirmDeleteExpense = vi.fn()
 const mockDeleteExpenseWithUndo = vi.fn()

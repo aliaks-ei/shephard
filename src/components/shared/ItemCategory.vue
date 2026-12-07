@@ -64,7 +64,8 @@
 import { ref, computed, nextTick, watch } from 'vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import ItemQuickAddRow from './ItemQuickAddRow.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import type { BaseItemUI, ItemDraft } from 'src/types'
 
 interface ItemComponentRef {
@@ -93,13 +94,15 @@ const props = withDefaults(defineProps<Props>(), {
   defaultExpanded: false,
 })
 
+const { format } = useMoneyFormat()
+
 const isExpanded = ref(props.defaultExpanded)
 // The quick-add row keeps focus for the next entry, so its adds skip focusing the new row
 let isQuickAdding = false
 
 const itemCount = computed(() => props.items.length)
 const subtotal = computed(() => props.items.reduce((sum, item) => sum + item.amount, 0))
-const formattedSubtotal = computed(() => formatCurrency(subtotal.value, props.currency))
+const formattedSubtotal = computed(() => format(subtotal.value, props.currency))
 const groupCaption = computed(() => {
   const count = itemCount.value
   return `${count} ${count === 1 ? 'item' : 'items'} • ${formattedSubtotal.value}`

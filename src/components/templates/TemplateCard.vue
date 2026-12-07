@@ -103,9 +103,9 @@ import { computed, ref } from 'vue'
 
 import TemplateCardMenu from './TemplateCardMenu.vue'
 import DeleteDialog from 'src/components/shared/DeleteDialog.vue'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { useUserStore } from 'src/stores/user'
-import { usePreferencesStore } from 'src/stores/preferences'
 import { getCategoryToneStyle } from 'src/utils/categories'
 import type { TemplateWithPermission } from 'src/api'
 import type { TemplateComposition } from 'src/composables/useTemplatesPage'
@@ -129,7 +129,7 @@ const props = withDefaults(
 )
 
 const userStore = useUserStore()
-const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 const isDeleteDialogOpen = ref(false)
 const isActionsMenuOpen = ref(false)
@@ -155,12 +155,7 @@ const itemCountLabel = computed(() => {
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.template.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 
 function onCardClick(): void {

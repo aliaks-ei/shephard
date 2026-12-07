@@ -147,9 +147,9 @@ import PlanCardMenu from './PlanCardMenu.vue'
 import DeleteDialog from 'src/components/shared/DeleteDialog.vue'
 import StatusPill from 'src/components/shared/StatusPill.vue'
 import { statusColorToTone, type StatusTone } from 'src/components/shared/status-tone'
-import { formatCurrency, formatCurrencyPrivate, type CurrencyCode } from 'src/utils/currency'
+import type { CurrencyCode } from 'src/utils/currency'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { useUserStore } from 'src/stores/user'
-import { usePreferencesStore } from 'src/stores/preferences'
 import {
   getPlanPace,
   getPlanStatus,
@@ -185,7 +185,7 @@ const visibleInitials = computed(() => {
 
 const $q = useQuasar()
 const userStore = useUserStore()
-const preferencesStore = usePreferencesStore()
+const { format } = useMoneyFormat()
 
 const isDeleteDialogOpen = ref(false)
 const isCancelDialogOpen = ref(false)
@@ -231,12 +231,7 @@ const statusPill = computed((): { label: string; tone: StatusTone } => {
 
 function formatAmount(amount: number | null | undefined): string {
   const currency = props.plan.currency as CurrencyCode
-
-  if (preferencesStore.isPrivacyModeEnabled) {
-    return formatCurrencyPrivate(currency)
-  }
-
-  return formatCurrency(amount, currency)
+  return format(amount, currency)
 }
 
 function openPlan(): void {
