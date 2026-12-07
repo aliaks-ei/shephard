@@ -13,9 +13,12 @@ const createItemForSave = (item: TestItem) => ({
   is_fixed_payment: item.isFixedPayment,
 })
 
-const { mockGetCategoryById } = vi.hoisted(() => ({
+const { mockGetCategoryById, mockNotifyCreate } = vi.hoisted(() => ({
   mockGetCategoryById: vi.fn(),
+  mockNotifyCreate: vi.fn(),
 }))
+
+vi.mock('quasar', () => ({ Notify: { create: mockNotifyCreate } }))
 
 vi.mock('src/queries/categories', () => ({
   useCategoriesQuery: () => ({
@@ -178,5 +181,70 @@ describe('loading and serialization', () => {
     expect(m.items.value.length).toBe(1)
     m.clearItems()
     expect(m.items.value.length).toBe(0)
+  })
+})
+
+describe('quick add and undoable removal', () => {
+  type NotifyOptions = { message: string; actions: { label: string; handler: () => void }[] }
+
+  const createManager = () =>
+    useItemsManager<TestItem>({ itemsPropertyName: 'items', createItemForSave })
+
+  beforeEach(() => {
+    mockNotifyCreate.mockClear()
+  })
+
+  it('adds an item with the name and amount from a draft', () => {
+    const m = createManager()
+    m.addItem('c1', '#f00', { name: 'Milk', amount: 3.5 })
+
+    expect(m.items.value[0]).toMatchObject({
+      name: 'Milk',
+      amount: 3.5,
+      categoryId: 'c1',
+      color: '#f00',
+      isFixedPayment: true,
+    })
+  })
+
+  it('returns the removed item with its index, or null for an unknown id', () => {
+    const m = createManager()
+    m.addItem('c1', '#f00', { name: 'A', amount: 1 })
+    m.addItem('c1', '#f00', { name: 'B', amount: 2 })
+    const second = m.items.value[1]!
+
+    expect(m.removeItem(second.id)).toEqual({ item: second, index: 1 })
+    expect(m.removeItem('missing')).toBeNull()
+    expect(m.items.value.map((item) => item.name)).toEqual(['A'])
+  })
+
+  it('removes with an undo notification that puts the item back in its place', () => {
+    const m = createManager()
+    m.addItem('c1', '#f00', { name: 'A', amount: 1 })
+    m.addItem('c1', '#f00', { name: 'B', amount: 2 })
+    m.addItem('c1', '#f00', { name: 'C', amount: 3 })
+
+    m.removeItemWithUndo(m.items.value[1]!.id)
+
+    expect(m.items.value.map((item) => item.name)).toEqual(['A', 'C'])
+    const options = mockNotifyCreate.mock.calls[0]?.[0] as NotifyOptions
+    expect(options.message).toBe('"B" deleted')
+
+    options.actions[0]?.handler()
+    expect(m.items.value.map((item) => item.name)).toEqual(['A', 'B', 'C'])
+
+    options.actions[0]?.handler()
+    expect(m.items.value).toHaveLength(3)
+  })
+
+  it('uses a generic message for an unnamed item and skips unknown ids', () => {
+    const m = createManager()
+    m.addItem('c1', '#f00')
+
+    m.removeItemWithUndo('missing')
+    expect(mockNotifyCreate).not.toHaveBeenCalled()
+
+    m.removeItemWithUndo(m.items.value[0]!.id)
+    expect((mockNotifyCreate.mock.calls[0]?.[0] as NotifyOptions).message).toBe('Item deleted')
   })
 })

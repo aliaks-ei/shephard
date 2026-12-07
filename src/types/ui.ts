@@ -11,6 +11,14 @@ export type BaseItemUI = {
 }
 
 /**
+ * Name and amount typed in the quick-add row of a category
+ */
+export type ItemDraft = {
+  name: string
+  amount: number
+}
+
+/**
  * Base category UI type for both templates and plans
  */
 export type BaseCategoryUI = {

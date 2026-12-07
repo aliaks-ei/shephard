@@ -9,19 +9,10 @@
     :currency="currency"
     :readonly="!!readonly"
     :default-expanded="!!defaultExpanded"
-    @add-item="$emit('add-item', $event, categoryColor)"
+    @add-item="handleAddItem"
   >
     <template #item="{ item, index, setItemRef }">
-      <CompactDisplayItemRow
-        v-if="readonly"
-        :name="item.name"
-        :amount="item.amount"
-        :currency="currency"
-        dense
-      />
-
-      <TemplateItem
-        v-else
+      <EditableItemRow
         :ref="(el) => setItemRef(el, index)"
         :model-value="item"
         :currency="currency"
@@ -38,17 +29,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import ItemCategory from 'src/components/shared/ItemCategory.vue'
-import CompactDisplayItemRow from 'src/components/shared/CompactDisplayItemRow.vue'
-import TemplateItem from './TemplateItem.vue'
+import EditableItemRow from 'src/components/shared/EditableItemRow.vue'
 import type { CurrencyCode } from 'src/utils/currency'
-import type { TemplateItemUI } from 'src/types'
+import type { ItemDraft, TemplateItemUI } from 'src/types'
 
 const itemCategoryRef = ref<InstanceType<typeof ItemCategory> | null>(null)
 
 const emit = defineEmits<{
   (e: 'update-item', itemId: string, item: TemplateItemUI): void
   (e: 'remove-item', itemId: string): void
-  (e: 'add-item', categoryId: string, categoryColor: string): void
+  (e: 'add-item', categoryId: string, categoryColor: string, draft: ItemDraft): void
 }>()
 
 interface Props {
@@ -62,13 +52,17 @@ interface Props {
   defaultExpanded?: boolean
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   readonly: false,
   defaultExpanded: false,
 })
 
 function handleUpdateItem(itemId: string, updatedItem: TemplateItemUI): void {
   emit('update-item', itemId, updatedItem)
+}
+
+function handleAddItem(categoryId: string, _categoryColor: string, draft: ItemDraft): void {
+  emit('add-item', categoryId, props.categoryColor, draft)
 }
 
 function focusLastItem(): void {

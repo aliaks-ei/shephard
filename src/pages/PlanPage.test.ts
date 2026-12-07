@@ -238,6 +238,7 @@ const mockUsePlanItems = {
   addPlanItem: vi.fn(),
   updatePlanItem: vi.fn(),
   removePlanItem: vi.fn(),
+  removePlanItemWithUndo: vi.fn(),
   loadPlanItems: vi.fn(),
   loadPlanItemsFromTemplate: vi.fn(),
   getPlanItemsForSave: vi.fn(() => []),
@@ -741,7 +742,7 @@ describe('PlanPage', () => {
 
   it('should handle plan item removal', () => {
     createWrapper({ hasItems: true, isNewPlan: true })
-    expect(mockUsePlanItems.removePlanItem).toBeDefined()
+    expect(mockUsePlanItems.removePlanItemWithUndo).toBeDefined()
   })
 
   it('should handle adding new plan item', () => {

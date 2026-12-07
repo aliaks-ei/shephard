@@ -24,9 +24,15 @@ const renderPlanCategory = (props: PlanCategoryProps) => {
     props,
     global: {
       stubs: {
-        PlanItem: {
+        EditableItemRow: {
+          name: 'EditableItemRow',
+          props: ['modelValue', 'currency', 'readonly'],
           template:
-            '<div class="plan-item" @click="$emit(\'update:model-value\', $attrs.modelValue)" />',
+            '<div class="plan-item" :data-readonly="String(readonly)" @click="$emit(\'update:model-value\', modelValue)"><button class="rm" @click.stop="$emit(\'remove\')" /></div>',
+        },
+        ItemQuickAddRow: {
+          template:
+            '<button class="quick-add" @click="$emit(\'add\', { name: \'Milk\', amount: 3 })" />',
         },
         'q-card': { template: '<div><slot /></div>' },
         'q-expansion-item': {
@@ -93,7 +99,7 @@ describe('PlanCategory', () => {
     expect(wrapper.props('defaultExpanded')).toBe(false)
   })
 
-  it('should emit add-item with category info', async () => {
+  it('should emit add-item with category info and the typed draft', async () => {
     const wrapper = renderPlanCategory({
       categoryId: 'c1',
       categoryName: 'Food',
@@ -102,13 +108,11 @@ describe('PlanCategory', () => {
       currency: 'USD',
       categoryIcon: 'eva-pricetags-outline',
     })
-    const addBtn = wrapper.find('.q-btn')
-    await addBtn.trigger('click')
-    expect(wrapper.emitted('add-item')).toBeTruthy()
-    expect(wrapper.emitted('add-item')?.[0]).toEqual(['c1', '#f00'])
+    await wrapper.find('.quick-add').trigger('click')
+    expect(wrapper.emitted('add-item')?.[0]).toEqual(['c1', '#f00', { name: 'Milk', amount: 3 }])
   })
 
-  it('should hide add button in readonly mode', () => {
+  it('should hide the quick-add row and pass readonly to rows in readonly mode', () => {
     const wrapper = renderPlanCategory({
       categoryId: 'c1',
       categoryName: 'Food',
@@ -118,7 +122,8 @@ describe('PlanCategory', () => {
       readonly: true,
       categoryIcon: 'eva-pricetags-outline',
     })
-    expect(wrapper.find('.q-btn').exists()).toBe(false)
+    expect(wrapper.find('.quick-add').exists()).toBe(false)
+    expect(wrapper.findAll('[data-readonly="true"]')).toHaveLength(2)
   })
 
   it('should emit update-item when child updates', async () => {
@@ -136,39 +141,16 @@ describe('PlanCategory', () => {
   })
 
   it('should emit remove-item when child emits remove', async () => {
-    const wrapper = mount(PlanCategory, {
-      props: {
-        categoryId: 'c1',
-        categoryName: 'Food',
-        categoryColor: '#f00',
-        items: mockItems,
-        currency: 'USD',
-        categoryIcon: 'eva-pricetags-outline',
-      },
-      global: {
-        stubs: {
-          PlanItem: {
-            template:
-              '<div class="plan-item"><button class="rm" @click="$emit(\'remove\')" /></div>',
-          },
-          'q-card': { template: '<div><slot /></div>' },
-          'q-expansion-item': {
-            template: '<div><slot name="header" /><slot /></div>',
-          },
-          'q-item-section': { template: '<div><slot /></div>' },
-          'q-item-label': { template: '<div><slot /></div>' },
-          'q-avatar': { template: '<div><slot /></div>' },
-          'q-icon': { template: '<i />' },
-          'q-card-section': { template: '<div><slot /></div>' },
-          'q-list': { template: '<div><slot /></div>' },
-          'q-btn': { template: '<button class="q-btn" />' },
-        },
-      },
+    const wrapper = renderPlanCategory({
+      categoryId: 'c1',
+      categoryName: 'Food',
+      categoryColor: '#f00',
+      items: mockItems,
+      currency: 'USD',
+      categoryIcon: 'eva-pricetags-outline',
     })
 
-    const removeButton = wrapper.find('.rm')
-    await removeButton.trigger('click')
-    expect(wrapper.emitted('remove-item')).toBeTruthy()
+    await wrapper.find('.rm').trigger('click')
     expect(wrapper.emitted('remove-item')?.[0]).toEqual([mockItems[0]?.id])
   })
 

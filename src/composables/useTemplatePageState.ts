@@ -13,6 +13,7 @@ import { useTemplateActions } from 'src/composables/useTemplateActions'
 import { useTemplateExport } from 'src/composables/useTemplateExport'
 import type { Category, CurrencyCode } from 'src/api'
 import type { ExportFormat } from 'src/utils/export'
+import type { ItemDraft } from 'src/types'
 import { useNetworkStatus } from 'src/composables/useNetworkStatus'
 
 export function useTemplatePageState() {
@@ -52,7 +53,7 @@ export function useTemplatePageState() {
     categoryGroups,
     addTemplateItem,
     updateTemplateItem,
-    removeTemplateItem,
+    removeTemplateItemWithUndo,
     loadTemplateItems,
     getTemplateItemsForSave,
     getUsedCategoryIds,
@@ -131,11 +132,12 @@ export function useTemplatePageState() {
     },
   })
 
-  async function handleAddTemplateItem(categoryId: string, categoryColor: string): Promise<void> {
-    addTemplateItem(categoryId, categoryColor)
-
-    await nextTick()
-    focusLastItemInCategory(categoryId)
+  function handleAddTemplateItem(
+    categoryId: string,
+    categoryColor: string,
+    draft?: ItemDraft,
+  ): void {
+    addTemplateItem(categoryId, categoryColor, draft)
   }
 
   async function onCategorySelected(category: Category): Promise<void> {
@@ -296,7 +298,7 @@ export function useTemplatePageState() {
     deleteTemplateMutation,
     getUsedCategoryIds,
     updateTemplateItem,
-    removeTemplateItem,
+    removeTemplateItemWithUndo,
     handleAddTemplateItem,
     saveTemplate,
     clearNameError,

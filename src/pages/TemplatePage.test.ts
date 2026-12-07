@@ -130,6 +130,7 @@ const mockUseTemplateItems = {
   addTemplateItem: vi.fn(),
   updateTemplateItem: vi.fn(),
   removeTemplateItem: vi.fn(),
+  removeTemplateItemWithUndo: vi.fn(),
   loadTemplateItems: vi.fn(),
   getTemplateItemsForSave: vi.fn(() => []),
   getUsedCategoryIds: vi.fn(() => []),
@@ -735,16 +736,19 @@ describe('TemplatePage', () => {
     const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
     await categoryComponent.vm.$emit('remove-item', 'item-1')
 
-    expect(mockUseTemplateItems.removeTemplateItem).toHaveBeenCalledWith('item-1')
+    expect(mockUseTemplateItems.removeTemplateItemWithUndo).toHaveBeenCalledWith('item-1')
   })
 
   it('should handle adding new template item', async () => {
     const { wrapper } = createWrapper({ hasItems: true })
 
     const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
-    await categoryComponent.vm.$emit('add-item', 'cat-1')
+    await categoryComponent.vm.$emit('add-item', 'cat-1', '#FF5722', { name: 'Rent', amount: 900 })
 
-    expect(mockUseTemplateItems.addTemplateItem).toHaveBeenCalledWith('cat-1', undefined)
+    expect(mockUseTemplateItems.addTemplateItem).toHaveBeenCalledWith('cat-1', '#FF5722', {
+      name: 'Rent',
+      amount: 900,
+    })
   })
 
   it('should show correct singular/plural text for category count', () => {
