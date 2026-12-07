@@ -1,7 +1,10 @@
 import { ref, computed, type Ref } from 'vue'
+import { Notify } from 'quasar'
 
 import { useCategoriesQuery } from 'src/queries/categories'
-import type { BaseItemUI, BaseCategoryUI } from 'src/types'
+import type { BaseItemUI, BaseCategoryUI, ItemDraft } from 'src/types'
+
+const ITEM_UNDO_TIMEOUT_MS = 4000
 
 export type CategoryGroup<T extends BaseItemUI = BaseItemUI> = BaseCategoryUI & {
   items: T[]
@@ -78,12 +81,12 @@ export function useItemsManager<T extends BaseItemUI>(config: ItemsConfig<T>) {
     return [...groups.values()]
   })
 
-  function addItem(categoryId: string, categoryColor: string): void {
+  function addItem(categoryId: string, categoryColor: string, draft?: ItemDraft): void {
     const newItem = {
       id: `temp_${crypto.randomUUID()}`,
-      name: '',
+      name: draft?.name ?? '',
       categoryId,
-      amount: 0,
+      amount: draft?.amount ?? 0,
       color: categoryColor,
       isFixedPayment: true,
     } as T
@@ -112,8 +115,41 @@ export function useItemsManager<T extends BaseItemUI>(config: ItemsConfig<T>) {
     } as T
   }
 
-  function removeItem(itemId: string): void {
-    items.value = items.value.filter((item) => item.id !== itemId)
+  function removeItem(itemId: string): { item: T; index: number } | null {
+    const index = items.value.findIndex((item) => item.id === itemId)
+    const item = items.value[index]
+    if (!item) return null
+
+    items.value = items.value.filter((entry) => entry.id !== itemId)
+    return { item, index }
+  }
+
+  function restoreItem(item: T, index: number): void {
+    if (items.value.some((entry) => entry.id === item.id)) return
+
+    const nextItems = [...items.value]
+    nextItems.splice(Math.min(index, nextItems.length), 0, item)
+    items.value = nextItems
+  }
+
+  // Unsaved edits only: Undo puts the item back in its place, nothing is sent to the server
+  function removeItemWithUndo(itemId: string): void {
+    const removed = removeItem(itemId)
+    if (!removed) return
+
+    const itemName = removed.item.name.trim()
+    Notify.create({
+      message: itemName ? `"${itemName}" deleted` : 'Item deleted',
+      icon: 'eva-trash-2-outline',
+      timeout: ITEM_UNDO_TIMEOUT_MS,
+      actions: [
+        {
+          label: 'Undo',
+          noCaps: true,
+          handler: () => restoreItem(removed.item, removed.index),
+        },
+      ],
+    })
   }
 
   function loadItemsFromEntity<E extends Record<string, unknown>>(entity: E): void {
@@ -197,6 +233,8 @@ export function useItemsManager<T extends BaseItemUI>(config: ItemsConfig<T>) {
     addItem,
     updateItem,
     removeItem,
+    restoreItem,
+    removeItemWithUndo,
     loadItemsFromEntity,
     loadItemsFromTemplate,
     getItemsForSave,

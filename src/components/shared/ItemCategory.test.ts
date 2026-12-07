@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
 import ItemCategory from './ItemCategory.vue'
@@ -54,6 +54,10 @@ const renderComponent = (props: ItemCategoryProps) => {
         CategoryIcon: {
           template: '<div class="category-icon" />',
           props: ['color', 'icon', 'size'],
+        },
+        ItemQuickAddRow: {
+          template:
+            '<button class="quick-add" @click="$emit(\'add\', { name: \'Milk\', amount: 3 })" />',
         },
       },
     },
@@ -235,5 +239,95 @@ describe('ItemCategory', () => {
     await nextTick()
 
     expect(wrapper.props('defaultExpanded')).toBe(true)
+  })
+
+  it('should emit add-item with the quick-add draft', async () => {
+    const wrapper = renderComponent({
+      categoryId: 'cat-1',
+      categoryName: 'Groceries',
+      categoryColor: '#FF5722',
+      categoryIcon: 'eva-shopping-cart-outline',
+      items: createMockItems(),
+      currency: 'USD',
+    })
+
+    await wrapper.find('.quick-add').trigger('click')
+
+    expect(wrapper.emitted('add-item')?.[0]).toEqual([
+      'cat-1',
+      '#FF5722',
+      { name: 'Milk', amount: 3 },
+    ])
+  })
+
+  it('should hide the quick-add row when readonly', () => {
+    const wrapper = renderComponent({
+      categoryId: 'cat-1',
+      categoryName: 'Groceries',
+      categoryColor: '#FF5722',
+      categoryIcon: 'eva-shopping-cart-outline',
+      items: createMockItems(),
+      currency: 'USD',
+      readonly: true,
+    })
+
+    expect(wrapper.find('.quick-add').exists()).toBe(false)
+  })
+
+  it('should keep focus in the quick-add row after a quick add, and focus new rows otherwise', async () => {
+    const focusNameInput = vi.fn()
+    const FocusableRow = defineComponent({
+      setup(_, { expose }) {
+        expose({ focusNameInput })
+        return () => h('div')
+      },
+    })
+    const items = createMockItems()
+    const firstItem = items[0]
+    if (!firstItem) throw new Error('No items')
+
+    const wrapper = mount(ItemCategory, {
+      props: {
+        categoryId: 'cat-1',
+        categoryName: 'Groceries',
+        categoryColor: '#FF5722',
+        categoryIcon: 'eva-shopping-cart-outline',
+        items,
+        currency: 'USD' as const,
+        'onAdd-item': (
+          _categoryId: string,
+          _color: string,
+          draft: { name: string; amount: number },
+        ) => wrapper.setProps({ items: [...items, { ...firstItem, id: 'item-3', ...draft }] }),
+      },
+      slots: {
+        item: ({
+          index,
+          setItemRef,
+        }: {
+          index: number
+          setItemRef: (el: unknown, i: number) => void
+        }) => h(FocusableRow, { ref: (el) => setItemRef(el, index) }),
+      },
+      global: {
+        stubs: {
+          ItemQuickAddRow: {
+            template:
+              '<button class="quick-add" @click="$emit(\'add\', { name: \'Milk\', amount: 3 })" />',
+          },
+        },
+      },
+    })
+
+    await wrapper.find('.quick-add').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(focusNameInput).not.toHaveBeenCalled()
+
+    await wrapper.setProps({
+      items: [...(wrapper.props('items') as BaseItemUI[]), { ...firstItem, id: 'item-4' }],
+    })
+    await nextTick()
+    expect(focusNameInput).toHaveBeenCalledTimes(1)
   })
 })

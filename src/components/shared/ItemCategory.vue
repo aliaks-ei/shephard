@@ -50,19 +50,11 @@
           />
         </q-list>
 
-        <div
+        <ItemQuickAddRow
           v-if="!readonly"
-          class="row justify-end q-pt-sm"
-        >
-          <q-btn
-            color="primary"
-            outline
-            label="Add item"
-            dense
-            no-caps
-            @click="$emit('add-item', categoryId, categoryColor)"
-          />
-        </div>
+          :currency="currency"
+          @add="handleQuickAdd"
+        />
       </q-card-section>
     </q-expansion-item>
   </q-card>
@@ -71,8 +63,9 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
+import ItemQuickAddRow from './ItemQuickAddRow.vue'
 import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
-import type { BaseItemUI } from 'src/types'
+import type { BaseItemUI, ItemDraft } from 'src/types'
 
 interface ItemComponentRef {
   focusNameInput?: () => void
@@ -91,8 +84,8 @@ interface Props {
 
 const itemRefs = ref<ItemComponentRef[]>([])
 
-defineEmits<{
-  (e: 'add-item', categoryId: string, categoryColor: string): void
+const emit = defineEmits<{
+  (e: 'add-item', categoryId: string, categoryColor: string, draft: ItemDraft): void
 }>()
 
 const props = withDefaults(defineProps<Props>(), {
@@ -101,6 +94,8 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const isExpanded = ref(props.defaultExpanded)
+// The quick-add row keeps focus for the next entry, so its adds skip focusing the new row
+let isQuickAdding = false
 
 const itemCount = computed(() => props.items.length)
 const subtotal = computed(() => props.items.reduce((sum, item) => sum + item.amount, 0))
@@ -143,10 +138,17 @@ async function focusFirstInvalidItem(): Promise<void> {
   }
 }
 
+async function handleQuickAdd(draft: ItemDraft): Promise<void> {
+  isQuickAdding = true
+  emit('add-item', props.categoryId, props.categoryColor, draft)
+  await nextTick()
+  isQuickAdding = false
+}
+
 watch(
   () => props.items.length,
   (newLength, oldLength) => {
-    if (newLength > oldLength) {
+    if (newLength > oldLength && !isQuickAdding) {
       focusLastItem()
     }
   },

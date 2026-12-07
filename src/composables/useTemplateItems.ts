@@ -26,6 +26,7 @@ export function useTemplateItems() {
     addTemplateItem: itemsManager.addItem,
     updateTemplateItem: itemsManager.updateItem,
     removeTemplateItem: itemsManager.removeItem,
+    removeTemplateItemWithUndo: itemsManager.removeItemWithUndo,
     loadTemplateItems: (template: TemplateWithItems) => itemsManager.loadItemsFromEntity(template),
     getTemplateItemsForSave: itemsManager.getItemsForSave,
     getUsedCategoryIds: itemsManager.getUsedCategoryIds,

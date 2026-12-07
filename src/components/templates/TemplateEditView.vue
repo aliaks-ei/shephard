@@ -136,7 +136,7 @@ import TemplateBasicInfoSection from './TemplateBasicInfoSection.vue'
 import TemplateCategory from './TemplateCategory.vue'
 import CategoryItemsManager from 'src/components/shared/CategoryItemsManager.vue'
 import type { Category } from 'src/api'
-import type { TemplateItemUI } from 'src/types'
+import type { ItemDraft, TemplateItemUI } from 'src/types'
 import type { CategoryGroup } from 'src/composables/useItemsManager'
 import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
 
@@ -170,7 +170,7 @@ const emit = defineEmits<{
   (e: 'open-category-dialog'): void
   (e: 'update-item', itemId: string, item: TemplateItemUI): void
   (e: 'remove-item', itemId: string): void
-  (e: 'add-item', categoryId: string, categoryColor: string): void
+  (e: 'add-item', categoryId: string, categoryColor: string, draft: ItemDraft): void
 }>()
 
 const formRef = ref<QForm>()
@@ -203,8 +203,8 @@ function handleRemoveItem(itemId: string): void {
   emit('remove-item', itemId)
 }
 
-function handleAddItem(categoryId: string, categoryColor: string): void {
-  emit('add-item', categoryId, categoryColor)
+function handleAddItem(categoryId: string, categoryColor: string, draft: ItemDraft): void {
+  emit('add-item', categoryId, categoryColor, draft)
 }
 
 defineExpose({

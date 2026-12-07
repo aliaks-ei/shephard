@@ -39,10 +39,14 @@ const renderTemplateCategory = (props: TemplateCategoryProps) => {
     props,
     global: {
       stubs: {
-        TemplateItem: true,
-        CompactDisplayItemRow: {
-          template: '<div class="compact-row">{{ name }} {{ amount }}</div>',
-          props: ['name', 'amount', 'currency', 'dense'],
+        EditableItemRow: {
+          name: 'EditableItemRow',
+          props: ['modelValue', 'currency', 'readonly'],
+          template: '<div class="item-row" :data-readonly="String(readonly)" />',
+        },
+        ItemQuickAddRow: {
+          template:
+            '<button class="quick-add" @click="$emit(\'add\', { name: \'Rent\', amount: 900 })" />',
         },
       },
     },
@@ -111,7 +115,7 @@ describe('TemplateCategory', () => {
       categoryIcon: 'eva-pricetags-outline',
     })
 
-    const templateItem = wrapper.findComponent({ name: 'TemplateItem' })
+    const templateItem = wrapper.findComponent({ name: 'EditableItemRow' })
     const updatedItem = { ...mockItems[0], name: 'Updated' }
     await templateItem.vm.$emit('update:modelValue', updatedItem)
     expect(wrapper.emitted('update-item')).toBeTruthy()
@@ -128,13 +132,13 @@ describe('TemplateCategory', () => {
       categoryIcon: 'eva-pricetags-outline',
     })
 
-    const templateItem = wrapper.findComponent({ name: 'TemplateItem' })
+    const templateItem = wrapper.findComponent({ name: 'EditableItemRow' })
     await templateItem.vm.$emit('remove')
     expect(wrapper.emitted('remove-item')).toBeTruthy()
     expect(wrapper.emitted('remove-item')?.[0]).toEqual(['item-1'])
   })
 
-  it('should emit add-item event when add button is clicked', async () => {
+  it('should emit add-item with the typed draft from the quick-add row', async () => {
     const wrapper = renderTemplateCategory({
       categoryId: 'category-1',
       categoryName: 'Food',
@@ -144,18 +148,12 @@ describe('TemplateCategory', () => {
       categoryIcon: 'eva-pricetags-outline',
     })
 
-    const addButton = wrapper.find('button[aria-label="Add item"], .q-btn:has([class*="plus"])')
-    if (!addButton.exists()) {
-      const buttons = wrapper.findAll('.q-btn')
-      const addBtn = buttons.find((btn) => btn.text().includes('Add item'))
-      if (addBtn) {
-        await addBtn.trigger('click')
-      }
-    } else {
-      await addButton.trigger('click')
-    }
-    expect(wrapper.emitted('add-item')).toBeTruthy()
-    expect(wrapper.emitted('add-item')?.[0]).toEqual(['category-1', '#FF0000'])
+    await wrapper.find('.quick-add').trigger('click')
+    expect(wrapper.emitted('add-item')?.[0]).toEqual([
+      'category-1',
+      '#FF0000',
+      { name: 'Rent', amount: 900 },
+    ])
   })
 
   it('should handle empty items array', () => {
@@ -202,7 +200,7 @@ describe('TemplateCategory', () => {
     expect(wrapper.props('readonly')).toBe(true)
   })
 
-  it('should render compact display rows in readonly mode', () => {
+  it('should render read-only rows without the quick-add row in readonly mode', () => {
     const wrapper = renderTemplateCategory({
       categoryId: 'category-1',
       categoryName: 'Food',
@@ -213,7 +211,7 @@ describe('TemplateCategory', () => {
       categoryIcon: 'eva-pricetags-outline',
     })
 
-    expect(wrapper.findAll('.compact-row')).toHaveLength(2)
-    expect(wrapper.findComponent({ name: 'TemplateItem' }).exists()).toBe(false)
+    expect(wrapper.findAll('[data-readonly="true"]')).toHaveLength(2)
+    expect(wrapper.find('.quick-add').exists()).toBe(false)
   })
 })

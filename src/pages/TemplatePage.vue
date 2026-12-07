@@ -32,7 +32,7 @@
       @toggle-expand="toggleAllCategories"
       @open-category-dialog="openCategoryDialog"
       @update-item="updateTemplateItem"
-      @remove-item="removeTemplateItem"
+      @remove-item="removeTemplateItemWithUndo"
       @add-item="handleAddTemplateItem"
     />
 
@@ -126,7 +126,7 @@ const {
   deleteTemplateMutation,
   getUsedCategoryIds,
   updateTemplateItem,
-  removeTemplateItem,
+  removeTemplateItemWithUndo,
   handleAddTemplateItem,
   saveTemplate,
   clearNameError,

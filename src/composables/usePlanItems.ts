@@ -27,6 +27,7 @@ export function usePlanItems() {
     addPlanItem: itemsManager.addItem,
     updatePlanItem: itemsManager.updateItem,
     removePlanItem: itemsManager.removeItem,
+    removePlanItemWithUndo: itemsManager.removeItemWithUndo,
     loadPlanItems: (plan: PlanWithItems) => itemsManager.loadItemsFromEntity(plan),
     loadPlanItemsFromTemplate: itemsManager.loadItemsFromTemplate,
     getPlanItemsForSave: itemsManager.getItemsForSave,

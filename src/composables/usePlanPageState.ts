@@ -16,7 +16,7 @@ import { usePlanExport } from 'src/composables/usePlanExport'
 import { calculateEndDate } from 'src/utils/plans'
 import { formatDateInput } from 'src/utils/date'
 import { getTemplateWithItems, type TemplateWithItems, type PlanWithItems } from 'src/api'
-import type { PlanItemUI } from 'src/types'
+import type { ItemDraft, PlanItemUI } from 'src/types'
 import type { ExportFormat } from 'src/utils/export'
 import { useNetworkStatus } from 'src/composables/useNetworkStatus'
 
@@ -65,7 +65,7 @@ export function usePlanPageState() {
     planCategoryGroups,
     addPlanItem,
     updatePlanItem,
-    removePlanItem,
+    removePlanItemWithUndo,
     loadPlanItems,
     loadPlanItemsFromTemplate,
     getPlanItemsForSave,
@@ -217,12 +217,12 @@ export function usePlanPageState() {
 
   function handleRemoveItem(itemId: string): void {
     clearSaveFeedback()
-    removePlanItem(itemId)
+    removePlanItemWithUndo(itemId)
   }
 
-  function handleAddItem(categoryId: string, categoryColor: string): void {
+  function handleAddItem(categoryId: string, categoryColor: string, draft?: ItemDraft): void {
     clearSaveFeedback()
-    addPlanItem(categoryId, categoryColor)
+    addPlanItem(categoryId, categoryColor, draft)
   }
 
   async function handleSavePlan(): Promise<void> {
