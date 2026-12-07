@@ -425,9 +425,18 @@ const hideHeader = computed(() => $q.screen.lt.md && isDetailPage.value)
   letter-spacing: -0.02em;
 }
 
+// Quasar pins the fixed header to top: 0, under the status bar and the iOS top-edge
+// blur. Start it below the safe area (like the detail toolbar) and give the icons
+// and the floating badge room so the blur does not fade them.
 .app-header--mobile {
+  top: env(safe-area-inset-top, 0px);
   background: transparent;
   border-bottom-color: transparent;
+
+  :deep(.q-toolbar) {
+    min-height: 64px;
+    padding-top: 8px;
+  }
 
   &.app-header--scrolled {
     background: hsl(var(--glass-bg-fallback));
