@@ -1,64 +1,73 @@
 <template>
-  <!-- The amount leads the form: large, centred, decimal keyboard -->
-  <div class="expense-amount column items-center q-mb-md">
-    <label
-      for="expense-amount-input"
-      class="sr-only"
+  <!-- The amount leads the form: large and centred, with the currency symbol in front -->
+  <div class="expense-amount row no-wrap items-center justify-center q-mt-sm q-mb-xs">
+    <span
+      class="expense-amount__symbol text-amount"
+      aria-hidden="true"
     >
-      Amount
-    </label>
-    <q-input
-      for="expense-amount-input"
-      :model-value="displayAmount"
-      placeholder="0,00"
-      type="text"
-      borderless
-      no-error-icon
-      inputmode="decimal"
-      autocomplete="off"
-      :autofocus="autofocus"
-      :rules="amountRules"
-      :disable="disable"
-      class="expense-amount__input full-width"
-      input-class="expense-amount__native text-amount text-center"
-      @update:model-value="emit('update:amount', $event)"
-    />
+      {{ currencySymbol }}
+    </span>
 
-    <q-select
-      id="expense-currency-input"
-      :model-value="selectedCurrency"
-      :options="currencyOptions"
-      borderless
-      dense
-      no-error-icon
-      emit-value
-      options-dense
-      map-options
-      aria-label="Currency"
-      class="expense-amount__currency"
-      :disable="disable"
-      hide-bottom-space
-      @update:model-value="emit('update:currency', $event)"
-    />
+    <!-- Touch: the in-app keypad types here, so no system keyboard opens -->
+    <button
+      v-if="keypad"
+      id="expense-amount-input"
+      ref="displayRef"
+      type="button"
+      class="expense-amount__display text-amount"
+      :class="{
+        'expense-amount__display--empty': !amountText,
+        'expense-amount__display--active': keypadActive,
+      }"
+      :aria-label="`Amount, ${amountText || 'empty'}`"
+      :disabled="disable"
+      @click="emit('activate')"
+      @keydown="handleKeydown"
+    >
+      {{ amountText || '0' }}
+    </button>
+
+    <template v-else>
+      <label
+        for="expense-amount-input"
+        class="sr-only"
+      >
+        Amount
+      </label>
+      <q-input
+        for="expense-amount-input"
+        :model-value="displayAmount"
+        placeholder="0,00"
+        type="text"
+        borderless
+        no-error-icon
+        inputmode="decimal"
+        autocomplete="off"
+        :autofocus="autofocus"
+        :rules="amountRules"
+        :disable="disable"
+        class="expense-amount__input"
+        input-class="expense-amount__native text-amount"
+        :input-style="{ width: inputWidth }"
+        @update:model-value="emit('update:amount', $event)"
+      />
+    </template>
   </div>
 
   <div
     v-if="shouldShowConversion"
-    class="q-mb-md q-px-sm"
+    class="q-mb-sm text-center text-caption"
   >
-    <div
-      v-if="isConverting"
-      class="text-caption"
-    >
+    <span v-if="isConverting">
       <q-spinner
         size="12px"
         class="q-mr-xs"
       />
       Converting...
-    </div>
-    <div
+    </span>
+    <span
       v-else-if="hasConversionError"
-      class="text-caption text-negative"
+      class="text-negative"
     >
       <q-icon
         name="eva-alert-circle-outline"
@@ -66,39 +75,33 @@
         class="q-mr-xs"
       />
       {{ conversionError }}
-    </div>
-    <div
+    </span>
+    <span
       v-else-if="conversionResult"
-      class="text-caption"
+      class="text-muted"
     >
-      <q-icon
-        name="eva-swap-outline"
-        size="14px"
-        class="q-mr-xs text-primary"
-      />
-      <span class="text-muted">Converted amount:</span>
-      <span class="text-weight-bold q-ml-xs text-amount">{{ convertedAmountDisplay }}</span>
-      <span class="text-muted q-ml-xs"> (Rate: {{ conversionResult.rate.toFixed(4) }}) </span>
-    </div>
+      ≈ <span class="text-weight-bold text-amount">{{ convertedAmountDisplay }}</span> in plan
+      currency
+    </span>
   </div>
 </template>
 
 <script setup lang="ts">
-type CurrencyOption = {
-  label: string
-  value: string
-}
+import { computed, ref } from 'vue'
+import { keyFromKeyboardEvent, type KeypadKey } from 'src/utils/amount-keypad'
 
 type ConversionResult = {
   convertedAmount: number
   rate: number
 }
 
-defineProps<{
+const props = defineProps<{
   displayAmount: number | ''
+  amountText?: string
   amountRules: ((val: number) => boolean | string)[]
-  selectedCurrency: string
-  currencyOptions: CurrencyOption[]
+  currencySymbol: string
+  keypad?: boolean
+  keypadActive?: boolean
   disable: boolean
   shouldShowConversion: boolean
   isConverting: boolean
@@ -110,9 +113,27 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'update:amount', value: number | string | null): void
-  (e: 'update:currency', value: string): void
+  'update:amount': [value: number | string | null]
+  activate: []
+  key: [key: KeypadKey]
 }>()
+
+const displayRef = ref<HTMLButtonElement | null>(null)
+
+// Grow the input with its value so the symbol stays next to the number
+const inputWidth = computed(() => `${Math.max(String(props.displayAmount).length, 4) + 0.5}ch`)
+
+// Hardware keyboards still type into the keypad display
+function handleKeydown(event: KeyboardEvent) {
+  const key = keyFromKeyboardEvent(event)
+  if (!key) return
+  event.preventDefault()
+  emit('key', key)
+}
+
+defineExpose({
+  focus: () => displayRef.value?.focus(),
+})
 </script>
 
 <style lang="scss" scoped>
@@ -125,16 +146,86 @@ const emit = defineEmits<{
   white-space: nowrap;
 }
 
+.expense-amount {
+  gap: 4px;
+  min-height: 64px;
+}
+
+.expense-amount__symbol {
+  font-size: 30px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+
+.expense-amount__display {
+  position: relative;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 46px;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: hsl(var(--ink));
+  cursor: text;
+  outline: none;
+
+  &--empty {
+    color: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  // Caret while the keypad is the active input
+  &--active::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 0.8em;
+    margin-left: 2px;
+    vertical-align: -0.05em;
+    background: hsl(var(--primary));
+    animation: expense-amount-caret 1s steps(1) infinite;
+  }
+
+  &:focus-visible {
+    border-radius: var(--radius-sm);
+    box-shadow: 0 0 0 2px hsl(var(--ring));
+  }
+}
+
+@media (max-height: 700px) {
+  .expense-amount {
+    min-height: 48px;
+  }
+
+  .expense-amount__display {
+    font-size: 36px;
+  }
+
+  .expense-amount__symbol {
+    font-size: 24px;
+  }
+}
+
+@keyframes expense-amount-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expense-amount__display--active::after {
+    animation: none;
+  }
+}
+
 .expense-amount__input {
+  flex: none;
+
   :deep(.q-field__control) {
     height: 64px;
     background: transparent;
     box-shadow: none;
-  }
-
-  :deep(.q-field__bottom) {
-    justify-content: center;
-    text-align: center;
   }
 }
 
@@ -148,29 +239,6 @@ const emit = defineEmits<{
 
   &::placeholder {
     color: hsl(var(--muted-foreground) / 0.5);
-  }
-}
-
-// Currency as a small chip under the amount
-.expense-amount__currency {
-  :deep(.q-field__control) {
-    min-height: 32px;
-    height: 32px;
-    padding: 0 6px 0 12px;
-    border-radius: var(--radius-full);
-    background: hsl(var(--muted));
-    box-shadow: none;
-  }
-
-  :deep(.q-field__native) {
-    min-height: 32px;
-    padding: 0;
-    font-size: 13px !important;
-    font-weight: 600;
-  }
-
-  :deep(.q-field__append) {
-    height: 32px;
   }
 }
 </style>

@@ -1,11 +1,14 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
+import { Platform, Screen } from 'quasar'
 import CustomEntryPanel from './CustomEntryPanel.vue'
 import { createMockCategories } from 'test/fixtures/categories'
 import type * as AiApi from 'src/api/ai'
 import type { PlanOption } from 'src/types'
+import type { ExpenseSuggestion } from 'src/composables/useExpenseRegistration'
 
 installQuasarPlugin()
 
@@ -57,6 +60,36 @@ const mockCategoryOptions = [
     actualAmount: 50,
     remainingAmount: 50,
   },
+  {
+    label: 'Home',
+    value: 'cat-2',
+    color: '#3F51B5',
+    icon: 'eva-home-outline',
+    plannedAmount: 1000,
+    actualAmount: 0,
+    remainingAmount: 1000,
+  },
+]
+
+const mockSuggestions: ExpenseSuggestion[] = [
+  {
+    key: 'plan-item:item-1',
+    kind: 'plan-item',
+    name: 'Rent',
+    amount: 950,
+    currency: 'USD',
+    categoryId: 'cat-2',
+    planItemId: 'item-1',
+  },
+  {
+    key: 'recent:expense-1',
+    kind: 'recent',
+    name: 'Coffee',
+    amount: 4.5,
+    currency: 'USD',
+    categoryId: 'cat-1',
+    planItemId: null,
+  },
 ]
 
 const defaultProps = {
@@ -69,101 +102,136 @@ const defaultProps = {
   name: '',
   amount: null,
   currency: null,
+  expenseDate: '2024-01-15',
   nameRules: [(val: string) => !!val || 'Required'],
   amountRules: [(val: number) => !!val || 'Required'],
+}
+
+const planProps = {
+  ...defaultProps,
+  planId: 'plan-1',
+  selectedPlan: mockPlan,
+  planDisplayValue: 'Weekly Grocery',
+  categoryOptions: mockCategoryOptions,
+}
+
+function mountPanel(
+  props: Record<string, unknown> = {},
+  { privacyMode = false }: { privacyMode?: boolean } = {},
+) {
+  return mount(CustomEntryPanel, {
+    props: { ...defaultProps, ...props },
+    global: {
+      plugins: [
+        createTestingPinia({
+          createSpy: vi.fn,
+          initialState: { preferences: { preferences: { isPrivacyModeEnabled: privacyMode } } },
+        }),
+      ],
+    },
+  })
+}
+
+function chip(wrapper: ReturnType<typeof mountPanel>, name: string) {
+  return wrapper
+    .findAllComponents({ name: 'QSelect' })
+    .find((select) => select.classes().includes(`expense-chip--${name}`))!
+}
+
+function nameInput(wrapper: ReturnType<typeof mountPanel>) {
+  return wrapper
+    .findAllComponents({ name: 'QInput' })
+    .find((input) => input.props('for') === 'expense-name-input')!
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
 })
 
-it('should mount component properly', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  expect(wrapper.exists()).toBe(true)
+afterEach(() => {
+  vi.useRealTimers()
 })
 
-it('should display PlanSelectorField', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
+it('shows the amount and the name field first', () => {
+  const wrapper = mountPanel()
 
-  const planSelector = wrapper.findComponent({ name: 'PlanSelectorField' })
-  expect(planSelector.exists()).toBe(true)
+  expect(wrapper.find('#expense-amount-input').exists()).toBe(true)
+  expect(nameInput(wrapper).find('input').attributes('placeholder')).toBe('What was it?')
 })
 
-it('should display category select', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
+it('shows the currency symbol in front of the amount', () => {
+  const wrapper = mountPanel({ ...planProps, currency: 'EUR' })
 
-  const categorySelect = wrapper.find('#expense-category-input')
-  expect(categorySelect.exists()).toBe(true)
+  expect(wrapper.find('.expense-amount__symbol').text()).toBe('€')
 })
 
-it('should disable category select when no plan is selected', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
+it('shows category, plan, currency and date chips in that order', () => {
+  const wrapper = mountPanel(planProps)
 
-  const selects = wrapper.findAllComponents({ name: 'QSelect' })
-  const categorySelect = selects[1]
-  expect(categorySelect).toBeDefined()
-  expect(categorySelect?.props('disable')).toBe(true)
+  const chips = wrapper.findAll('.expense-chips > .expense-chip').map((el) => el.classes())
+  expect(
+    chips.map((c) => c.find((name) => /^expense-chip--(category|plan|currency|date)$/.test(name))),
+  ).toEqual([
+    'expense-chip--category',
+    'expense-chip--plan',
+    'expense-chip--currency',
+    'expense-chip--date',
+  ])
+  expect(wrapper.find('.expense-chip--date').text()).toContain('15 Jan 2024')
 })
 
-it('should enable category select when plan is selected', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-    },
-  })
+it('disables the category chip when no plan is selected', () => {
+  const wrapper = mountPanel()
 
-  const selects = wrapper.findAllComponents({ name: 'QSelect' })
-  const categorySelect = selects.find((s) => s.props('optionLabel') === 'label')
-  expect(categorySelect).toBeDefined()
-  expect(categorySelect?.props('disable')).toBe(false)
+  expect(chip(wrapper, 'category').props('disable')).toBe(true)
 })
 
-it('should show category loading state while plan categories load', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      isLoadingCategories: true,
-    },
-  })
+it('enables the category chip when a plan is selected', () => {
+  const wrapper = mountPanel(planProps)
 
-  const categorySelect = wrapper
-    .findAllComponents({ name: 'QSelect' })
-    .find((select) => select.props('optionLabel') === 'label')
-
-  expect(categorySelect?.props('disable')).toBe(true)
-  expect(categorySelect?.props('loading')).toBe(true)
-  expect(wrapper.text()).toContain('Loading categories...')
+  expect(chip(wrapper, 'category').props('disable')).toBe(false)
 })
 
-it('should explain when the selected plan has no categories', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-    },
-  })
+it('makes the category chip readonly when defaultCategoryId is set', () => {
+  const wrapper = mountPanel({ ...planProps, defaultCategoryId: 'cat-1' })
 
-  const categorySelect = wrapper
-    .findAllComponents({ name: 'QSelect' })
-    .find((select) => select.props('optionLabel') === 'label')
+  expect(chip(wrapper, 'category').props('readonly')).toBe(true)
+})
 
-  expect(categorySelect).toBeDefined()
-  expect(wrapper.text()).toContain('No categories are available in this plan')
+it('makes the plan chip readonly when the plan is fixed', () => {
+  const wrapper = mountPanel({ ...planProps, readonly: true })
+
+  expect(chip(wrapper, 'plan').props('readonly')).toBe(true)
+})
+
+it('emits update:planId and plan-selected when the plan chip changes', async () => {
+  const wrapper = mountPanel(planProps)
+
+  await chip(wrapper, 'plan').vm.$emit('update:modelValue', 'plan-2')
+
+  expect(wrapper.emitted('update:planId')).toContainEqual(['plan-2'])
+  expect(wrapper.emitted('plan-selected')).toContainEqual(['plan-2'])
+})
+
+it('emits update:currency when the currency chip changes', async () => {
+  const wrapper = mountPanel(planProps)
+
+  await chip(wrapper, 'currency').vm.$emit('update:modelValue', 'EUR')
+
+  expect(wrapper.emitted('update:currency')).toContainEqual(['EUR'])
+})
+
+it('emits update:name and update:amount from the inputs', async () => {
+  const wrapper = mountPanel()
+
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Coffee')
+  const amountInput = wrapper
+    .findAllComponents({ name: 'QInput' })
+    .find((input) => input.props('for') === 'expense-amount-input')!
+  await amountInput.vm.$emit('update:modelValue', '15,50')
+
+  expect(wrapper.emitted('update:name')).toContainEqual(['Coffee'])
+  expect(wrapper.emitted('update:amount')).toContainEqual([15.5])
 })
 
 it('waits for categories to load before applying a detected category', async () => {
@@ -178,17 +246,9 @@ it('waits for categories to load before applying a detected category', async () 
       source: 'plan_item',
     },
   })
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      isLoadingCategories: true,
-    },
-  })
+  const wrapper = mountPanel({ ...planProps, categoryOptions: [], isLoadingCategories: true })
 
-  const nameInput = wrapper.findAllComponents({ name: 'QInput' })[1]
-  await nameInput?.vm.$emit('update:modelValue', 'Groceries')
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Groceries')
   expect(mockSuggestExpenseCategory).not.toHaveBeenCalled()
 
   await wrapper.setProps({ isLoadingCategories: false, categoryOptions: mockCategoryOptions })
@@ -197,10 +257,58 @@ it('waits for categories to load before applying a detected category', async () 
 
   expect(mockSuggestExpenseCategory).toHaveBeenCalledWith('Groceries', 'plan-1')
   expect(wrapper.emitted('update:categoryId')).toContainEqual(['cat-1'])
-  vi.useRealTimers()
 })
 
-it('ignores a detected category that is not in the plan, without any message', async () => {
+it('shows the category chip loading while a category is being detected', async () => {
+  vi.useFakeTimers()
+  let resolveSuggestion: (value: unknown) => void = () => undefined
+  mockSuggestExpenseCategory.mockReturnValue(
+    new Promise((resolve) => {
+      resolveSuggestion = resolve
+    }),
+  )
+  const wrapper = mountPanel(planProps)
+
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Groceries')
+  await vi.advanceTimersByTimeAsync(300)
+
+  expect(wrapper.find('.expense-chip--category').text()).toContain('Finding category')
+
+  resolveSuggestion({ status: 'unavailable', reason: 'no_matching_category' })
+  await flushPromises()
+
+  expect(wrapper.find('.expense-chip--category').text()).not.toContain('Finding category')
+})
+
+it('asks the user to choose a category when detection finds no match', async () => {
+  vi.useFakeTimers()
+  mockSuggestExpenseCategory.mockResolvedValue({
+    status: 'unavailable',
+    reason: 'no_matching_category',
+  })
+  const wrapper = mountPanel(planProps)
+
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Birthday gift')
+  await vi.advanceTimersByTimeAsync(300)
+  await flushPromises()
+
+  expect(wrapper.find('.expense-chip--category').text()).toContain('Choose category')
+  expect(wrapper.find('.expense-chip--needs').exists()).toBe(true)
+})
+
+it('asks the user to choose a category when detection fails, for example offline', async () => {
+  vi.useFakeTimers()
+  mockSuggestExpenseCategory.mockRejectedValue(new Error('Failed to fetch'))
+  const wrapper = mountPanel(planProps)
+
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Bakery')
+  await vi.advanceTimersByTimeAsync(300)
+  await flushPromises()
+
+  expect(wrapper.find('.expense-chip--category').text()).toContain('Choose category')
+})
+
+it('ignores a detected category that is not in the plan', async () => {
   vi.useFakeTimers()
   mockSuggestExpenseCategory.mockResolvedValue({
     status: 'selected',
@@ -212,257 +320,15 @@ it('ignores a detected category that is not in the plan, without any message', a
       source: 'model',
     },
   })
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-    },
-  })
+  const wrapper = mountPanel(planProps)
 
-  const nameInput = wrapper.findAllComponents({ name: 'QInput' })[1]
-  await nameInput?.vm.$emit('update:modelValue', 'Unexpected merchant')
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Unexpected merchant')
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
 
   expect(mockSuggestExpenseCategory).toHaveBeenCalled()
   expect(wrapper.emitted('update:categoryId')).toBeUndefined()
   expect(wrapper.text()).not.toContain("Couldn't apply")
-  vi.useRealTimers()
-})
-
-it('should make category readonly when defaultCategoryId is set', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-      defaultCategoryId: 'cat-1',
-    },
-  })
-
-  const selects = wrapper.findAllComponents({ name: 'QSelect' })
-  expect(selects.length).toBeGreaterThan(0)
-  expect(wrapper.props('defaultCategoryId')).toBe('cat-1')
-})
-
-it('should emit update:planId when plan is selected', async () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  const planSelector = wrapper.findComponent({ name: 'PlanSelectorField' })
-  await planSelector.vm.$emit('update:modelValue', 'plan-1')
-
-  expect(wrapper.emitted('update:planId')).toBeTruthy()
-})
-
-it('should emit plan-selected when plan is selected', async () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  const planSelector = wrapper.findComponent({ name: 'PlanSelectorField' })
-  await planSelector.vm.$emit('plan-selected', 'plan-1')
-
-  expect(wrapper.emitted('plan-selected')).toBeTruthy()
-})
-
-it('should emit update:categoryId when category is selected', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-    },
-  })
-
-  const selects = wrapper.findAllComponents({ name: 'QSelect' })
-  expect(selects.length).toBeGreaterThan(1)
-  expect(wrapper.props('categoryOptions')).toEqual(mockCategoryOptions)
-})
-
-it('should emit update:name when expense name is changed', async () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  const inputs = wrapper.findAllComponents({ name: 'QInput' })
-  const nameInput = inputs[1]
-  expect(nameInput).toBeDefined()
-  await nameInput?.vm.$emit('update:modelValue', 'Coffee')
-
-  expect(wrapper.emitted('update:name')).toBeTruthy()
-})
-
-it('should emit update:amount when amount is changed', async () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  const inputs = wrapper.findAllComponents({ name: 'QInput' })
-  const amountInput = inputs[0]
-  expect(amountInput).toBeDefined()
-  await amountInput?.vm.$emit('update:modelValue', '15.50')
-
-  expect(wrapper.emitted('update:amount')).toBeTruthy()
-})
-
-it('should not display budget impact card when no category is selected', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: defaultProps,
-  })
-
-  expect(wrapper.text()).not.toContain('Budget Impact')
-})
-
-it('should not display budget impact card when no amount is provided', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryId: 'cat-1',
-      categoryOptions: mockCategoryOptions,
-      amount: null,
-    },
-  })
-
-  expect(wrapper.text()).not.toContain('Budget Impact')
-})
-
-it('should not display budget impact card when amount is zero', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryId: 'cat-1',
-      categoryOptions: mockCategoryOptions,
-      amount: 0,
-    },
-  })
-
-  expect(wrapper.text()).not.toContain('Budget Impact')
-})
-
-it('should display budget impact card when all required information is provided', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryId: 'cat-1',
-      categoryOptions: mockCategoryOptions,
-      amount: 25,
-    },
-  })
-
-  expect(wrapper.text()).toContain('left in Food after this')
-})
-
-it('should hide budget impact card while saving', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryId: 'cat-1',
-      categoryOptions: mockCategoryOptions,
-      amount: 25,
-      loading: true,
-    },
-  })
-
-  expect(wrapper.text()).not.toContain('Budget Impact')
-})
-
-it('should display currency selector when plan is selected', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-    },
-  })
-
-  const currencySelect = wrapper.find('#expense-currency-input')
-  expect(currencySelect.exists()).toBe(true)
-  expect(currencySelect.attributes('disable')).toBeUndefined()
-})
-
-it('should pass readonly prop to PlanSelectorField', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      readonly: true,
-    },
-  })
-
-  const planSelector = wrapper.findComponent({ name: 'PlanSelectorField' })
-  expect(planSelector.props('readonly')).toBe(true)
-})
-
-it('should pass loading prop to PlanSelectorField', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      loading: true,
-    },
-  })
-
-  const planSelector = wrapper.findComponent({ name: 'PlanSelectorField' })
-  expect(planSelector.props('loading')).toBe(true)
-})
-
-it('should display CategoryIcon for the selected category', () => {
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-      categoryId: 'cat-1',
-    },
-  })
-
-  const categoryIcon = wrapper.findComponent({ name: 'CategoryIcon' })
-  expect(categoryIcon.exists()).toBe(true)
-})
-
-it('shows the category field loading while a category is being detected', async () => {
-  vi.useFakeTimers()
-  let resolveSuggestion: (value: unknown) => void = () => undefined
-  mockSuggestExpenseCategory.mockReturnValue(
-    new Promise((resolve) => {
-      resolveSuggestion = resolve
-    }),
-  )
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-    },
-  })
-  const categorySelect = () =>
-    wrapper.findAllComponents({ name: 'QSelect' }).find((s) => s.props('optionLabel') === 'label')
-
-  const nameInput = wrapper.findAllComponents({ name: 'QInput' })[1]
-  await nameInput?.vm.$emit('update:modelValue', 'Groceries')
-  await vi.advanceTimersByTimeAsync(300)
-
-  expect(categorySelect()?.props('loading')).toBe(true)
-
-  resolveSuggestion({ status: 'no_match' })
-  await flushPromises()
-
-  expect(categorySelect()?.props('loading')).toBe(false)
-  vi.useRealTimers()
 })
 
 it('shows no AI indicator after a category is detected', async () => {
@@ -477,22 +343,146 @@ it('shows no AI indicator after a category is detected', async () => {
       source: 'plan_item',
     },
   })
-  const wrapper = mount(CustomEntryPanel, {
-    props: {
-      ...defaultProps,
-      planId: 'plan-1',
-      selectedPlan: mockPlan,
-      categoryOptions: mockCategoryOptions,
-    },
-  })
+  const wrapper = mountPanel(planProps)
 
-  const nameInput = wrapper.findAllComponents({ name: 'QInput' })[1]
-  await nameInput?.vm.$emit('update:modelValue', 'Groceries')
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Groceries')
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
 
   expect(wrapper.emitted('update:categoryId')).toContainEqual(['cat-1'])
   expect(wrapper.text()).not.toContain('automatically')
   expect(wrapper.text()).not.toContain('AI')
-  vi.useRealTimers()
+})
+
+it('shows the selected category with its icon', () => {
+  const wrapper = mountPanel({ ...planProps, categoryId: 'cat-1' })
+
+  expect(wrapper.find('.expense-chip--category').text()).toContain('Food')
+  expect(wrapper.findComponent({ name: 'CategoryIcon' }).exists()).toBe(true)
+})
+
+it('shows the budget impact once category and amount are set', () => {
+  const wrapper = mountPanel({ ...planProps, categoryId: 'cat-1', amount: 25 })
+
+  expect(wrapper.text()).toContain('left in Food after this')
+  expect(wrapper.text()).toContain('$25.00')
+})
+
+it('hides the budget impact without an amount or while saving', () => {
+  expect(mountPanel({ ...planProps, categoryId: 'cat-1', amount: null }).text()).not.toContain(
+    'after this',
+  )
+  expect(mountPanel({ ...planProps, categoryId: 'cat-1', amount: 0 }).text()).not.toContain(
+    'after this',
+  )
+  expect(
+    mountPanel({ ...planProps, categoryId: 'cat-1', amount: 25, loading: true }).text(),
+  ).not.toContain('after this')
+})
+
+it('masks the budget impact amount in privacy mode', () => {
+  const wrapper = mountPanel(
+    { ...planProps, categoryId: 'cat-1', amount: 25 },
+    { privacyMode: true },
+  )
+
+  expect(wrapper.text()).toContain('$****')
+  expect(wrapper.text()).not.toContain('$25.00')
+})
+
+it('shows plan item and recent expense suggestions', () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
+
+  const rail = wrapper.find('.custom-entry__rail').text()
+  expect(rail).toContain('Rent')
+  expect(rail).toContain('$950.00')
+  expect(rail).toContain('Coffee')
+  expect(rail).toContain('All plan items')
+})
+
+it('filters suggestions by the typed name', () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions, name: 'cof' })
+
+  const rail = wrapper.find('.custom-entry__rail').text()
+  expect(rail).toContain('Coffee')
+  expect(rail).not.toContain('Rent')
+})
+
+it('only suggests items in the preset category', () => {
+  const wrapper = mountPanel({
+    ...planProps,
+    suggestions: mockSuggestions,
+    defaultCategoryId: 'cat-1',
+  })
+
+  const rail = wrapper.find('.custom-entry__rail').text()
+  expect(rail).toContain('Coffee')
+  expect(rail).not.toContain('Rent')
+})
+
+it('masks suggestion amounts in privacy mode', () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions }, { privacyMode: true })
+
+  const rail = wrapper.find('.custom-entry__rail').text()
+  expect(rail).toContain('$****')
+  expect(rail).not.toContain('$950.00')
+})
+
+it('applies a suggestion on tap and unlinks it on a second tap', async () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
+  const rent = () => wrapper.findAll('.custom-entry__suggestion')[0]!
+
+  await rent().trigger('click')
+  expect(wrapper.emitted('apply-suggestion')).toEqual([[mockSuggestions[0]]])
+  expect(rent().attributes('aria-pressed')).toBe('true')
+
+  await rent().trigger('click')
+  expect(wrapper.emitted('update:planItemId')).toEqual([[null]])
+  expect(rent().attributes('aria-pressed')).toBe('false')
+})
+
+it('unlinks the plan item when the user renames the expense', async () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
+
+  await wrapper.findAll('.custom-entry__suggestion')[0]!.trigger('click')
+  await wrapper.setProps({ name: 'Rent', planItemId: 'item-1' })
+  await nameInput(wrapper).vm.$emit('update:modelValue', 'Rent and parking')
+
+  expect(wrapper.emitted('update:planItemId')).toEqual([[null]])
+})
+
+it('opens the full plan item list', async () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
+
+  await wrapper.find('.custom-entry__all-items').trigger('click')
+
+  expect(wrapper.emitted('open-plan-items')).toHaveLength(1)
+})
+
+it('types the amount on the keypad on touch phones', async () => {
+  const hadTouch = Platform.has.touch
+  Platform.has.touch = true
+  Screen.setSizes({ md: 99999 })
+  try {
+    const wrapper = mountPanel(planProps)
+
+    expect(wrapper.findComponent({ name: 'AmountKeypad' }).exists()).toBe(true)
+    const press = (label: string) =>
+      wrapper.find(`.amount-keypad__key[aria-label="${label}"]`).trigger('click')
+    await press('4')
+    await press('Decimal comma')
+    await press('5')
+
+    expect(wrapper.emitted('update:amount')?.at(-1)).toEqual([4.5])
+    expect(wrapper.find('#expense-amount-input').text()).toBe('4,5')
+
+    await nameInput(wrapper).vm.$emit('focus')
+    expect(wrapper.findComponent({ name: 'AmountKeypad' }).exists()).toBe(false)
+
+    await wrapper.find('#expense-amount-input').trigger('click')
+    expect(wrapper.findComponent({ name: 'AmountKeypad' }).exists()).toBe(true)
+  } finally {
+    Platform.has.touch = hadTouch
+    Screen.setSizes({ md: 1024 })
+  }
 })

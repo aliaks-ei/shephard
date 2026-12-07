@@ -14,6 +14,7 @@ const mockPlansForExpenses = ref<Plan[]>([])
 const mockPlans = ref<Plan[]>([])
 const mockPlanItemsData = ref<PlanItem[]>([])
 const mockLastExpenseData = ref<{ original_currency?: string } | null>(null)
+const mockRecentExpenses = ref<unknown[]>([])
 const mockCompletionMutateAsync = vi.fn().mockResolvedValue(undefined)
 const mockBatchCompletionMutateAsync = vi.fn().mockResolvedValue(undefined)
 
@@ -90,6 +91,10 @@ vi.mock('src/queries/expenses', () => ({
     data: mockLastExpenseData,
     isPending: ref(false),
   })),
+  useRecentPlanExpensesQuery: vi.fn(() => ({
+    expenses: mockRecentExpenses,
+    isPending: ref(false),
+  })),
 }))
 
 const mockShowError = vi.fn()
@@ -135,6 +140,7 @@ beforeEach(() => {
   mockExpenseSummary.value = []
   mockPlanItemsData.value = []
   mockLastExpenseData.value = null
+  mockRecentExpenses.value = []
   mockCompletionMutateAsync.mockResolvedValue(undefined)
   mockBatchCompletionMutateAsync.mockResolvedValue(undefined)
   mockCreateExpenseMutateAsync.mockResolvedValue({
@@ -416,6 +422,19 @@ describe('useExpenseRegistration', () => {
       expect(quickSelectPhase.value).toBe('selection')
     })
 
+    it('opens the plan item list from the form and goes back to the form', () => {
+      const { openPlanItems, goBackToSelection, currentMode, showBackButton } =
+        useExpenseRegistration()
+
+      expect(showBackButton.value).toBe(false)
+      openPlanItems()
+      expect(currentMode.value).toBe('quick-select')
+      expect(showBackButton.value).toBe(true)
+
+      goBackToSelection()
+      expect(currentMode.value).toBe('custom-entry')
+    })
+
     it('removes selected item', () => {
       const { removeSelectedItem, selectedPlanItems, quickSelectPhase } = useExpenseRegistration()
       selectedPlanItems.value = [mockPlanItems[0]!]
@@ -489,7 +508,121 @@ describe('useExpenseRegistration', () => {
     })
   })
 
+  describe('expenseSuggestions', () => {
+    const recentExpense = (overrides: Record<string, unknown>) => ({
+      id: 'expense-1',
+      name: 'Coffee',
+      amount: 4.5,
+      original_amount: null,
+      original_currency: null,
+      category_id: 'cat-1',
+      plan_item_id: null,
+      ...overrides,
+    })
+
+    it('lists unpaid plan items, then recent one-off expenses once per name', () => {
+      mockPlans.value = [mockPlan]
+      mockPlanItemsData.value = mockPlanItems
+      mockRecentExpenses.value = [
+        recentExpense({ id: 'e1', name: 'Coffee' }),
+        recentExpense({ id: 'e2', name: 'coffee ', amount: 5 }),
+        recentExpense({ id: 'e3', name: 'Groceries' }),
+        recentExpense({ id: 'e4', name: 'Rent', plan_item_id: 'item-9' }),
+        recentExpense({ id: 'e5', name: 'Taxi', original_amount: 20, original_currency: 'EUR' }),
+      ]
+      const { expenseSuggestions, initialize } = useExpenseRegistration(ref('plan-1'))
+      initialize(false)
+
+      expect(expenseSuggestions.value).toEqual([
+        {
+          key: 'plan-item:item-1',
+          kind: 'plan-item',
+          name: 'Groceries',
+          amount: 100,
+          currency: 'USD',
+          categoryId: 'cat-1',
+          planItemId: 'item-1',
+        },
+        {
+          key: 'recent:e1',
+          kind: 'recent',
+          name: 'Coffee',
+          amount: 4.5,
+          currency: 'USD',
+          categoryId: 'cat-1',
+          planItemId: null,
+        },
+        {
+          key: 'recent:e5',
+          kind: 'recent',
+          name: 'Taxi',
+          amount: 20,
+          currency: 'EUR',
+          categoryId: 'cat-1',
+          planItemId: null,
+        },
+      ])
+    })
+
+    it('fills the form from a suggestion', () => {
+      const { form, applySuggestion } = useExpenseRegistration()
+
+      applySuggestion({
+        key: 'plan-item:item-1',
+        kind: 'plan-item',
+        name: 'Groceries',
+        amount: 100,
+        currency: 'USD',
+        categoryId: 'cat-1',
+        planItemId: 'item-1',
+      })
+
+      expect(form.value).toMatchObject({
+        name: 'Groceries',
+        amount: 100,
+        currency: 'USD',
+        categoryId: 'cat-1',
+        planItemId: 'item-1',
+      })
+    })
+
+    it('drops the plan item link when the plan changes', () => {
+      const { form, onPlanSelected } = useExpenseRegistration()
+      form.value.planItemId = 'item-1'
+
+      onPlanSelected('plan-2')
+
+      expect(form.value.planItemId).toBeNull()
+    })
+  })
+
+  describe('hasNoPlans', () => {
+    it('is true once plans load and none accept expenses', () => {
+      mockPlansForExpenses.value = []
+      expect(useExpenseRegistration().hasNoPlans.value).toBe(true)
+
+      mockPlansForExpenses.value = [mockPlan]
+      expect(useExpenseRegistration().hasNoPlans.value).toBe(false)
+    })
+  })
+
   describe('handleCustomEntrySubmit', () => {
+    it('saves the chosen expense date', async () => {
+      mockPlans.value = [mockPlan]
+      const { handleCustomEntrySubmit, form } = useExpenseRegistration()
+      form.value.planId = 'plan-1'
+      form.value.categoryId = 'cat-1'
+      form.value.name = 'Bakery'
+      form.value.amount = 8
+      form.value.expenseDate = '2024-03-02'
+
+      await handleCustomEntrySubmit(true, vi.fn())
+
+      expect(mockCreateExpenseMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ expense_date: '2024-03-02' }),
+      )
+    })
+
     it('registers single expense successfully', async () => {
       // Set up a plan so selectedPlan works
       mockPlans.value = [mockPlan]

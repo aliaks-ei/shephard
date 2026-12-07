@@ -2,17 +2,26 @@ import { it, expect, vi, afterEach } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
+import { createTestingPinia } from '@pinia/testing'
 import ExpenseRegistrationDialog from './ExpenseRegistrationDialog.vue'
 
 installQuasarPlugin()
 
 const mountedWrappers: ReturnType<typeof mount>[] = []
 const currentModeMock = ref<'custom-entry' | 'quick-select'>('custom-entry')
+const hasNoPlansMock = ref(false)
 
 function mountExpenseRegistrationDialog(
-  ...args: Parameters<typeof mount<typeof ExpenseRegistrationDialog>>
+  component: typeof ExpenseRegistrationDialog,
+  options: Parameters<typeof mount<typeof ExpenseRegistrationDialog>>[1] = {},
 ) {
-  const wrapper = mount(...args)
+  const wrapper = mount(component, {
+    ...options,
+    global: {
+      ...options.global,
+      plugins: [createTestingPinia({ createSpy: vi.fn })],
+    },
+  })
   mountedWrappers.push(wrapper)
   return wrapper
 }
@@ -23,6 +32,7 @@ afterEach(() => {
   }
   mountedWrappers.length = 0
   currentModeMock.value = 'custom-entry'
+  hasNoPlansMock.value = false
 })
 
 const initializeMock = vi.fn()
@@ -82,6 +92,7 @@ vi.mock('src/composables/useExpenseRegistration', () => ({
     }),
     isLoading: ref(false),
     isLoadingPlanItems: ref(false),
+    hasNoPlans: hasNoPlansMock,
     didAutoSelectPlan: ref(false),
     currentMode: currentModeMock,
     quickSelectPhase: ref('selection'),
@@ -92,6 +103,7 @@ vi.mock('src/composables/useExpenseRegistration', () => ({
     planDisplayValue: ref(''),
     defaultExpenseCurrency: ref(null),
     categoryOptions: ref([]),
+    expenseSuggestions: ref([]),
     selectedItemsTotal: ref(0),
     nameRules: ref([]),
     amountRules: ref([]),
@@ -102,6 +114,8 @@ vi.mock('src/composables/useExpenseRegistration', () => ({
     onItemsSelected: vi.fn(),
     onSelectionChanged: vi.fn(),
     goBackToSelection: vi.fn(),
+    openPlanItems: vi.fn(),
+    applySuggestion: vi.fn(),
     proceedToFinalize: vi.fn(),
     removeSelectedItem: vi.fn(),
     resetForm: vi.fn(),
@@ -142,14 +156,6 @@ it('mounts only the active expense mode panel', async () => {
         AppDialogShell: {
           template: '<div><slot /><slot name="footer" /></div>',
         },
-        QTabPanels: {
-          template: '<div><slot /></div>',
-          props: ['modelValue'],
-        },
-        QTabPanel: {
-          template: '<div><slot /></div>',
-          props: ['name'],
-        },
         CustomEntryPanel: {
           name: 'CustomEntryPanel',
           template: '<div data-testid="custom-entry-panel" />',
@@ -170,6 +176,23 @@ it('mounts only the active expense mode panel', async () => {
 
   expect(wrapper.find('[data-testid="custom-entry-panel"]').exists()).toBe(false)
   expect(wrapper.find('[data-testid="quick-select-panel"]').exists()).toBe(true)
+})
+
+it('shows a create-plan prompt instead of the form when there are no plans', () => {
+  hasNoPlansMock.value = true
+  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
+    props: defaultProps,
+    global: {
+      stubs: {
+        AppDialogShell: { template: '<div><slot /><slot name="footer" /></div>' },
+        CustomEntryPanel: { template: '<div data-testid="custom-entry-panel" />' },
+      },
+    },
+  })
+
+  expect(wrapper.text()).toContain('No plan to add to')
+  expect(wrapper.find('[data-testid="custom-entry-panel"]').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Continue')
 })
 
 it('should display dialog when modelValue is true', () => {
