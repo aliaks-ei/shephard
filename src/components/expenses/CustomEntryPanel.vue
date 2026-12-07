@@ -1,175 +1,182 @@
 <template>
-  <q-card-section class="q-pt-none">
-    <ExpenseAmountCurrencyFields
-      :display-amount="displayAmount"
-      :amount-rules="amountRules"
-      :selected-currency="selectedCurrency"
-      :currency-options="currencyOptions"
-      :disable="loading ?? false"
-      :should-show-conversion="shouldShowConversion"
-      :is-converting="isConverting"
-      :has-conversion-error="hasConversionError"
-      :conversion-error="conversionError ?? ''"
-      :conversion-result="conversionResult"
-      :converted-amount-display="convertedAmountDisplay"
-      autofocus
-      @update:amount="handleUpdateAmount"
-      @update:currency="selectedCurrency = $event"
-    />
-
-    <label
-      class="q-mb-sm block"
-      for="expense-name-input"
-    >
-      <span class="form-label form-label--required">What was it?</span>
-      <q-input
-        for="expense-name-input"
-        :model-value="name"
-        placeholder="e.g. Lunch at a cafe"
-        outlined
-        dense
-        no-error-icon
-        inputmode="text"
-        :rules="nameRules"
+  <div class="custom-entry column no-wrap">
+    <div class="custom-entry__fields col q-px-md q-pb-sm">
+      <ExpenseAmountCurrencyFields
+        ref="amountFieldRef"
+        :display-amount="displayAmount"
+        :amount-text="amountText"
+        :amount-rules="amountRules"
+        :currency-symbol="currencySymbol"
+        :keypad="useKeypad"
+        :keypad-active="isKeypadActive"
         :disable="loading ?? false"
-        hide-bottom-space
-        @update:model-value="handleUpdateName"
-      >
-        <template #append>
-          <q-btn
-            flat
-            round
-            dense
-            icon="eva-camera-outline"
-            aria-label="Scan receipt"
-            aria-controls="receipt-photo-panel"
-            :aria-expanded="String(isReceiptOpen)"
-            :color="isReceiptOpen ? 'primary' : undefined"
-            :disable="loading ?? false"
-            class="expense-name__scan"
-            @click="toggleReceipt"
-          />
-        </template>
-      </q-input>
-    </label>
+        :should-show-conversion="shouldShowConversion"
+        :is-converting="isConverting"
+        :has-conversion-error="hasConversionError"
+        :conversion-error="conversionError ?? ''"
+        :conversion-result="conversionResult"
+        :converted-amount-display="convertedAmountDisplay"
+        :autofocus="!useKeypad"
+        @update:amount="handleUpdateAmount"
+        @activate="activateKeypad"
+        @key="handleKeypadKey"
+      />
 
-    <ExpensePhotoAnalysisSection
-      ref="photoAnalysisSectionRef"
-      v-model:open="isReceiptOpen"
-      :plan-id="planId"
-      :selected-plan-currency="selectedPlan?.currency ?? null"
-      :default-category-id="defaultCategoryId ?? null"
-      @analysis-applied="handlePhotoAnalysisApplied"
-    />
-
-    <label
-      class="q-mt-md q-mb-sm block"
-      for="expense-category-input"
-    >
-      <span class="form-label form-label--required">Category</span>
-      <q-select
-        id="expense-category-input"
-        :model-value="categoryId"
-        :options="categoryOptions"
-        option-label="label"
-        option-value="value"
-        outlined
-        dense
-        emit-value
-        options-dense
-        map-options
-        no-error-icon
-        :disable="!selectedPlan || isLoadingCategories || (loading ?? false)"
-        :loading="isLoadingCategories || aiCategorization.isCategorizing.value"
-        :readonly="!!defaultCategoryId"
-        :rules="[(val: string) => !!val || 'Choose a category']"
-        :hint="categoryHint"
-        :hide-bottom-space="!categoryHint"
-        @update:model-value="handleUpdateCategoryId"
+      <label
+        class="block q-mt-sm"
+        for="expense-name-input"
       >
-        <template
-          v-if="categoryId && selectedCategoryOption"
-          #prepend
+        <span class="sr-only">What was it?</span>
+        <q-input
+          for="expense-name-input"
+          :model-value="name"
+          placeholder="What was it?"
+          outlined
+          no-error-icon
+          inputmode="text"
+          enterkeyhint="done"
+          autocomplete="off"
+          :rules="nameRules"
+          :disable="loading ?? false"
+          hide-bottom-space
+          class="custom-entry__name"
+          @update:model-value="handleUpdateName"
+          @focus="isTypingName = true"
+          @blur="isTypingName = false"
         >
-          <CategoryIcon
-            :color="selectedCategoryOption.color"
-            :icon="selectedCategoryOption.icon"
-            size="xs"
+          <template #append>
+            <q-btn
+              flat
+              round
+              dense
+              icon="eva-camera-outline"
+              aria-label="Scan receipt"
+              aria-controls="receipt-photo-panel"
+              :aria-expanded="String(isReceiptOpen)"
+              :color="isReceiptOpen ? 'primary' : undefined"
+              :disable="loading ?? false"
+              class="custom-entry__scan"
+              @click="toggleReceipt"
+            />
+          </template>
+        </q-input>
+      </label>
+
+      <ExpensePhotoAnalysisSection
+        ref="photoAnalysisSectionRef"
+        v-model:open="isReceiptOpen"
+        :plan-id="planId"
+        :selected-plan-currency="selectedPlan?.currency ?? null"
+        :default-category-id="defaultCategoryId ?? null"
+        @analysis-applied="handlePhotoAnalysisApplied"
+      />
+
+      <ExpenseFieldChips
+        class="q-mt-sm"
+        :category-id="categoryId"
+        :category-options="categoryOptions"
+        :category-status="categoryStatus"
+        :category-empty-label="categoryEmptyLabel"
+        :category-disable="!selectedPlan || isLoadingCategories || (loading ?? false)"
+        :category-readonly="!!defaultCategoryId"
+        :plan-id="planId"
+        :plan-options="planOptions"
+        :plan-display-value="planDisplayValue"
+        :plan-readonly="readonly ?? false"
+        :plan-currency="planCurrency"
+        :currency="selectedCurrency"
+        :currency-options="currencyOptions"
+        :expense-date="expenseDate ?? ''"
+        :disable="loading ?? false"
+        @update:category-id="handleUpdateCategoryId"
+        @update:plan-id="handlePlanSelected"
+        @update:currency="selectedCurrency = $event"
+        @update:expense-date="emit('update:expenseDate', $event)"
+      />
+
+      <BudgetImpactCard
+        v-if="!loading && categoryId && selectedCategoryOption"
+        class="q-mt-md"
+        :category-id="categoryId"
+        :amount="effectiveAmount"
+        :currency="(selectedPlan?.currency as CurrencyCode) ?? null"
+        :category-option="selectedCategoryOption ?? null"
+        :masked="isPrivacyModeEnabled"
+      />
+    </div>
+
+    <div class="custom-entry__bottom col-auto q-px-md q-pt-xs">
+      <div
+        v-if="visibleSuggestions.length || hasPlanItems"
+        class="custom-entry__rail row no-wrap q-pb-sm"
+        aria-label="Suggestions"
+      >
+        <q-btn
+          v-for="suggestion in visibleSuggestions"
+          :key="suggestion.key"
+          no-caps
+          unelevated
+          class="custom-entry__suggestion"
+          :class="{
+            'custom-entry__suggestion--selected': suggestion.key === selectedSuggestionKey,
+          }"
+          :aria-pressed="suggestion.key === selectedSuggestionKey"
+          :disable="loading ?? false"
+          @click="handleSuggestionClick(suggestion)"
+        >
+          <q-icon
+            :name="suggestion.kind === 'plan-item' ? 'eva-calendar-outline' : 'eva-clock-outline'"
+            size="14px"
+            class="q-mr-xs"
           />
-        </template>
-        <template #option="scope">
-          <q-item
-            v-bind="scope.itemProps"
-            class="q-py-xs q-px-md"
-          >
-            <q-item-section avatar>
-              <CategoryIcon
-                :color="scope.opt.color"
-                :icon="scope.opt.icon"
-                size="sm"
-              />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ scope.opt.label }}</q-item-label>
-              <q-item-label
-                v-if="selectedPlan?.currency"
-                caption
-                class="text-amount"
-                :class="{ 'text-over': isCategoryOver(scope.opt) }"
-              >
-                {{ categoryBalanceLabel(scope.opt) }}
-              </q-item-label>
-            </q-item-section>
-          </q-item>
-        </template>
-        <template #no-option>
-          <q-item class="q-py-xs q-px-md">
-            <q-item-section class="text-muted">
-              {{
-                isLoadingCategories
-                  ? 'Loading categories...'
-                  : selectedPlan
-                    ? 'No categories in selected plan'
-                    : 'Select a plan first'
-              }}
-            </q-item-section>
-          </q-item>
-        </template>
-      </q-select>
-    </label>
+          {{ suggestion.name }}
+          <span class="custom-entry__suggestion-amount text-amount q-ml-xs">
+            {{ suggestionAmountLabel(suggestion) }}
+          </span>
+        </q-btn>
+        <q-btn
+          v-if="hasPlanItems"
+          no-caps
+          flat
+          color="primary"
+          label="All plan items"
+          class="custom-entry__all-items"
+          :disable="loading ?? false"
+          @click="emit('open-plan-items')"
+        />
+      </div>
 
-    <PlanSelectorField
-      v-model="localPlanId"
-      :plan-options="planOptions"
-      :readonly="readonly ?? false"
-      :loading="loading ?? false"
-      :show-auto-select-hint="(showAutoSelectHint ?? false) && !!selectedPlan"
-      class="q-mt-md q-mb-md"
-      :display-value="planDisplayValue"
-      @plan-selected="handlePlanSelected"
-    />
-
-    <BudgetImpactCard
-      v-if="!loading && categoryId && selectedCategoryOption"
-      :category-id="categoryId"
-      :amount="effectiveAmount"
-      :currency="(selectedPlan?.currency as CurrencyCode) ?? null"
-      :category-option="selectedCategoryOption ?? null"
-    />
-  </q-card-section>
+      <AmountKeypad
+        v-if="isKeypadActive"
+        class="q-pb-sm"
+        :disable="loading ?? false"
+        @key="handleKeypadKey"
+      />
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, watch, ref, toRef, watchEffect, defineAsyncComponent } from 'vue'
-import PlanSelectorField from './PlanSelectorField.vue'
+import { useQuasar } from 'quasar'
 import type { PlanOption } from 'src/types'
 import ExpenseAmountCurrencyFields from './ExpenseAmountCurrencyFields.vue'
-import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
+import ExpenseFieldChips, { type CategoryStatus } from './ExpenseFieldChips.vue'
+import AmountKeypad from './AmountKeypad.vue'
 import BudgetImpactCard from './BudgetImpactCard.vue'
-import { formatCurrency, type CurrencyCode } from 'src/utils/currency'
+import type { ExpenseSuggestion } from 'src/composables/useExpenseRegistration'
+import {
+  formatCurrency,
+  formatCurrencyPrivate,
+  getCurrencySymbol,
+  isValidCurrencyCode,
+  type CurrencyCode,
+} from 'src/utils/currency'
 import { parseDecimalInput } from 'src/utils/decimal'
+import { amountToKeypadText, applyKeypadKey, type KeypadKey } from 'src/utils/amount-keypad'
 import { useAICategorization } from 'src/composables/useAICategorization'
 import { useCurrencyConversion } from 'src/composables/useCurrencyConversion'
+import { usePreferencesStore } from 'src/stores/preferences'
 
 type Plan = {
   id: string
@@ -197,12 +204,14 @@ type Props = {
   name: string
   amount: number | null
   currency: string | null
+  expenseDate?: string
+  planItemId?: string | null
+  suggestions?: ExpenseSuggestion[]
   nameRules: ((val: string) => boolean | string)[]
   amountRules: ((val: number) => boolean | string)[]
   readonly?: boolean
   loading?: boolean
   isLoadingCategories?: boolean
-  showAutoSelectHint?: boolean
   defaultCategoryId?: string | null
   defaultExpenseCurrency?: string | null
 }
@@ -210,8 +219,10 @@ type Props = {
 const props = withDefaults(defineProps<Props>(), {
   readonly: false,
   loading: false,
-  showAutoSelectHint: false,
   defaultCategoryId: null,
+  expenseDate: '',
+  planItemId: null,
+  suggestions: () => [],
 })
 
 const emit = defineEmits<{
@@ -220,19 +231,56 @@ const emit = defineEmits<{
   'update:name': [value: string]
   'update:amount': [value: number | null]
   'update:currency': [value: string | null]
+  'update:expenseDate': [value: string]
+  'update:planItemId': [value: string | null]
   'plan-selected': [value: string | null]
+  'apply-suggestion': [value: ExpenseSuggestion]
+  'open-plan-items': []
 }>()
+
+const $q = useQuasar()
+const preferencesStore = usePreferencesStore()
+const isPrivacyModeEnabled = computed(() => preferencesStore.isPrivacyModeEnabled)
 
 const ExpensePhotoAnalysisSection = defineAsyncComponent(
   () => import('./ExpensePhotoAnalysisSection.vue'),
 )
 
 const photoAnalysisSectionRef = ref<{ reset: () => void } | null>(null)
+const amountFieldRef = ref<{ focus: () => void } | null>(null)
 const isReceiptOpen = ref(false)
 
 function toggleReceipt() {
   isReceiptOpen.value = !isReceiptOpen.value
 }
+
+// Touch sheets type the amount on an in-app keypad: iOS opens no keyboard for an input
+// focused without a tap, and the keypad avoids the keyboard resizing the sheet
+const useKeypad = computed(() => $q.platform.has.touch && $q.screen.lt.md)
+const isTypingName = ref(false)
+const isKeypadActive = computed(() => useKeypad.value && !isTypingName.value)
+const amountText = ref(amountToKeypadText(props.amount))
+
+function activateKeypad() {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active.id !== 'expense-amount-input') active.blur()
+  isTypingName.value = false
+}
+
+function handleKeypadKey(key: KeypadKey) {
+  amountText.value = applyKeypadKey(amountText.value, key)
+  emit('update:amount', parseDecimalInput(amountText.value))
+}
+
+// Keep the keypad text in step when the amount comes from a suggestion or a receipt
+watch(
+  () => props.amount,
+  (amount) => {
+    if (parseDecimalInput(amountText.value) !== amount) {
+      amountText.value = amountToKeypadText(amount)
+    }
+  },
+)
 
 const planIdRef = toRef(props, 'planId')
 
@@ -240,6 +288,7 @@ const aiCategorization = useAICategorization(planIdRef)
 const aiSelectedCategoryId = ref<string | null>(null)
 const latestExpenseName = ref(props.name)
 const pendingCategorizationName = ref<string | null>(null)
+const needsCategoryChoice = ref(false)
 
 const {
   convertWithDebounce,
@@ -258,6 +307,10 @@ const selectedCurrency = computed({
     'EUR',
   set: (value: string) => emit('update:currency', value),
 })
+
+const currencySymbol = computed(() =>
+  isValidCurrencyCode(selectedCurrency.value) ? getCurrencySymbol(selectedCurrency.value) : '',
+)
 
 const currencyOptions = [
   { label: 'EUR', value: 'EUR' },
@@ -294,11 +347,6 @@ watchEffect(() => {
   }
 })
 
-const localPlanId = computed({
-  get: () => props.planId,
-  set: (value: string | null) => emit('update:planId', value),
-})
-
 const isAiSelected = computed(() => {
   return aiSelectedCategoryId.value === props.categoryId && !!props.categoryId
 })
@@ -309,34 +357,68 @@ const canCategorize = computed(
     Boolean(props.selectedPlan) && !isLoadingCategories.value && props.categoryOptions.length > 0,
 )
 
-const categoryHint = computed(() => {
-  if (isLoadingCategories.value) {
-    return 'Loading categories...'
-  }
+const categoryStatus = computed((): CategoryStatus => {
+  if (props.categoryId) return 'idle'
+  if (aiCategorization.isCategorizing.value) return 'loading'
+  return needsCategoryChoice.value ? 'needs-choice' : 'idle'
+})
 
-  if (props.selectedPlan && props.categoryOptions.length === 0) {
-    return 'No categories are available in this plan'
-  }
-
-  return undefined
+const categoryEmptyLabel = computed(() => {
+  if (isLoadingCategories.value) return 'Loading categories...'
+  if (props.selectedPlan) return 'No categories in selected plan'
+  return 'Select a plan first'
 })
 
 const selectedCategoryOption = computed(() => {
   return props.categoryOptions.find((opt) => opt.value === props.categoryId)
 })
 
-const planCurrency = computed(() => (props.selectedPlan?.currency ?? 'EUR') as CurrencyCode)
+const planCurrency = computed(() =>
+  props.selectedPlan?.currency ? (props.selectedPlan.currency as CurrencyCode) : null,
+)
 
-// Over is spent vs planned: remainingAmount counts only unpaid fixed items
-function isCategoryOver(option: CategoryOption): boolean {
-  return option.actualAmount > option.plannedAmount
+// Suggestions: unpaid plan items, then recent expenses. Typing filters them by name.
+const selectedSuggestionKey = ref<string | null>(null)
+const hasPlanItems = computed(() => props.suggestions.some((s) => s.kind === 'plan-item'))
+
+const visibleSuggestions = computed(() => {
+  const query = props.name.trim().toLowerCase()
+  return props.suggestions.filter((suggestion) => {
+    if (suggestion.key === selectedSuggestionKey.value) return true
+    if (props.defaultCategoryId && suggestion.categoryId !== props.defaultCategoryId) return false
+    if (!props.categoryOptions.some((option) => option.value === suggestion.categoryId)) {
+      return false
+    }
+    return !query || suggestion.name.toLowerCase().includes(query)
+  })
+})
+
+function suggestionAmountLabel(suggestion: ExpenseSuggestion): string {
+  const currencyCode = isValidCurrencyCode(suggestion.currency) ? suggestion.currency : 'EUR'
+  return isPrivacyModeEnabled.value
+    ? formatCurrencyPrivate(currencyCode)
+    : formatCurrency(suggestion.amount, currencyCode)
 }
 
-function categoryBalanceLabel(option: CategoryOption): string {
-  if (isCategoryOver(option)) {
-    return `${formatCurrency(option.actualAmount - option.plannedAmount, planCurrency.value)} over`
+function resetAiState(name: string) {
+  aiCategorization.clearSuggestion()
+  aiSelectedCategoryId.value = null
+  pendingCategorizationName.value = null
+  needsCategoryChoice.value = false
+  latestExpenseName.value = name
+}
+
+function handleSuggestionClick(suggestion: ExpenseSuggestion) {
+  if (suggestion.key === selectedSuggestionKey.value) {
+    // Tap again to unlink; the filled values stay
+    selectedSuggestionKey.value = null
+    emit('update:planItemId', null)
+    return
   }
-  return `${formatCurrency(Math.max(option.remainingAmount, 0), planCurrency.value)} left`
+
+  selectedSuggestionKey.value = suggestion.key
+  resetAiState(suggestion.name)
+  emit('apply-suggestion', suggestion)
 }
 
 function handlePhotoAnalysisApplied(result: {
@@ -355,9 +437,12 @@ function handlePhotoAnalysisApplied(result: {
 const handlePlanSelected = (planId: string | null) => {
   aiCategorization.clearSuggestion()
   aiSelectedCategoryId.value = null
+  needsCategoryChoice.value = false
+  selectedSuggestionKey.value = null
   pendingCategorizationName.value =
     latestExpenseName.value.trim().length >= 3 ? latestExpenseName.value : null
   photoAnalysisSectionRef.value?.reset()
+  emit('update:planId', planId)
   emit('plan-selected', planId)
 }
 
@@ -383,22 +468,35 @@ async function runCategorization(expenseName: string): Promise<void> {
   pendingCategorizationName.value = null
   const result = await aiCategorization.debouncedCategorize(expenseName)
 
-  if (!result || result.status !== 'selected' || expenseName !== latestExpenseName.value) {
+  if (expenseName !== latestExpenseName.value) {
     return
   }
 
   // Apply the detected category silently; the user can still change it
-  const suggestion = result.suggestion
-  if (props.categoryOptions.some((option) => option.value === suggestion.categoryId)) {
+  const suggestion = result?.status === 'selected' ? result.suggestion : null
+  if (suggestion && props.categoryOptions.some((o) => o.value === suggestion.categoryId)) {
     aiSelectedCategoryId.value = suggestion.categoryId
     emit('update:categoryId', suggestion.categoryId)
+    return
+  }
+
+  // No confident match, offline, or an error: the user picks the category
+  if (!props.categoryId) {
+    needsCategoryChoice.value = true
   }
 }
 
 async function handleUpdateName(value: string | number | null) {
   const nameValue = String(value || '')
   latestExpenseName.value = nameValue
+  needsCategoryChoice.value = false
   emit('update:name', nameValue)
+
+  const selected = props.suggestions.find((s) => s.key === selectedSuggestionKey.value)
+  if (selected && selected.name !== nameValue) {
+    selectedSuggestionKey.value = null
+    if (props.planItemId) emit('update:planItemId', null)
+  }
 
   // Skip AI categorization if category is preselected
   if (props.defaultCategoryId) {
@@ -448,6 +546,7 @@ watch([() => props.planId, canCategorize], ([planId, ready], [previousPlanId]) =
   if (planId !== previousPlanId) {
     aiCategorization.clearSuggestion()
     aiSelectedCategoryId.value = null
+    needsCategoryChoice.value = false
     pendingCategorizationName.value =
       latestExpenseName.value.trim().length >= 3 ? latestExpenseName.value : null
     photoAnalysisSectionRef.value?.reset()
@@ -457,11 +556,87 @@ watch([() => props.planId, canCategorize], ([planId, ready], [previousPlanId]) =
     void runCategorization(pendingCategorizationName.value)
   }
 })
+
+defineExpose({
+  focusAmount: () => amountFieldRef.value?.focus(),
+})
 </script>
 
 <style lang="scss" scoped>
-.expense-name__scan {
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// min-width 0 down the chain, so the sideways chip and suggestion rows scroll
+// instead of widening the sheet
+.custom-entry {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.custom-entry__fields,
+.custom-entry__bottom {
+  min-width: 0;
+}
+
+.custom-entry__fields {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.custom-entry__name :deep(.q-field__control) {
+  border-radius: var(--radius-field);
+  background: hsl(var(--card));
+}
+
+.custom-entry__scan {
   min-width: 36px;
   min-height: 36px;
+}
+
+// One row that scrolls sideways, so suggestions never push the keypad down
+.custom-entry__rail {
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.custom-entry__suggestion {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-full);
+  background: hsl(var(--card));
+  color: hsl(var(--ink));
+  font-size: 13px;
+  font-weight: 500;
+
+  &--selected {
+    border-color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.1);
+  }
+}
+
+.custom-entry__suggestion-amount {
+  color: hsl(var(--muted-foreground));
+}
+
+.custom-entry__all-items {
+  flex: none;
+  min-height: 34px;
+  font-size: 13px;
 }
 </style>

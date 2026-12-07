@@ -7,7 +7,7 @@
     persistent-desktop
     :discard-confirm="hasUnsavedInput ? 'Discard expense?' : undefined"
     :footer-separator="false"
-    :primary-action-label="getSubmitButtonLabel"
+    :primary-action-label="hasNoPlans ? undefined : getSubmitButtonLabel"
     :primary-action-icon="submitButtonIcon"
     :primary-action-loading="isLoading"
     :primary-action-disable="!canSubmit"
@@ -33,94 +33,74 @@
       class="expense-dialog__form column no-wrap flex-fill-min-h-0"
       @submit="handleSubmit"
     >
-      <!-- Fixed Tabs -->
-      <q-tabs
-        v-tab-pill
-        v-model="currentMode"
-        dense
-        no-caps
-        align="justify"
-        active-color="primary"
-        indicator-color="transparent"
-        class="q-mx-md q-mt-md q-mb-md"
+      <div
+        v-if="hasNoPlans"
+        class="col column items-center justify-center q-pa-lg text-center"
       >
-        <q-tab
-          name="custom-entry"
-          label="New"
-          :ripple="false"
+        <div class="text-subtitle1 text-weight-medium">No plan to add to</div>
+        <p class="text-muted q-mt-xs q-mb-md">Expenses belong to a plan. Create one first.</p>
+        <q-btn
+          to="/plans/new"
+          label="Create plan"
+          color="primary"
+          unelevated
+          no-caps
+          @click="closeDialog"
         />
-        <q-tab
-          name="quick-select"
-          label="From plan"
-          :ripple="false"
-        />
-      </q-tabs>
+      </div>
 
-      <!-- Scrollable Content Area -->
-      <q-tab-panels
-        v-model="currentMode"
-        animated
-        :swipeable="$q.screen.lt.md"
-        :transition-prev="$q.screen.lt.md ? 'slide-right' : 'fade'"
-        :transition-next="$q.screen.lt.md ? 'slide-left' : 'fade'"
-        class="col overflow-auto bg-transparent flex-fill-min-h-0"
+      <CustomEntryPanel
+        v-else-if="currentMode === 'custom-entry'"
+        v-model:plan-id="form.planId"
+        v-model:category-id="form.categoryId"
+        v-model:name="form.name"
+        v-model:amount="form.amount"
+        v-model:currency="form.currency"
+        v-model:expense-date="form.expenseDate"
+        v-model:plan-item-id="form.planItemId"
+        class="col"
+        :selected-plan="selectedPlan"
+        :plan-options="planOptions"
+        :plan-display-value="planDisplayValue"
+        :category-options="categoryOptions"
+        :suggestions="expenseSuggestions"
+        :name-rules="nameRules"
+        :amount-rules="amountRules"
+        :default-expense-currency="defaultExpenseCurrency"
+        :readonly="!!defaultPlanId"
+        :loading="isLoading"
+        :is-loading-categories="isLoadingCategories"
+        :default-category-id="defaultCategoryId ?? null"
+        @plan-selected="handlePlanSelected"
+        @apply-suggestion="applySuggestion"
+        @open-plan-items="openPlanItems"
+      />
+
+      <div
+        v-else
+        class="col overflow-auto"
       >
-        <!-- Custom Entry Mode -->
-        <q-tab-panel
-          v-if="currentMode === 'custom-entry'"
-          name="custom-entry"
-          class="q-pa-none"
-        >
-          <CustomEntryPanel
-            v-model:plan-id="form.planId"
-            v-model:category-id="form.categoryId"
-            v-model:name="form.name"
-            v-model:amount="form.amount"
-            v-model:currency="form.currency"
-            :selected-plan="selectedPlan"
-            :plan-options="planOptions"
-            :plan-display-value="planDisplayValue"
-            :category-options="categoryOptions"
-            :name-rules="nameRules"
-            :amount-rules="amountRules"
-            :default-expense-currency="defaultExpenseCurrency"
-            :readonly="!!defaultPlanId"
-            :loading="isLoading"
-            :is-loading-categories="isLoadingCategories"
-            :show-auto-select-hint="didAutoSelectPlan"
-            :default-category-id="defaultCategoryId ?? null"
-            @plan-selected="handlePlanSelected"
-          />
-        </q-tab-panel>
-
-        <!-- Quick Select Items Mode -->
-        <q-tab-panel
-          v-if="currentMode === 'quick-select'"
-          name="quick-select"
-          class="q-pa-none"
-        >
-          <QuickSelectPanel
-            ref="quickSelectPanelRef"
-            :phase="quickSelectPhase"
-            v-model:plan-id="form.planId"
-            :selected-plan="selectedPlan"
-            :plan-options="planOptions"
-            :plan-display-value="planDisplayValue"
-            :plan-items="planItems"
-            :selected-plan-items="selectedPlanItems"
-            :selected-items-total="selectedItemsTotal"
-            :readonly="!!defaultPlanId"
-            :loading="isLoading"
-            :show-auto-select-hint="didAutoSelectPlan"
-            :is-loading-plan-items="isLoadingPlanItems"
-            :selected-category-id="defaultCategoryId ?? null"
-            @plan-selected="handlePlanSelected"
-            @items-selected="onItemsSelected"
-            @selection-changed="onSelectionChanged"
-            @remove-item="handleRemoveItem"
-          />
-        </q-tab-panel>
-      </q-tab-panels>
+        <QuickSelectPanel
+          ref="quickSelectPanelRef"
+          :phase="quickSelectPhase"
+          v-model:plan-id="form.planId"
+          :selected-plan="selectedPlan"
+          :plan-options="planOptions"
+          :plan-display-value="planDisplayValue"
+          :plan-items="planItems"
+          :selected-plan-items="selectedPlanItems"
+          :selected-items-total="selectedItemsTotal"
+          :readonly="!!defaultPlanId"
+          :loading="isLoading"
+          :show-auto-select-hint="false"
+          :is-loading-plan-items="isLoadingPlanItems"
+          :selected-category-id="defaultCategoryId ?? null"
+          @plan-selected="handlePlanSelected"
+          @items-selected="onItemsSelected"
+          @selection-changed="onSelectionChanged"
+          @remove-item="handleRemoveItem"
+        />
+      </div>
     </q-form>
 
     <template #footer>
@@ -143,6 +123,7 @@
         @click="goBackToSelection"
       />
       <q-btn
+        v-if="!hasNoPlans"
         :label="getSubmitButtonLabel"
         color="primary"
         unelevated
@@ -186,7 +167,7 @@ const {
   isLoading,
   isLoadingCategories,
   isLoadingPlanItems,
-  didAutoSelectPlan,
+  hasNoPlans,
   currentMode,
   quickSelectPhase,
   planItems,
@@ -196,6 +177,7 @@ const {
   planDisplayValue,
   defaultExpenseCurrency,
   categoryOptions,
+  expenseSuggestions,
   selectedItemsTotal,
   nameRules,
   amountRules,
@@ -206,6 +188,8 @@ const {
   onItemsSelected,
   onSelectionChanged,
   goBackToSelection,
+  openPlanItems,
+  applySuggestion,
   proceedToFinalize,
   removeSelectedItem,
   resetForm,
@@ -329,8 +313,15 @@ watch(
 </script>
 
 <style lang="scss" scoped>
-// Desktop: one fixed height for both tabs, so switching New / From plan does not resize the
-// dialog. The tab panels scroll inside it. Mobile sheets already have a fixed height.
+// The shell body is a wrapping flex column, so a flex line takes its widest child's width.
+// A fixed width keeps the sideways chip and suggestion rows from widening the sheet.
+.expense-dialog__form {
+  width: 100%;
+  min-width: 0;
+}
+
+// Desktop: one fixed height for the form and the plan item list, so switching does not resize
+// the dialog. Each view scrolls inside it. Mobile sheets already have a fixed height.
 @media (min-width: $breakpoint-md-min) {
   .expense-dialog__form {
     height: min(620px, calc(100dvh - 200px));

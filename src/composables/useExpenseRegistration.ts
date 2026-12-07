@@ -6,6 +6,7 @@ import {
   useCreateExpenseMutation,
   useCreateExpensesBatchMutation,
   useLastExpenseForPlanQuery,
+  useRecentPlanExpensesQuery,
 } from 'src/queries/expenses'
 import { useUserStore } from 'src/stores/user'
 import { useBanner } from 'src/composables/useBanner'
@@ -31,24 +32,35 @@ export interface ExpenseRegistrationForm {
 export type ExpenseMode = 'quick-select' | 'custom-entry'
 export type QuickSelectPhase = 'selection' | 'finalize'
 
+// One-tap fill for the form: an unpaid plan item or a recent expense
+export type ExpenseSuggestion = {
+  key: string
+  kind: 'plan-item' | 'recent'
+  name: string
+  amount: number
+  currency: string
+  categoryId: string
+  planItemId: string | null
+}
+
+const RECENT_SUGGESTION_LIMIT = 5
+
 export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undefined>) {
   const userStore = useUserStore()
   const { showError } = useBanner()
   const { markExpenseSaved } = useInstallPromptGate()
   const userId = computed(() => userStore.userProfile?.id)
-  const { plans, plansForExpenses } = usePlansQuery(userId)
+  const { plans, plansForExpenses, isPending: isLoadingPlans } = usePlansQuery(userId)
   const { categories } = useCategoriesQuery()
   const createExpenseMutation = useCreateExpenseMutation()
   const createExpensesBatchMutation = useCreateExpensesBatchMutation()
 
   const currentMode = ref<ExpenseMode>('custom-entry')
   const activeSummaryPlanId = ref<string | null>(null)
-  const quickSelectPlanId = computed(() =>
-    currentMode.value === 'quick-select' ? activeSummaryPlanId.value : null,
-  )
   const expenseSummaryQuery = useExpenseSummaryQuery(activeSummaryPlanId)
   const { expenseSummary } = expenseSummaryQuery
-  const planItemsQuery = usePlanItemsQuery(quickSelectPlanId)
+  const planItemsQuery = usePlanItemsQuery(activeSummaryPlanId)
+  const { expenses: recentExpenses } = useRecentPlanExpensesQuery(activeSummaryPlanId)
   const lastExpenseQuery = useLastExpenseForPlanQuery(activeSummaryPlanId)
 
   const isLoading = ref(false)
@@ -149,6 +161,44 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
       })
   })
 
+  const expenseSuggestions = computed((): ExpenseSuggestion[] => {
+    const planCurrency = selectedPlan.value?.currency || 'EUR'
+    const fromPlan = planItems.value.map(
+      (item): ExpenseSuggestion => ({
+        key: `plan-item:${item.id}`,
+        kind: 'plan-item',
+        name: item.name,
+        amount: item.amount,
+        currency: planCurrency,
+        categoryId: item.category_id,
+        planItemId: item.id,
+      }),
+    )
+
+    // Recent one-off expenses, newest first, one per name
+    const seenNames = new Set(fromPlan.map((s) => s.name.trim().toLowerCase()))
+    const recent: ExpenseSuggestion[] = []
+    for (const expense of recentExpenses.value) {
+      const nameKey = expense.name.trim().toLowerCase()
+      if (expense.plan_item_id || seenNames.has(nameKey)) continue
+      seenNames.add(nameKey)
+      recent.push({
+        key: `recent:${expense.id}`,
+        kind: 'recent',
+        name: expense.name,
+        amount: expense.original_amount ?? expense.amount,
+        currency: expense.original_currency ?? planCurrency,
+        categoryId: expense.category_id,
+        planItemId: null,
+      })
+      if (recent.length >= RECENT_SUGGESTION_LIMIT) break
+    }
+
+    return [...fromPlan, ...recent]
+  })
+
+  const hasNoPlans = computed(() => !isLoadingPlans.value && plansForExpenses.value.length === 0)
+
   const selectedItemsTotal = computed(() => {
     return selectedPlanItems.value.reduce((total, item) => total + item.amount, 0)
   })
@@ -196,15 +246,14 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     )
   })
 
-  const showBackButton = computed(() => {
-    return currentMode.value === 'quick-select' && quickSelectPhase.value === 'finalize'
-  })
+  const showBackButton = computed(() => currentMode.value === 'quick-select')
 
   function onPlanSelected(
     planId: string | null,
     planItemSelectorRef?: { clearSelection: () => void },
   ) {
     form.value.categoryId = null
+    form.value.planItemId = null
     selectedPlanItems.value = []
     quickSelectPhase.value = 'selection'
 
@@ -226,8 +275,28 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     selectedPlanItems.value = items
   }
 
+  // Back from the plan item list: finalize -> selection -> the expense form
   function goBackToSelection() {
+    if (quickSelectPhase.value === 'finalize') {
+      quickSelectPhase.value = 'selection'
+      return
+    }
+    selectedPlanItems.value = []
+    currentMode.value = 'custom-entry'
+  }
+
+  function openPlanItems() {
+    selectedPlanItems.value = []
     quickSelectPhase.value = 'selection'
+    currentMode.value = 'quick-select'
+  }
+
+  function applySuggestion(suggestion: ExpenseSuggestion) {
+    form.value.name = suggestion.name
+    form.value.amount = suggestion.amount
+    form.value.currency = suggestion.currency
+    form.value.categoryId = suggestion.categoryId
+    form.value.planItemId = suggestion.planItemId
   }
 
   function proceedToFinalize() {
@@ -313,8 +382,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
       const expenseCurrency = (form.value.currency || selectedPlan.value?.currency) as CurrencyCode
       const planCurrency = selectedPlan.value?.currency as CurrencyCode
       const originalAmount = form.value.amount
-      const expenseDate = getTodayExpenseDate()
-      form.value.expenseDate = expenseDate
+      const expenseDate = form.value.expenseDate || getTodayExpenseDate()
 
       let finalAmount = originalAmount
       let originalCurrencyToStore: string | null = null
@@ -371,6 +439,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     isLoading,
     isLoadingCategories: computed(() => expenseSummaryQuery.isPending.value),
     isLoadingPlanItems,
+    hasNoPlans,
     didAutoSelectPlan,
     currentMode,
     quickSelectPhase,
@@ -383,6 +452,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     planDisplayValue,
     defaultExpenseCurrency,
     categoryOptions,
+    expenseSuggestions,
     selectedItemsTotal,
     nameRules,
     amountRules,
@@ -393,6 +463,8 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     onItemsSelected,
     onSelectionChanged,
     goBackToSelection,
+    openPlanItems,
+    applySuggestion,
     proceedToFinalize,
     removeSelectedItem,
     resetForm,
