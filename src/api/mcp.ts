@@ -7,32 +7,8 @@ export type OAuthAuthorizationDetails = {
   scope: string
 }
 
-export type McpAuthorization = {
-  client_id: string
-  access_level: 'read' | 'write'
-  created_at: string
-  updated_at: string
-}
-
 export async function authorizeMcpClient(clientId: string): Promise<void> {
   const { error } = await supabase.rpc('authorize_mcp_client', { p_client_id: clientId })
-  if (error) throw error
-}
-
-export async function getMcpAuthorizations(): Promise<McpAuthorization[]> {
-  const { data, error } = await supabase.rpc('list_mcp_authorizations')
-  if (error) throw error
-  return (data ?? []) as McpAuthorization[]
-}
-
-export async function setMcpAuthorizationAccess(
-  clientId: string,
-  accessLevel: McpAuthorization['access_level'],
-): Promise<void> {
-  const { error } = await supabase.rpc('set_mcp_authorization_access', {
-    p_client_id: clientId,
-    p_access_level: accessLevel,
-  })
   if (error) throw error
 }
 
