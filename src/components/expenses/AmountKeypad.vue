@@ -57,9 +57,11 @@ const keys: { value: KeypadKey; label: string }[] = [
   display: grid;
   place-items: center;
   height: 46px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: hsl(var(--muted));
+  // A card-colored key with an edge and a low shadow, so it stands off the sheet background
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+  box-shadow: 0 1px 0 hsl(var(--ink) / 0.08);
   color: hsl(var(--ink));
   font: inherit;
   font-size: 22px;

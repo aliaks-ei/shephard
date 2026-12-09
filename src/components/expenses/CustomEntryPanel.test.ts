@@ -74,7 +74,6 @@ const mockCategoryOptions = [
 const mockSuggestions: ExpenseSuggestion[] = [
   {
     key: 'plan-item:item-1',
-    kind: 'plan-item',
     name: 'Rent',
     amount: 950,
     currency: 'USD',
@@ -82,13 +81,12 @@ const mockSuggestions: ExpenseSuggestion[] = [
     planItemId: 'item-1',
   },
   {
-    key: 'recent:expense-1',
-    kind: 'recent',
-    name: 'Coffee',
-    amount: 4.5,
+    key: 'plan-item:item-2',
+    name: 'Groceries',
+    amount: 120,
     currency: 'USD',
     categoryId: 'cat-1',
-    planItemId: null,
+    planItemId: 'item-2',
   },
 ]
 
@@ -390,47 +388,66 @@ it('masks the budget impact amount in privacy mode', () => {
   expect(wrapper.text()).not.toContain('$25.00')
 })
 
-it('shows plan item and recent expense suggestions', () => {
+function planList(wrapper: ReturnType<typeof mountPanel>) {
+  return wrapper.find('.custom-entry__plan')
+}
+
+it('lists the unpaid plan items with category and amount', () => {
   const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
 
-  const rail = wrapper.find('.custom-entry__rail').text()
-  expect(rail).toContain('Rent')
-  expect(rail).toContain('$950.00')
-  expect(rail).toContain('Coffee')
-  expect(rail).toContain('All plan items')
+  const items = wrapper.findAll('.custom-entry__plan-item')
+  expect(items).toHaveLength(2)
+  expect(items[0]!.text()).toContain('Rent')
+  expect(items[0]!.text()).toContain('Home')
+  expect(items[0]!.text()).toContain('$950.00')
+  expect(planList(wrapper).text()).toContain('2 unpaid')
+  expect(planList(wrapper).text()).toContain('Pick several')
 })
 
-it('filters suggestions by the typed name', () => {
-  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions, name: 'cof' })
+it('hides the plan list when the plan has no unpaid items', () => {
+  const wrapper = mountPanel(planProps)
 
-  const rail = wrapper.find('.custom-entry__rail').text()
-  expect(rail).toContain('Coffee')
-  expect(rail).not.toContain('Rent')
+  expect(planList(wrapper).exists()).toBe(false)
 })
 
-it('only suggests items in the preset category', () => {
+it('filters plan items by the typed name', () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions, name: 'groc' })
+
+  const items = wrapper.findAll('.custom-entry__plan-item')
+  expect(items.map((item) => item.find('.custom-entry__plan-name').text())).toEqual(['Groceries'])
+  expect(planList(wrapper).text()).toContain('1 of 2')
+})
+
+it('says a name with no matching plan item is saved as a new expense', () => {
+  const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions, name: 'Taxi' })
+
+  expect(wrapper.findAll('.custom-entry__plan-item')).toHaveLength(0)
+  expect(planList(wrapper).text()).toContain('No planned item matches “Taxi”')
+})
+
+it('only lists items in the preset category', () => {
   const wrapper = mountPanel({
     ...planProps,
     suggestions: mockSuggestions,
     defaultCategoryId: 'cat-1',
   })
 
-  const rail = wrapper.find('.custom-entry__rail').text()
-  expect(rail).toContain('Coffee')
-  expect(rail).not.toContain('Rent')
+  const text = planList(wrapper).text()
+  expect(text).toContain('Groceries')
+  expect(text).not.toContain('Rent')
 })
 
-it('masks suggestion amounts in privacy mode', () => {
+it('masks plan item amounts in privacy mode', () => {
   const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions }, { privacyMode: true })
 
-  const rail = wrapper.find('.custom-entry__rail').text()
-  expect(rail).toContain('$****')
-  expect(rail).not.toContain('$950.00')
+  const text = planList(wrapper).text()
+  expect(text).toContain('$****')
+  expect(text).not.toContain('$950.00')
 })
 
 it('applies a suggestion on tap and unlinks it on a second tap', async () => {
   const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
-  const rent = () => wrapper.findAll('.custom-entry__suggestion')[0]!
+  const rent = () => wrapper.findAll('.custom-entry__plan-item')[0]!
 
   await rent().trigger('click')
   expect(wrapper.emitted('apply-suggestion')).toEqual([[mockSuggestions[0]]])
@@ -444,7 +461,7 @@ it('applies a suggestion on tap and unlinks it on a second tap', async () => {
 it('unlinks the plan item when the user renames the expense', async () => {
   const wrapper = mountPanel({ ...planProps, suggestions: mockSuggestions })
 
-  await wrapper.findAll('.custom-entry__suggestion')[0]!.trigger('click')
+  await wrapper.findAll('.custom-entry__plan-item')[0]!.trigger('click')
   await wrapper.setProps({ name: 'Rent', planItemId: 'item-1' })
   await nameInput(wrapper).vm.$emit('update:modelValue', 'Rent and parking')
 
