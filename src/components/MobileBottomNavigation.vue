@@ -92,18 +92,31 @@ const highlightStyle = computed(() => ({
 <style lang="scss" scoped>
 .mobile-nav {
   --mobile-nav-height: 58px;
+  // Gap between the bar edge and the active pill; the pill stays concentric with the bar
+  --mobile-nav-inset: 3px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
 .floating-nav {
+  // Lighter, borderless glass than the shared surface
+  --glass-bg: var(--glass-nav-bg);
+  --glass-saturation: var(--glass-nav-saturation);
+  --glass-highlight: var(--glass-nav-highlight);
+  --glass-shadow: var(--glass-nav-shadow);
   flex: 1 1 auto;
   min-width: 0;
-  padding: 3px;
+  padding: var(--mobile-nav-inset);
+  border: 0;
+  border-radius: var(--radius-full);
   transition:
     transform var(--duration-base) var(--ease-out-quint),
     padding var(--duration-base) var(--ease-out-quint);
+
+  &::before {
+    content: none;
+  }
 }
 
 .mobile-nav-row {
@@ -126,7 +139,6 @@ const highlightStyle = computed(() => ({
   width: var(--mobile-nav-tab-width);
   border-radius: var(--radius-full);
   background: hsl(var(--glass-active-bg));
-  box-shadow: inset 0 0 0 1px hsl(var(--glass-active-border));
   transition: left var(--duration-slow) var(--ease-out-quint);
   z-index: 0;
 }
@@ -135,10 +147,15 @@ const highlightStyle = computed(() => ({
   position: relative;
   z-index: 1;
   color: hsl(var(--foreground));
-  min-height: calc(var(--mobile-nav-height) - 6px);
+  min-height: calc(var(--mobile-nav-height) - var(--mobile-nav-inset) * 2);
+  border-radius: var(--radius-full);
   transition:
     color var(--duration-fast) ease,
     min-height var(--duration-base) var(--ease-out-quint);
+
+  :deep(.q-focus-helper) {
+    border-radius: inherit;
+  }
 
   :deep(.q-btn__content) {
     font-weight: 600;
@@ -157,6 +174,8 @@ const highlightStyle = computed(() => ({
   flex: 0 0 auto;
   width: var(--mobile-nav-height);
   height: var(--mobile-nav-height);
+  border: 0;
+  border-radius: var(--radius-full);
   font-size: 18px;
   transition:
     transform var(--duration-base) var(--ease-spring),
