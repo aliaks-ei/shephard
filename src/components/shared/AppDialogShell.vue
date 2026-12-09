@@ -161,14 +161,16 @@ import { useQuasar } from 'quasar'
 import type { TouchPanValue } from 'quasar'
 import { hapticTap } from 'src/utils/haptics'
 import { useKeyboardInset } from 'src/composables/useKeyboardInset'
+import { MOTION_MS } from 'src/utils/motion'
 
 type FooterAlign = 'left' | 'right' | 'center' | 'between' | 'around' | 'evenly'
 type TouchPanDetails = Parameters<NonNullable<TouchPanValue>>[0]
 
 const MIN_VELOCITY_DRAG_PX = 32
 const DISMISS_VELOCITY_THRESHOLD = 0.75
-const DISMISS_ANIM_MS = 180
-const SPRING_BACK_ANIM_MS = 220
+// Close only after the drag-dismiss slide has finished, so Quasar's leave transition
+// does not start on a sheet that is still moving.
+const SHEET_ANIM_MS = MOTION_MS.base
 const EXPAND_THRESHOLD_PX = 48
 const DISMISS_THRESHOLD_RATIO = 0.24
 const MIN_DISMISS_THRESHOLD_PX = 120
@@ -294,7 +296,7 @@ const dialogCardStyle = computed(() => {
     transition:
       isDraggingSheet.value === true
         ? 'none'
-        : `transform ${SPRING_BACK_ANIM_MS}ms var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1)), height ${SPRING_BACK_ANIM_MS}ms var(--ease-out-quint, ease-out)`,
+        : `transform ${SHEET_ANIM_MS}ms var(--ease-spring), height ${SHEET_ANIM_MS}ms var(--ease-out-quint)`,
     willChange:
       dragTranslateY.value > 0 || isDraggingSheet.value === true ? 'transform' : undefined,
   }
@@ -442,7 +444,7 @@ function dismissDraggedSheet() {
   closeTimer = setTimeout(() => {
     closeTimer = undefined
     closeDialog()
-  }, DISMISS_ANIM_MS)
+  }, SHEET_ANIM_MS)
 }
 
 function animateSheetTo(value: number) {
@@ -456,7 +458,7 @@ function animateSheetTo(value: number) {
     if (value === 0) {
       resetPanState()
     }
-  }, SPRING_BACK_ANIM_MS)
+  }, SHEET_ANIM_MS)
 }
 
 function resetPanState() {

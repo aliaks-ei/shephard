@@ -1,4 +1,5 @@
 import { ref, watch, onScopeDispose, toValue, type MaybeRefOrGetter } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 
 /**
  * Animates a number toward its target value (hero metric count-up).
@@ -9,7 +10,7 @@ export function useCountUp(
   target: MaybeRefOrGetter<number>,
   options: { duration?: number; enabled?: MaybeRefOrGetter<boolean> } = {},
 ) {
-  const duration = options.duration ?? 400
+  const duration = options.duration ?? MOTION_MS.slow
   const displayValue = ref(toValue(target))
   let rafId = 0
 

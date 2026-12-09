@@ -13,7 +13,7 @@
       >
         <div
           v-if="activeSlot !== null"
-          class="mobile-nav-highlight liquid-glass-animated no-pointer-events"
+          class="mobile-nav-highlight no-pointer-events"
         />
 
         <div
@@ -32,7 +32,7 @@
             stack
             dense
             no-caps
-            :class="['full-width', 'mobile-nav-action', 'liquid-glass-animated']"
+            :class="['full-width', 'mobile-nav-action']"
           />
         </div>
       </div>
@@ -43,7 +43,7 @@
       icon="eva-plus-outline"
       round
       :ripple="false"
-      class="mobile-nav-add-btn glass-fab-btn liquid-glass-animated"
+      class="mobile-nav-add-btn glass-fab-btn"
       :disable="!props.canAddExpense"
       aria-label="Add expense"
       @click="emit('open-expense-dialog')"
@@ -110,9 +110,7 @@ const highlightStyle = computed(() => ({
   padding: var(--mobile-nav-inset);
   border: 0;
   border-radius: var(--radius-full);
-  transition:
-    transform var(--duration-base) var(--ease-out-quint),
-    padding var(--duration-base) var(--ease-out-quint);
+  transition: transform var(--duration-base) var(--ease-out-quint);
 
   &::before {
     content: none;
@@ -135,11 +133,13 @@ const highlightStyle = computed(() => ({
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc((var(--mobile-nav-tab-width) + var(--mobile-nav-gap)) * var(--mobile-nav-active-slot));
+  left: 0;
   width: var(--mobile-nav-tab-width);
   border-radius: var(--radius-full);
   background: hsl(var(--glass-active-bg));
-  transition: left var(--duration-slow) var(--ease-out-quint);
+  // Slide with transform (100% = one tab width), not `left`, so the pill never triggers layout
+  transform: translateX(calc((100% + var(--mobile-nav-gap)) * var(--mobile-nav-active-slot)));
+  transition: transform var(--duration-slow) var(--ease-out-quint);
   z-index: 0;
 }
 
@@ -150,7 +150,7 @@ const highlightStyle = computed(() => ({
   min-height: calc(var(--mobile-nav-height) - var(--mobile-nav-inset) * 2);
   border-radius: var(--radius-full);
   transition:
-    color var(--duration-fast) ease,
+    color var(--duration-fast) var(--ease-out-quint),
     min-height var(--duration-base) var(--ease-out-quint);
 
   :deep(.q-focus-helper) {
@@ -166,7 +166,7 @@ const highlightStyle = computed(() => ({
     overflow: hidden;
     transition:
       max-height var(--duration-base) var(--ease-out-quint),
-      opacity var(--duration-fast) ease;
+      opacity var(--duration-fast) var(--ease-out-quint);
   }
 }
 
@@ -181,7 +181,7 @@ const highlightStyle = computed(() => ({
     transform var(--duration-base) var(--ease-spring),
     width var(--duration-base) var(--ease-out-quint),
     height var(--duration-base) var(--ease-out-quint),
-    background-color var(--duration-fast) ease;
+    background-color var(--duration-fast) var(--ease-out-quint);
 
   &:active {
     transform: scale(0.94);
@@ -207,16 +207,6 @@ const highlightStyle = computed(() => ({
 @media (hover: hover) and (pointer: fine) {
   .mobile-nav-action:hover {
     background: transparent;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .floating-nav,
-  .mobile-nav-highlight,
-  .mobile-nav-action,
-  .mobile-nav-action :deep(.q-btn__content .block),
-  .mobile-nav-add-btn {
-    transition: none;
   }
 }
 </style>

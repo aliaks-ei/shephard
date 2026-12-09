@@ -18,60 +18,65 @@
           />
 
           <!-- Budget Hero Card -->
-          <QueryErrorState
-            v-if="plansLoadError"
-            entity-name="Plans"
-            :retrying="plansRetrying"
-            class="section-spacing"
-            @retry="retryPlans"
-          />
-
-          <BudgetOverviewCard
-            v-else-if="primaryPlan && !isLoading"
-            :plan="primaryPlan"
-            :overview="primaryPlanOverview"
-            :is-overview-loading="overviewLoading"
-            :has-load-error="overviewLoadError"
-            :is-retrying="overviewRetrying"
-            class="section-spacing"
-            @click="goToPlan"
-            @retry="retryOverview"
-          />
-
-          <!-- Budget Hero Skeleton (shown while loading) -->
-          <q-card
-            v-else-if="isLoading"
-            :bordered="$q.dark.isActive"
-            class="shadow-1 section-spacing"
+          <Transition
+            name="fade"
+            mode="out-in"
           >
-            <q-card-section>
-              <div class="row items-center justify-between q-mb-md">
+            <QueryErrorState
+              v-if="plansLoadError"
+              entity-name="Plans"
+              :retrying="plansRetrying"
+              class="section-spacing"
+              @retry="retryPlans"
+            />
+
+            <BudgetOverviewCard
+              v-else-if="primaryPlan && !isLoading"
+              :plan="primaryPlan"
+              :overview="primaryPlanOverview"
+              :is-overview-loading="overviewLoading"
+              :has-load-error="overviewLoadError"
+              :is-retrying="overviewRetrying"
+              class="section-spacing"
+              @click="goToPlan"
+              @retry="retryOverview"
+            />
+
+            <!-- Budget Hero Skeleton (shown while loading) -->
+            <q-card
+              v-else-if="isLoading"
+              :bordered="$q.dark.isActive"
+              class="shadow-1 section-spacing"
+            >
+              <q-card-section>
+                <div class="row items-center justify-between q-mb-md">
+                  <q-skeleton
+                    type="text"
+                    width="40%"
+                  />
+                  <q-skeleton
+                    type="QChip"
+                    width="80px"
+                  />
+                </div>
                 <q-skeleton
                   type="text"
-                  width="40%"
+                  width="55%"
+                  height="48px"
                 />
                 <q-skeleton
-                  type="QChip"
-                  width="80px"
+                  type="rect"
+                  height="8px"
+                  class="q-mt-md"
                 />
-              </div>
-              <q-skeleton
-                type="text"
-                width="55%"
-                height="48px"
-              />
-              <q-skeleton
-                type="rect"
-                height="8px"
-                class="q-mt-md"
-              />
-              <q-skeleton
-                type="text"
-                width="50%"
-                class="q-mt-xs"
-              />
-            </q-card-section>
-          </q-card>
+                <q-skeleton
+                  type="text"
+                  width="50%"
+                  class="q-mt-xs"
+                />
+              </q-card-section>
+            </q-card>
+          </Transition>
 
           <!-- Top Categories (primary plan) -->
           <TopCategoriesCard

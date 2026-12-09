@@ -22,6 +22,7 @@
   --duration-fast: 140ms;
   --duration-base: 220ms;
   --duration-slow: 360ms;
+  --duration-reveal: 700ms; // one-shot data reveals (progress bars, rings)
 
   // Core colors (HSL values without hsl() wrapper for Tailwind-style usage)
   --background: 210 24% 97%;

@@ -1,6 +1,7 @@
 import { nextTick, reactive } from 'vue'
 import { mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { MOTION_MS } from 'src/utils/motion'
 
 const quasarState = reactive({
   screen: {
@@ -311,7 +312,7 @@ it('dismisses only after crossing the drag threshold', async () => {
   expect(wrapper.find('.q-card-stub').attributes('style')).toContain('translateY(240px)')
 
   handler?.(createPanEvent(bodyTarget, { isFinal: true, offsetY: 240, duration: 220 }))
-  vi.advanceTimersByTime(180)
+  vi.advanceTimersByTime(MOTION_MS.base)
   await nextTick()
 
   expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])

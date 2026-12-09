@@ -271,7 +271,7 @@ function formatAmount(amount: number | null | undefined): string {
   border-radius: inherit;
   background: hsl(var(--hero-fill));
   transform-origin: 0 50%;
-  animation: progress-grow 700ms var(--ease-out-quint) both;
+  animation: progress-grow var(--duration-reveal) var(--ease-out-quint) both;
 
   &--ahead {
     background: hsl(var(--pace));
@@ -316,11 +316,5 @@ function formatAmount(amount: number | null | undefined): string {
   color: hsl(var(--hero-foreground));
   font-size: 15px;
   font-weight: 600;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .budget-hero-card__bar-fill {
-    animation: none;
-  }
 }
 </style>

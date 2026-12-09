@@ -237,7 +237,7 @@ defineExpose({
   gap: 4px;
   padding: 2px 0 2px 8px;
   border-bottom: 1px solid hsl(var(--border));
-  transition: background-color var(--duration-fast) ease;
+  transition: background-color var(--duration-fast) var(--ease-out-quint);
 
   &:focus-within {
     background: hsl(var(--primary) / 0.06);

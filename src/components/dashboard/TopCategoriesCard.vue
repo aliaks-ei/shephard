@@ -141,7 +141,7 @@ function retry(): void {
   min-width: 4px;
   background: currentColor;
   transform-origin: 0 50%;
-  animation: progress-grow 700ms var(--ease-out-quint) both;
+  animation: progress-grow var(--duration-reveal) var(--ease-out-quint) both;
 }
 
 .category-legend {
@@ -162,11 +162,5 @@ function retry(): void {
 
 .category-legend__over {
   font-size: 13px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .category-stack__segment {
-    animation: none;
-  }
 }
 </style>

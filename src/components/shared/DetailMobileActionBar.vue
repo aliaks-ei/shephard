@@ -14,7 +14,7 @@
         :disable="primaryAction.loading || primaryAction.disabled || isPrimaryOffline"
         no-caps
         unelevated
-        class="detail-action-bar__primary glass-fab-btn liquid-glass-animated"
+        class="detail-action-bar__primary glass-fab-btn"
         @click="void handlePrimaryClick()"
       />
 
@@ -27,7 +27,7 @@
         round
         flat
         :aria-label="action.label"
-        class="detail-action-bar__round liquid-glass-surface liquid-glass-animated"
+        class="detail-action-bar__round liquid-glass-surface"
         @click="void handleActionClick(action)"
       />
 
@@ -37,7 +37,7 @@
         round
         flat
         aria-label="More actions"
-        class="detail-action-bar__round liquid-glass-surface liquid-glass-animated"
+        class="detail-action-bar__round liquid-glass-surface"
         aria-haspopup="menu"
         :aria-expanded="String(showMoreMenu)"
         aria-controls="detail-mobile-actions-menu"
