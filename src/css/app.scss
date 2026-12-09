@@ -151,13 +151,7 @@ body {
 }
 
 .safe-area-bottom-toolbar--glass {
-  padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--glass-bottom-offset));
-}
-
-@media (display-mode: standalone) and (max-width: ($breakpoint-md-min - 0.02px)) {
-  :root {
-    --glass-bottom-offset: 4px;
-  }
+  padding-bottom: var(--glass-bottom-gap);
 }
 
 // Liquid glass primitives for mobile floating toolbars.
