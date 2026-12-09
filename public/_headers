@@ -13,6 +13,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
+# Page HTML: navigations such as / or /plans are served by the SPA fallback and get
+# Cloudflare's default `Cache-Control: public, max-age=0, must-revalidate` with an ETag,
+# so they are always revalidated. Headers match the request path, so this block covers
+# only direct /index.html requests.
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
   Pragma: no-cache
@@ -38,3 +42,19 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Icons, install screenshots and favicons keep their file names when they change, so
+# they get a short cache and revalidate in the background.
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# The in-app icon sprite changes when icons are added; keep it always revalidated.
+/icons/lucide-sprite.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
+/screenshots/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/favicon*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

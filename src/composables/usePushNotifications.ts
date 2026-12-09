@@ -26,6 +26,34 @@ export type PushAvailabilityReason =
   | 'ios_requires_install'
   | 'not_configured'
 
+const resyncedPushUserIds = new Set<string>()
+
+/**
+ * The service worker can hand a renewed subscription only to an open window, so the
+ * server can keep a dead endpoint. Save the current browser subscription again once per
+ * user and app start. Best-effort: the upsert is idempotent and errors are ignored.
+ */
+export async function resyncPushSubscription(userId: string): Promise<void> {
+  if (resyncedPushUserIds.has(userId)) {
+    return
+  }
+  resyncedPushUserIds.add(userId)
+
+  if (!isPushSupported() || getPushPermissionState() !== 'granted') {
+    return
+  }
+
+  try {
+    const subscription = await getCurrentBrowserPushSubscription()
+    if (subscription?.endpoint && subscription.keys) {
+      await savePushSubscription(subscription)
+    }
+  } catch {
+    // Allow a later retry.
+    resyncedPushUserIds.delete(userId)
+  }
+}
+
 export function usePushNotifications() {
   const userStore = useUserStore()
   const { handleError } = useError()

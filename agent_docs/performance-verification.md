@@ -31,7 +31,6 @@ No measurements have been recorded by this document.
    - initial JavaScript and CSS
    - Vue, Query, Supabase, VueUse, and Quasar-containing chunks
    - expense registration dialog
-   - `heic2any`
    - fonts, icons, and Apple startup images
 3. Record duplicated modules and route ownership from the analyzer.
 
@@ -52,7 +51,7 @@ Capture Chrome Performance or Safari Web Inspector traces for:
 - opening and dismissing the expense dialog
 - switching plan tabs
 - Home to Plan and Plan to Activity navigation
-- JPEG and HEIC analysis, including memory and long tasks
+- JPEG photo analysis, including memory and long tasks
 - scrolling with the mobile glass navigation visible
 
 Record long tasks over 50 ms, interaction latency, dropped frames, paint time, and peak memory.
@@ -68,7 +67,7 @@ The runtime release gate passes only when all three runs satisfy:
 - click/tap-to-next-paint latency at or below 200 ms for dialog open, tab switch, and navigation
 - no sustained scroll interval below 50 FPS for more than one second
 - post-interaction JavaScript heap returns to within 20% of the pre-interaction heap after the
-  five-second idle period; JPEG/HEIC analysis may exceed this only when the retained object is
+  five-second idle period; photo analysis may exceed this only when the retained object is
   identified and released after closing the dialog
 
 If instrumentation cannot produce a reliable metric in Safari, record the trace as inconclusive
@@ -149,7 +148,6 @@ Do not approve the release until the verification record contains:
 
 Only implement an optimization when the corresponding evidence is recorded:
 
-- HEIC worker/server conversion: first-use transfer, long task, or memory threshold fails.
 - CSS removal/splitting: route coverage identifies unused rules and visual regression scope.
 - font self-hosting/subsetting: transfer or LCP improves without layout shift.
 - dialog consolidation/lazy loading: closed-dialog route cost is material and open latency is safe.

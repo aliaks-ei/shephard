@@ -305,9 +305,14 @@ const sections = computed(() => getNotificationSections(props.notifications))
   padding: 10px 14px;
 }
 
-.notifications-inbox__item:hover,
 .notifications-inbox__item:focus-within {
   background: hsl(var(--muted) / 0.24);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .notifications-inbox__item:hover {
+    background: hsl(var(--muted) / 0.24);
+  }
 }
 
 .notifications-inbox__leading {

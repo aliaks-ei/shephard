@@ -216,7 +216,7 @@ self.addEventListener('push', (event: Event) => {
     self.registration.showNotification(payload.title ?? 'Shephard', {
       body: payload.body ?? 'You have a new notification.',
       icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-128x128.png',
+      badge: '/icons/badge-96x96.png',
       tag: payload.notificationId ?? `notification-${Date.now()}`,
       data: {
         url: sanitizeNotificationPath(payload.url, '/'),

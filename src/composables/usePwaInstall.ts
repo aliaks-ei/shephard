@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { isAppleMobileSafari, isRunningStandaloneApp } from 'src/utils/pwa'
 
@@ -8,63 +8,68 @@ type BeforeInstallPromptEvent = Event & {
 }
 
 const PWA_INSTALL_DISMISSED_KEY = 'pwa-install-dismissed'
-const DISMISS_DURATION_DAYS = 30
+const DISMISS_DURATION_MS = 30 * 24 * 60 * 60 * 1000
+
+// The browser fires `beforeinstallprompt` once per page load, often before the Settings
+// page exists. All callers share one captured prompt, and the listeners stay for the
+// page's lifetime.
+const deferredPrompt = shallowRef<BeforeInstallPromptEvent | null>(null)
+const isInstalled = ref(false)
+let areListenersAttached = false
+
+function handleBeforeInstallPrompt(event: Event) {
+  // Prevent the default mini-infobar; the app offers install itself.
+  event.preventDefault()
+
+  if (isInstalled.value) {
+    return
+  }
+
+  deferredPrompt.value = event as BeforeInstallPromptEvent
+}
+
+function handleAppInstalled() {
+  isInstalled.value = true
+  deferredPrompt.value = null
+}
+
+function attachListeners() {
+  if (areListenersAttached || typeof window === 'undefined') {
+    return
+  }
+  areListenersAttached = true
+
+  isInstalled.value = isRunningStandaloneApp()
+  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  window.addEventListener('appinstalled', handleAppInstalled)
+}
 
 export function usePwaInstall() {
-  const deferredPrompt = ref<BeforeInstallPromptEvent | null>(null)
-  const isIosInstallGuidanceAvailable = ref(false)
-  const isInstallable = ref(false)
-  const isInstalled = ref(false)
+  attachListeners()
+
   const dismissedTimestamp = useStorage<number | null>(PWA_INSTALL_DISMISSED_KEY, null)
 
-  function isDismissed(): boolean {
-    if (!dismissedTimestamp.value) return false
-
-    const now = Date.now()
-    const daysInMs = DISMISS_DURATION_DAYS * 24 * 60 * 60 * 1000
-
-    // Check if dismissal has expired
-    if (now - dismissedTimestamp.value > daysInMs) {
-      dismissedTimestamp.value = null
-      return false
-    }
-
-    return true
-  }
-
-  function checkIfInstalled(): boolean {
-    return isRunningStandaloneApp()
-  }
-
-  function handleBeforeInstallPrompt(event: Event) {
-    // Prevent the default mini-infobar from appearing on mobile
-    event.preventDefault()
-
-    // Check if already installed or user dismissed recently
-    if (checkIfInstalled() || isDismissed()) {
-      return
-    }
-
-    // Store the event for later use
-    deferredPrompt.value = event as BeforeInstallPromptEvent
-    isInstallable.value = true
-  }
+  const isInstallable = computed(() => deferredPrompt.value !== null && !isInstalled.value)
+  const isIosInstallGuidanceAvailable = computed(() => !isInstalled.value && isAppleMobileSafari())
+  // "Not now" only snoozes the automatic install toast; Settings still offers install.
+  const isPromptDismissed = computed(
+    () =>
+      dismissedTimestamp.value !== null &&
+      Date.now() - dismissedTimestamp.value < DISMISS_DURATION_MS,
+  )
 
   async function promptInstall(): Promise<'accepted' | 'dismissed' | 'error'> {
-    if (!deferredPrompt.value) {
+    const prompt = deferredPrompt.value
+    if (!prompt) {
       return 'error'
     }
 
     try {
-      // Show the install prompt
-      await deferredPrompt.value.prompt()
+      await prompt.prompt()
+      const choiceResult = await prompt.userChoice
 
-      // Wait for the user's response
-      const choiceResult = await deferredPrompt.value.userChoice
-
-      // Clear the deferred prompt
+      // A prompt event can be used only once.
       deferredPrompt.value = null
-      isInstallable.value = false
 
       if (choiceResult.outcome === 'dismissed') {
         dismissedTimestamp.value = Date.now()
@@ -79,37 +84,13 @@ export function usePwaInstall() {
 
   function dismissInstall() {
     dismissedTimestamp.value = Date.now()
-    isIosInstallGuidanceAvailable.value = false
-    isInstallable.value = false
-    deferredPrompt.value = null
   }
-
-  function handleAppInstalled() {
-    isInstalled.value = true
-    isIosInstallGuidanceAvailable.value = false
-    isInstallable.value = false
-    deferredPrompt.value = null
-  }
-
-  onMounted(() => {
-    isInstalled.value = checkIfInstalled()
-
-    if (isInstalled.value) return
-
-    isIosInstallGuidanceAvailable.value = isAppleMobileSafari() && !isDismissed()
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-    window.addEventListener('appinstalled', handleAppInstalled)
-  })
-
-  onUnmounted(() => {
-    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-    window.removeEventListener('appinstalled', handleAppInstalled)
-  })
 
   return {
     isIosInstallGuidanceAvailable,
     isInstallable,
     isInstalled,
+    isPromptDismissed,
     promptInstall,
     dismissInstall,
   }

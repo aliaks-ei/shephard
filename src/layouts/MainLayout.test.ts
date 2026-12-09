@@ -12,11 +12,20 @@ import MainLayout from './MainLayout.vue'
 installQuasarPlugin()
 
 const mockRouterPush = vi.fn()
-const mockRouter = { push: mockRouterPush }
+const mockRouterReplace = vi.fn(() => Promise.resolve())
+const mockRouter = { push: mockRouterPush, replace: mockRouterReplace }
+const mockRouteQuery = ref<Record<string, string>>({})
 
 vi.mock('vue-router', () => ({
   useRouter: () => mockRouter,
-  useRoute: () => ({ fullPath: '/templates', params: {}, path: '/templates' }),
+  useRoute: () => ({
+    fullPath: '/templates',
+    params: {},
+    path: '/templates',
+    get query() {
+      return mockRouteQuery.value
+    },
+  }),
 }))
 
 const mockIsInstallable = ref(false)
@@ -26,6 +35,7 @@ vi.mock('src/composables/usePwaInstall', () => ({
   usePwaInstall: () => ({
     isIosInstallGuidanceAvailable: mockIsIosInstallGuidanceAvailable,
     isInstallable: mockIsInstallable,
+    isPromptDismissed: ref(false),
     promptInstall: vi.fn(),
     dismissInstall: vi.fn(),
   }),
@@ -40,6 +50,7 @@ const mockMarkInstallPromptShown = vi.fn(() => {
   mockHasShownInstallPromptThisSession.value = true
 })
 const mockPlansForExpenses = ref([{ id: 'plan-1' }])
+const mockArePlansLoaded = ref(true)
 const mockIsOnline = ref(true)
 
 vi.mock('src/composables/useNetworkStatus', () => ({
@@ -63,6 +74,7 @@ vi.mock('src/composables/useInstallPromptGate', () => ({
 vi.mock('src/queries/plans', () => ({
   usePlansQuery: () => ({
     plansForExpenses: mockPlansForExpenses,
+    isSuccess: mockArePlansLoaded,
   }),
 }))
 
@@ -168,6 +180,8 @@ beforeEach(() => {
   mockHasSavedExpense.value = false
   mockHasShownInstallPromptThisSession.value = false
   mockPlansForExpenses.value = [{ id: 'plan-1' }]
+  mockArePlansLoaded.value = true
+  mockRouteQuery.value = {}
   mockIsOnline.value = true
 })
 
@@ -271,6 +285,31 @@ it('should not load expense dialog when no plan accepts expenses', async () => {
   await flushPromises()
 
   expect(wrapper.find('[data-testid="expense-dialog"]').exists()).toBe(false)
+})
+
+it('opens the expense dialog from the Add expense shortcut and drops the query', async () => {
+  mockRouteQuery.value = { action: 'add-expense', tab: 'x' }
+  const wrapper = renderMainLayout()
+  await flushPromises()
+
+  expect(wrapper.find('[data-testid="expense-dialog"]').exists()).toBe(true)
+  expect(mockRouterReplace).toHaveBeenCalledWith({ query: { tab: 'x' } })
+})
+
+it('waits for the plans list before handling the Add expense shortcut', async () => {
+  mockRouteQuery.value = { action: 'add-expense' }
+  mockPlansForExpenses.value = []
+  mockArePlansLoaded.value = false
+  const wrapper = renderMainLayout()
+  await flushPromises()
+
+  expect(mockRouterReplace).not.toHaveBeenCalled()
+
+  mockArePlansLoaded.value = true
+  await flushPromises()
+
+  expect(wrapper.find('[data-testid="expense-dialog"]').exists()).toBe(false)
+  expect(mockRouterReplace).toHaveBeenCalledWith({ query: {} })
 })
 
 it('should open notifications in the shared mobile dialog shell', async () => {

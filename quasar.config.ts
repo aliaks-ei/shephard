@@ -214,14 +214,6 @@ export default defineConfig((ctx) => {
           },
           { server: true },
         ],
-        [
-          'vite-plugin-compression',
-          {
-            algorithm: 'gzip',
-            threshold: 1024, // Only compress files > 1kb
-            disable: !ctx.prod, // Only enable in production
-          },
-        ],
       ],
     },
 
@@ -319,10 +311,16 @@ export default defineConfig((ctx) => {
           '**/_headers',
           '**/.DS_Store',
           '**/*.map',
-          '**/*.gz',
           '**/mockServiceWorker.js',
           '**/icons/apple-launch-*.png',
+          // Install-time assets: the OS reads them once, never offline.
+          '**/screenshots/**',
+          '**/icons/icon-maskable-*.png',
           '**/*.{heic,HEIC}',
+          // Browsers that run the service worker load the woff2 icon font, never the woff
+          // fallback; the browser fetches the favicon itself.
+          '**/*.woff',
+          '**/favicon.ico',
         ]
       },
     },
