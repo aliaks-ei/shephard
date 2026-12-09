@@ -14,7 +14,6 @@ const mockPlansForExpenses = ref<Plan[]>([])
 const mockPlans = ref<Plan[]>([])
 const mockPlanItemsData = ref<PlanItem[]>([])
 const mockLastExpenseData = ref<{ original_currency?: string } | null>(null)
-const mockRecentExpenses = ref<unknown[]>([])
 const mockCompletionMutateAsync = vi.fn().mockResolvedValue(undefined)
 const mockBatchCompletionMutateAsync = vi.fn().mockResolvedValue(undefined)
 
@@ -91,10 +90,6 @@ vi.mock('src/queries/expenses', () => ({
     data: mockLastExpenseData,
     isPending: ref(false),
   })),
-  useRecentPlanExpensesQuery: vi.fn(() => ({
-    expenses: mockRecentExpenses,
-    isPending: ref(false),
-  })),
 }))
 
 const mockShowError = vi.fn()
@@ -140,7 +135,6 @@ beforeEach(() => {
   mockExpenseSummary.value = []
   mockPlanItemsData.value = []
   mockLastExpenseData.value = null
-  mockRecentExpenses.value = []
   mockCompletionMutateAsync.mockResolvedValue(undefined)
   mockBatchCompletionMutateAsync.mockResolvedValue(undefined)
   mockCreateExpenseMutateAsync.mockResolvedValue({
@@ -509,57 +503,20 @@ describe('useExpenseRegistration', () => {
   })
 
   describe('expenseSuggestions', () => {
-    const recentExpense = (overrides: Record<string, unknown>) => ({
-      id: 'expense-1',
-      name: 'Coffee',
-      amount: 4.5,
-      original_amount: null,
-      original_currency: null,
-      category_id: 'cat-1',
-      plan_item_id: null,
-      ...overrides,
-    })
-
-    it('lists unpaid plan items, then recent one-off expenses once per name', () => {
+    it('lists the unpaid fixed plan items in the plan currency', () => {
       mockPlans.value = [mockPlan]
       mockPlanItemsData.value = mockPlanItems
-      mockRecentExpenses.value = [
-        recentExpense({ id: 'e1', name: 'Coffee' }),
-        recentExpense({ id: 'e2', name: 'coffee ', amount: 5 }),
-        recentExpense({ id: 'e3', name: 'Groceries' }),
-        recentExpense({ id: 'e4', name: 'Rent', plan_item_id: 'item-9' }),
-        recentExpense({ id: 'e5', name: 'Taxi', original_amount: 20, original_currency: 'EUR' }),
-      ]
       const { expenseSuggestions, initialize } = useExpenseRegistration(ref('plan-1'))
       initialize(false)
 
       expect(expenseSuggestions.value).toEqual([
         {
           key: 'plan-item:item-1',
-          kind: 'plan-item',
           name: 'Groceries',
           amount: 100,
           currency: 'USD',
           categoryId: 'cat-1',
           planItemId: 'item-1',
-        },
-        {
-          key: 'recent:e1',
-          kind: 'recent',
-          name: 'Coffee',
-          amount: 4.5,
-          currency: 'USD',
-          categoryId: 'cat-1',
-          planItemId: null,
-        },
-        {
-          key: 'recent:e5',
-          kind: 'recent',
-          name: 'Taxi',
-          amount: 20,
-          currency: 'EUR',
-          categoryId: 'cat-1',
-          planItemId: null,
         },
       ])
     })
@@ -569,7 +526,6 @@ describe('useExpenseRegistration', () => {
 
       applySuggestion({
         key: 'plan-item:item-1',
-        kind: 'plan-item',
         name: 'Groceries',
         amount: 100,
         currency: 'USD',

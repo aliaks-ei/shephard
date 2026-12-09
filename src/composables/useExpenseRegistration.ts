@@ -6,7 +6,6 @@ import {
   useCreateExpenseMutation,
   useCreateExpensesBatchMutation,
   useLastExpenseForPlanQuery,
-  useRecentPlanExpensesQuery,
 } from 'src/queries/expenses'
 import { useUserStore } from 'src/stores/user'
 import { useBanner } from 'src/composables/useBanner'
@@ -32,18 +31,15 @@ export interface ExpenseRegistrationForm {
 export type ExpenseMode = 'quick-select' | 'custom-entry'
 export type QuickSelectPhase = 'selection' | 'finalize'
 
-// One-tap fill for the form: an unpaid plan item or a recent expense
+// One-tap fill for the form: an unpaid plan item
 export type ExpenseSuggestion = {
   key: string
-  kind: 'plan-item' | 'recent'
   name: string
   amount: number
   currency: string
   categoryId: string
-  planItemId: string | null
+  planItemId: string
 }
-
-const RECENT_SUGGESTION_LIMIT = 5
 
 export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undefined>) {
   const userStore = useUserStore()
@@ -60,7 +56,6 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
   const expenseSummaryQuery = useExpenseSummaryQuery(activeSummaryPlanId)
   const { expenseSummary } = expenseSummaryQuery
   const planItemsQuery = usePlanItemsQuery(activeSummaryPlanId)
-  const { expenses: recentExpenses } = useRecentPlanExpensesQuery(activeSummaryPlanId)
   const lastExpenseQuery = useLastExpenseForPlanQuery(activeSummaryPlanId)
 
   const isLoading = ref(false)
@@ -163,38 +158,14 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
 
   const expenseSuggestions = computed((): ExpenseSuggestion[] => {
     const planCurrency = selectedPlan.value?.currency || 'EUR'
-    const fromPlan = planItems.value.map(
-      (item): ExpenseSuggestion => ({
-        key: `plan-item:${item.id}`,
-        kind: 'plan-item',
-        name: item.name,
-        amount: item.amount,
-        currency: planCurrency,
-        categoryId: item.category_id,
-        planItemId: item.id,
-      }),
-    )
-
-    // Recent one-off expenses, newest first, one per name
-    const seenNames = new Set(fromPlan.map((s) => s.name.trim().toLowerCase()))
-    const recent: ExpenseSuggestion[] = []
-    for (const expense of recentExpenses.value) {
-      const nameKey = expense.name.trim().toLowerCase()
-      if (expense.plan_item_id || seenNames.has(nameKey)) continue
-      seenNames.add(nameKey)
-      recent.push({
-        key: `recent:${expense.id}`,
-        kind: 'recent',
-        name: expense.name,
-        amount: expense.original_amount ?? expense.amount,
-        currency: expense.original_currency ?? planCurrency,
-        categoryId: expense.category_id,
-        planItemId: null,
-      })
-      if (recent.length >= RECENT_SUGGESTION_LIMIT) break
-    }
-
-    return [...fromPlan, ...recent]
+    return planItems.value.map((item) => ({
+      key: `plan-item:${item.id}`,
+      name: item.name,
+      amount: item.amount,
+      currency: planCurrency,
+      categoryId: item.category_id,
+      planItemId: item.id,
+    }))
   })
 
   const hasNoPlans = computed(() => !isLoadingPlans.value && plansForExpenses.value.length === 0)

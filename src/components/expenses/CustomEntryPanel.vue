@@ -1,6 +1,6 @@
 <template>
   <div class="custom-entry column no-wrap">
-    <div class="custom-entry__fields col q-px-md q-pb-sm">
+    <div class="custom-entry__fields q-px-md q-pb-sm">
       <ExpenseAmountCurrencyFields
         ref="amountFieldRef"
         :display-amount="displayAmount"
@@ -104,47 +104,80 @@
       />
     </div>
 
-    <div class="custom-entry__bottom col-auto q-px-md q-pt-xs">
-      <div
-        v-if="visibleSuggestions.length || hasPlanItems"
-        class="custom-entry__rail row no-wrap q-pb-sm"
-        aria-label="Suggestions"
-      >
-        <q-btn
-          v-for="suggestion in visibleSuggestions"
-          :key="suggestion.key"
-          no-caps
-          unelevated
-          class="custom-entry__suggestion"
-          :class="{
-            'custom-entry__suggestion--selected': suggestion.key === selectedSuggestionKey,
-          }"
-          :aria-pressed="suggestion.key === selectedSuggestionKey"
-          :disable="loading ?? false"
-          @click="handleSuggestionClick(suggestion)"
+    <section
+      v-if="planSuggestions.length"
+      class="custom-entry__plan column no-wrap q-px-md q-pt-sm"
+      aria-labelledby="custom-entry-plan-title"
+    >
+      <div class="custom-entry__plan-header row items-center no-wrap">
+        <h2
+          id="custom-entry-plan-title"
+          class="custom-entry__plan-title"
         >
-          <q-icon
-            :name="suggestion.kind === 'plan-item' ? 'eva-calendar-outline' : 'eva-clock-outline'"
-            size="14px"
-            class="q-mr-xs"
-          />
-          {{ suggestion.name }}
-          <span class="custom-entry__suggestion-amount text-amount q-ml-xs">
-            {{ suggestionAmountLabel(suggestion) }}
-          </span>
-        </q-btn>
+          Planned
+        </h2>
+        <span class="custom-entry__plan-count text-muted q-ml-sm">{{ planCountLabel }}</span>
+        <q-space />
         <q-btn
-          v-if="hasPlanItems"
           no-caps
           flat
+          dense
           color="primary"
-          label="All plan items"
+          label="Pick several"
           class="custom-entry__all-items"
           :disable="loading ?? false"
           @click="emit('open-plan-items')"
         />
       </div>
 
+      <div class="custom-entry__plan-list">
+        <button
+          v-for="suggestion in visibleSuggestions"
+          :key="suggestion.key"
+          type="button"
+          class="custom-entry__plan-item"
+          :class="{
+            'custom-entry__plan-item--selected': suggestion.key === selectedSuggestionKey,
+          }"
+          :aria-pressed="suggestion.key === selectedSuggestionKey"
+          :disabled="loading ?? false"
+          @click="handleSuggestionClick(suggestion)"
+        >
+          <span
+            v-if="suggestion.key === selectedSuggestionKey"
+            class="custom-entry__plan-check"
+            aria-hidden="true"
+          >
+            <q-icon
+              name="eva-checkmark-outline"
+              size="20px"
+            />
+          </span>
+          <CategoryIcon
+            v-else
+            :color="categoryFor(suggestion)?.color ?? 'grey'"
+            :icon="categoryFor(suggestion)?.icon ?? 'eva-pricetags-outline'"
+          />
+          <span class="custom-entry__plan-text">
+            <span class="custom-entry__plan-name ellipsis">{{ suggestion.name }}</span>
+            <span class="custom-entry__plan-category text-muted ellipsis">
+              {{ categoryFor(suggestion)?.label }}
+            </span>
+          </span>
+          <span class="custom-entry__plan-amount text-amount">
+            {{ suggestionAmountLabel(suggestion) }}
+          </span>
+        </button>
+        <p
+          v-if="!visibleSuggestions.length"
+          class="custom-entry__plan-empty text-muted"
+        >
+          No planned item matches “{{ name.trim() }}”. It will be saved as a new expense.
+        </p>
+      </div>
+    </section>
+
+    <div class="custom-entry__bottom col-auto q-px-md q-pt-sm">
       <AmountKeypad
         v-if="isKeypadActive"
         class="q-pb-sm"
@@ -163,6 +196,7 @@ import ExpenseAmountCurrencyFields from './ExpenseAmountCurrencyFields.vue'
 import ExpenseFieldChips, { type CategoryStatus } from './ExpenseFieldChips.vue'
 import AmountKeypad from './AmountKeypad.vue'
 import BudgetImpactCard from './BudgetImpactCard.vue'
+import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import type { ExpenseSuggestion } from 'src/composables/useExpenseRegistration'
 import { getCurrencySymbol, isValidCurrencyCode, type CurrencyCode } from 'src/utils/currency'
 import { parseDecimalInput } from 'src/utils/decimal'
@@ -369,21 +403,35 @@ const planCurrency = computed(() =>
   props.selectedPlan?.currency ? (props.selectedPlan.currency as CurrencyCode) : null,
 )
 
-// Suggestions: unpaid plan items, then recent expenses. Typing filters them by name.
+// Unpaid plan items in the plan's categories (and the preset category). Typing filters them.
 const selectedSuggestionKey = ref<string | null>(null)
-const hasPlanItems = computed(() => props.suggestions.some((s) => s.kind === 'plan-item'))
+
+const planSuggestions = computed(() =>
+  props.suggestions.filter((suggestion) => {
+    if (props.defaultCategoryId && suggestion.categoryId !== props.defaultCategoryId) return false
+    return props.categoryOptions.some((option) => option.value === suggestion.categoryId)
+  }),
+)
 
 const visibleSuggestions = computed(() => {
   const query = props.name.trim().toLowerCase()
-  return props.suggestions.filter((suggestion) => {
-    if (suggestion.key === selectedSuggestionKey.value) return true
-    if (props.defaultCategoryId && suggestion.categoryId !== props.defaultCategoryId) return false
-    if (!props.categoryOptions.some((option) => option.value === suggestion.categoryId)) {
-      return false
-    }
-    return !query || suggestion.name.toLowerCase().includes(query)
-  })
+  return planSuggestions.value.filter(
+    (suggestion) =>
+      suggestion.key === selectedSuggestionKey.value ||
+      !query ||
+      suggestion.name.toLowerCase().includes(query),
+  )
 })
+
+const planCountLabel = computed(() =>
+  props.name.trim()
+    ? `${visibleSuggestions.value.length} of ${planSuggestions.value.length}`
+    : `${planSuggestions.value.length} unpaid`,
+)
+
+function categoryFor(suggestion: ExpenseSuggestion) {
+  return props.categoryOptions.find((option) => option.value === suggestion.categoryId)
+}
 
 function suggestionAmountLabel(suggestion: ExpenseSuggestion): string {
   const currencyCode = isValidCurrencyCode(suggestion.currency) ? suggestion.currency : 'EUR'
@@ -559,8 +607,7 @@ defineExpose({
   white-space: nowrap;
 }
 
-// min-width 0 down the chain, so the sideways chip and suggestion rows scroll
-// instead of widening the sheet
+// min-width 0 down the chain, so the sideways chip row scrolls instead of widening the sheet
 .custom-entry {
   width: 100%;
   min-width: 0;
@@ -574,6 +621,7 @@ defineExpose({
 }
 
 .custom-entry__fields {
+  flex: 0 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -589,41 +637,130 @@ defineExpose({
   min-height: 36px;
 }
 
-// One row that scrolls sideways, so suggestions never push the keypad down
-.custom-entry__rail {
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.custom-entry__all-items {
+  min-height: 36px;
+  font-size: 13px;
 }
 
-.custom-entry__suggestion {
+// The plan list takes the free space between the fields and the keypad and scrolls on its own
+.custom-entry__plan {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 132px;
+}
+
+.custom-entry__plan-header {
   flex: none;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-full);
-  background: hsl(var(--card));
+  min-height: 36px;
+  margin-bottom: 4px;
+}
+
+.custom-entry__plan-title {
+  margin: 0;
   color: hsl(var(--ink));
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.custom-entry__plan-count {
+  font-size: 13px;
+}
+
+.custom-entry__plan-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-xl);
+  background: hsl(var(--card));
+  overscroll-behavior: contain;
+}
+
+.custom-entry__plan-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 1px solid hsl(var(--border));
+  background: transparent;
+  color: hsl(var(--ink));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:active {
+    background: hsl(var(--primary) / 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 
   &--selected {
-    border-color: hsl(var(--primary));
     background: hsl(var(--primary) / 0.1);
   }
 }
 
-.custom-entry__suggestion-amount {
-  color: hsl(var(--muted-foreground));
+.custom-entry__plan-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 30%;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
-.custom-entry__all-items {
+.custom-entry__plan-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.custom-entry__plan-name {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.custom-entry__plan-category {
+  font-size: 12px;
+}
+
+.custom-entry__plan-amount {
   flex: none;
-  min-height: 34px;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.custom-entry__plan-empty {
+  margin: 0;
+  padding: 16px;
+  font-size: 14px;
+  text-align: center;
+}
+
+// Pinned to the bottom when there is no plan list to fill the space
+.custom-entry__bottom {
+  margin-top: auto;
 }
 </style>
