@@ -100,7 +100,7 @@
 
     <q-footer
       v-if="showMobileBottomNav"
-      class="bg-transparent safe-area-bottom-toolbar--glass app-footer"
+      class="safe-area-bottom-toolbar--glass app-footer"
     >
       <MobileBottomNavigation
         :can-add-expense="canAddExpense"
@@ -456,15 +456,13 @@ const hideHeader = computed(() => $q.screen.lt.md && isDetailPage.value)
   }
 }
 
-// Scrim behind the floating nav: scrolling rows fade out before they reach the bar
+// Soft scrim behind the floating nav: rows stay visible through the glass but
+// fade a little before they reach the bar. Owns the footer background, so no
+// bg-transparent helper (its !important would drop the gradient).
 .app-footer {
-  padding-top: 20px;
-  background: linear-gradient(
-    to top,
-    hsl(var(--background)) 0%,
-    hsl(var(--background) / 0.92) 55%,
-    hsl(var(--background) / 0) 100%
-  );
+  padding-top: 16px;
+  color: inherit;
+  background: linear-gradient(to top, hsl(var(--background) / 0.7), hsl(var(--background) / 0));
 }
 
 .navigation-drawer-bg {
