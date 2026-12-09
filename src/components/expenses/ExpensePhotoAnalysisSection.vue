@@ -9,7 +9,7 @@
         <q-uploader
           ref="uploaderRef"
           label="Upload receipt photo"
-          accept="image/jpeg,image/png,image/webp,image/heic"
+          accept="image/jpeg,image/png,image/webp"
           :max-file-size="5242880"
           :multiple="false"
           :auto-upload="false"
@@ -73,9 +73,7 @@
           {{ photoAnalysis.errorMessage.value }}
         </q-banner>
 
-        <p class="text-caption q-mt-sm q-mb-none text-center">
-          Supports JPEG, PNG, WebP, HEIC • Max 5MB
-        </p>
+        <p class="text-caption q-mt-sm q-mb-none text-center">Supports JPEG, PNG, WebP • Max 5MB</p>
       </div>
     </q-slide-transition>
   </div>

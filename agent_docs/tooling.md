@@ -73,12 +73,12 @@ Important behavior already configured there:
 - Router mode: history
 - Strict TypeScript via Quasar build config
 - Production chunk splitting for Vue, Query, Supabase, and VueUse
-- Compression plugin for production builds
+- No build-time compression: Cloudflare compresses responses on the fly
 - Checker plugin for TypeScript and ESLint in dev
 - PWA runtime caching rules for Supabase API/auth, static assets, fonts, and images
 - Capacitor support enabled
 - Node 22 is the minimum local/CI runtime.
-- HEIC source images are excluded from the Workbox precache; conversion remains runtime-only.
+- The app does not accept HEIC photos: iOS converts library photos to JPEG when the picker does not list `image/heic`. Do not add a client-side HEIC decoder; the CSP (`script-src 'self'`, no `'unsafe-eval'`) blocks the Emscripten-based ones.
 
 Treat `quasar.config.ts` as the place to change app-level runtime/build behavior, not individual feature files.
 

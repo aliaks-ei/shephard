@@ -4,9 +4,9 @@
   "id": "/",
   "description": "Smart budget management and expense tracking",
   "lang": "en",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#f7f7f7",
-  "theme_color": "#00919a",
+  "theme_color": "#f5f7fa",
   "display": "standalone",
   "start_url": "/",
   "scope": "/",
@@ -43,13 +43,32 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512x512.png",
+      "src": "/icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
   ],
   "shortcuts": [
+    {
+      "name": "Add expense",
+      "short_name": "Add expense",
+      "description": "Record a new expense",
+      "url": "/?action=add-expense",
+      "icons": [
+        {
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
     {
       "name": "Home",
       "short_name": "Home",
@@ -88,6 +107,36 @@
           "type": "image/png"
         }
       ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home.webp",
+      "sizes": "750x1624",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Home: this week’s budget, spending by category and recent expenses"
+    },
+    {
+      "src": "/screenshots/plan.webp",
+      "sizes": "750x1624",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Plan overview with budget left per category"
+    },
+    {
+      "src": "/screenshots/add-expense.webp",
+      "sizes": "750x1624",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Add an expense with the amount keypad"
+    },
+    {
+      "src": "/screenshots/wide.webp",
+      "sizes": "800x500",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Shephard on a wide screen"
     }
   ]
 }

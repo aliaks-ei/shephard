@@ -210,7 +210,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Notify, useQuasar } from 'quasar'
 
 import PrivacyModeToggle from 'src/components/PrivacyModeToggle.vue'
@@ -227,17 +227,24 @@ import { useInstallPromptGate } from 'src/composables/useInstallPromptGate'
 import { useNotifications } from 'src/composables/useNotifications'
 import { usePlansQuery } from 'src/queries/plans'
 import { startNetworkMonitoring, useNetworkStatus } from 'src/composables/useNetworkStatus'
+import { resyncPushSubscription } from 'src/composables/usePushNotifications'
 
 const userStore = useUserStore()
 const userId = computed(() => userStore.userProfile?.id)
-const { plansForExpenses } = usePlansQuery(userId)
+const { plansForExpenses, isSuccess: arePlansLoaded } = usePlansQuery(userId)
 const { isOnline, isOffline } = useNetworkStatus()
 const canAddExpense = computed(() => isOnline.value && plansForExpenses.value.length > 0)
 const route = useRoute()
+const router = useRouter()
 const $q = useQuasar()
 const { isScrolled, isCollapsed: isNavCollapsed } = useScrolledHeader()
-const { isInstallable, isIosInstallGuidanceAvailable, promptInstall, dismissInstall } =
-  usePwaInstall()
+const {
+  isInstallable,
+  isIosInstallGuidanceAvailable,
+  isPromptDismissed,
+  promptInstall,
+  dismissInstall,
+} = usePwaInstall()
 const { canShowInstallPrompt, markInstallPromptShown } = useInstallPromptGate()
 const ExpenseRegistrationDialog = defineAsyncComponent(
   () => import('src/components/expenses/ExpenseRegistrationDialog.vue'),
@@ -252,6 +259,16 @@ let stopNetworkMonitoring: (() => void) | null = null
 onMounted(() => {
   stopNetworkMonitoring = startNetworkMonitoring()
 })
+
+watch(
+  () => [userId.value, userStore.preferences.arePushNotificationsEnabled] as const,
+  ([id, isPushEnabled]) => {
+    if (id && isPushEnabled) {
+      void resyncPushSubscription(id)
+    }
+  },
+  { immediate: true },
+)
 
 onUnmounted(() => {
   stopNetworkMonitoring?.()
@@ -274,6 +291,23 @@ function openExpenseDialog() {
   hasOpenedExpenseDialog.value = true
   showExpenseDialog.value = true
 }
+
+// The "Add expense" manifest shortcut opens /?action=add-expense. Wait for the plans
+// list, drop the query parameter, then open the dialog (a dialog closes on route change).
+const ADD_EXPENSE_ACTION = 'add-expense'
+
+watch(
+  () => [route.query.action, canAddExpense.value, arePlansLoaded.value] as const,
+  async ([action, canAdd, isPlansListLoaded]) => {
+    if (action !== ADD_EXPENSE_ACTION || (!canAdd && !isPlansListLoaded)) return
+
+    const query = { ...route.query }
+    delete query.action
+    await router.replace({ query })
+    openExpenseDialog()
+  },
+  { immediate: true },
+)
 
 const unreadCountLabel = computed(() => {
   return unreadCount.value > 99 ? '99+' : String(unreadCount.value)
@@ -311,7 +345,10 @@ async function handleOpenNotification(notification: (typeof notifications.value)
 
 // Promote install only after the user has experienced value (first saved expense)
 const shouldPromptInstall = computed(
-  () => canShowInstallPrompt.value && (isInstallable.value || isIosInstallGuidanceAvailable.value),
+  () =>
+    canShowInstallPrompt.value &&
+    !isPromptDismissed.value &&
+    (isInstallable.value || isIosInstallGuidanceAvailable.value),
 )
 
 watch(shouldPromptInstall, (promptable) => {

@@ -156,10 +156,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useSlots } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import type { TouchPanValue } from 'quasar'
 import { hapticTap } from 'src/utils/haptics'
+import { useKeyboardInset } from 'src/composables/useKeyboardInset'
 
 type FooterAlign = 'left' | 'right' | 'center' | 'between' | 'around' | 'evenly'
 type TouchPanDetails = Parameters<NonNullable<TouchPanValue>>[0]
@@ -242,10 +243,29 @@ const canExpandSheet = computed(
   () => isMobile.value && props.detent === 'half' && isSheetExpanded.value !== true,
 )
 
+const { keyboardInset, visibleHeight } = useKeyboardInset()
+const sheetKeyboardInset = computed(() => (isMobile.value ? keyboardInset.value : 0))
+
+// With the keyboard open the sheet sits on top of it and fits the visible height.
+const sheetMaxHeight = computed(() =>
+  sheetKeyboardInset.value > 0 ? `${Math.round(visibleHeight.value * 0.95)}px` : '95dvh',
+)
+
 const sheetHeight = computed(() => {
   if (props.detent === 'content') return null
-  if (props.detent === 'half' && isSheetExpanded.value !== true) return '58dvh'
-  return '95dvh'
+  const detentHeight = props.detent === 'half' && isSheetExpanded.value !== true ? '58dvh' : '95dvh'
+  return sheetKeyboardInset.value > 0
+    ? `min(${detentHeight}, ${sheetMaxHeight.value})`
+    : detentHeight
+})
+
+watch(sheetKeyboardInset, async (inset) => {
+  if (inset === 0) return
+  await nextTick()
+  const focused = document.activeElement
+  if (focused instanceof HTMLElement && getCardElement()?.contains(focused)) {
+    focused.scrollIntoView({ block: 'nearest' })
+  }
 })
 
 // Desktop cards have no fixed height; a flex-grown body (Quasar `col`) with min-height:0 can
@@ -266,9 +286,9 @@ const dialogCardStyle = computed(() => {
     width: '100vw',
     maxWidth: '100vw',
     height: sheetHeight.value ?? 'auto',
-    maxHeight: '95dvh',
+    maxHeight: sheetMaxHeight.value,
     borderRadius: 'var(--radius-hero) var(--radius-hero) 0 0',
-    margin: '0',
+    margin: `0 0 ${sheetKeyboardInset.value}px`,
     overflow: 'hidden',
     transform: `translateY(${dragTranslateY.value}px)`,
     transition:

@@ -611,8 +611,10 @@ body {
     background: transparent;
   }
 
-  &--clickable:hover {
-    opacity: 0.9;
+  @media (hover: hover) and (pointer: fine) {
+    &--clickable:hover {
+      opacity: 0.9;
+    }
   }
 }
 
@@ -814,9 +816,11 @@ body {
       opacity: 1;
     }
 
-    &--inactive:hover {
-      background: hsl(var(--tab-surface-hover));
-      color: hsl(var(--foreground));
+    @media (hover: hover) and (pointer: fine) {
+      &--inactive:hover {
+        background: hsl(var(--tab-surface-hover));
+        color: hsl(var(--foreground));
+      }
     }
 
     &.q-focusable:focus-visible,
@@ -1139,9 +1143,15 @@ h6,
   color: hsl(var(--muted-foreground));
   transition: color var(--duration-fast) ease;
 
-  &:hover,
+  // Hover only on real pointers: on touch, :hover sticks after a tap and the icon stays red.
   &:focus-visible {
     color: hsl(var(--destructive));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: hsl(var(--destructive));
+    }
   }
 }
 

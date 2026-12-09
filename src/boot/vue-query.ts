@@ -31,7 +31,9 @@ export const queryClient = new QueryClient({
       staleTime: 2 * 60 * 1000,
       gcTime: 10 * 60 * 1000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      // Fires on visibilitychange, so a PWA resumed from the background refetches
+      // stale data (changes from other members or devices). staleTime limits it.
+      refetchOnWindowFocus: true,
       refetchOnReconnect: true,
     },
     mutations: {

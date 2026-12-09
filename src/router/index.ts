@@ -8,6 +8,7 @@ import {
 } from 'vue-router'
 import routes from './routes'
 import { authGuard } from 'src/router/guards/auth'
+import { OPEN_ROUTE_EVENT, type OpenRouteEventDetail } from 'src/utils/navigation'
 import {
   prepareRouteViewTransition,
   resolveViewTransitionDirection,
@@ -66,6 +67,14 @@ export default defineRouter(function (/* { store, ssrContext } */) {
       pendingViewTransition = null
     })
   })
+
+  // Notification clicks on an open window: navigate in place, no full page reload.
+  if (typeof window !== 'undefined') {
+    window.addEventListener(OPEN_ROUTE_EVENT, (event) => {
+      event.preventDefault()
+      void Router.push((event as CustomEvent<OpenRouteEventDetail>).detail.path)
+    })
+  }
 
   Router.onError(() => {
     pendingViewTransition?.finish()

@@ -4,7 +4,11 @@ import {
   savePushSubscription,
   type BrowserPushSubscription,
 } from 'src/api/notifications'
-import { sanitizeRedirectPath } from 'src/utils/navigation'
+import {
+  OPEN_ROUTE_EVENT,
+  sanitizeRedirectPath,
+  type OpenRouteEventDetail,
+} from 'src/utils/navigation'
 
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000
 const UPDATE_AVAILABLE_EVENT = 'shephard:pwa-update-available'
@@ -72,8 +76,21 @@ if ('serviceWorker' in navigator) {
     }
 
     if (message.type === 'open-notification-route') {
-      if (message.url && browserGlobal.location) {
-        browserGlobal.location.href = sanitizeRedirectPath(message.url, '/')
+      if (!message.url) {
+        return
+      }
+
+      const path = sanitizeRedirectPath(message.url, '/')
+      const isHandledByRouter =
+        browserGlobal.dispatchEvent?.(
+          new CustomEvent<OpenRouteEventDetail>(OPEN_ROUTE_EVENT, {
+            detail: { path },
+            cancelable: true,
+          }),
+        ) === false
+
+      if (!isHandledByRouter && browserGlobal.location) {
+        browserGlobal.location.href = path
       }
       return
     }

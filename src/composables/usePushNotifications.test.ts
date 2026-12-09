@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 
-import { usePushNotifications } from './usePushNotifications'
+import { resyncPushSubscription, usePushNotifications } from './usePushNotifications'
 
 const mockHandleError = vi.fn()
 const mockGetPushSubscriptionConfig = vi.fn()
@@ -172,5 +172,53 @@ describe('usePushNotifications', () => {
 
     expect(push.globalPushEnabled.value).toBe(false)
     expect(mockRevokePushSubscription).toHaveBeenCalledWith('https://example.com/subscription')
+  })
+
+  describe('resyncPushSubscription', () => {
+    const subscription = {
+      endpoint: 'https://example.com/subscription',
+      keys: { p256dh: 'p256dh', auth: 'auth' },
+    }
+
+    it('saves the current browser subscription once per user', async () => {
+      mockGetPushPermissionState.mockReturnValue('granted')
+      mockGetCurrentBrowserPushSubscription.mockResolvedValue(subscription)
+
+      await resyncPushSubscription('resync-user-1')
+      await resyncPushSubscription('resync-user-1')
+
+      expect(mockSavePushSubscription).toHaveBeenCalledTimes(1)
+      expect(mockSavePushSubscription).toHaveBeenCalledWith(subscription)
+    })
+
+    it('does nothing when permission is not granted', async () => {
+      mockGetPushPermissionState.mockReturnValue('default')
+      mockGetCurrentBrowserPushSubscription.mockResolvedValue(subscription)
+
+      await resyncPushSubscription('resync-user-2')
+
+      expect(mockGetCurrentBrowserPushSubscription).not.toHaveBeenCalled()
+      expect(mockSavePushSubscription).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when the browser has no subscription', async () => {
+      mockGetPushPermissionState.mockReturnValue('granted')
+      mockGetCurrentBrowserPushSubscription.mockResolvedValue(null)
+
+      await resyncPushSubscription('resync-user-3')
+
+      expect(mockSavePushSubscription).not.toHaveBeenCalled()
+    })
+
+    it('allows a retry after a failed save', async () => {
+      mockGetPushPermissionState.mockReturnValue('granted')
+      mockGetCurrentBrowserPushSubscription.mockResolvedValue(subscription)
+      mockSavePushSubscription.mockRejectedValueOnce(new Error('network'))
+
+      await resyncPushSubscription('resync-user-4')
+      await resyncPushSubscription('resync-user-4')
+
+      expect(mockSavePushSubscription).toHaveBeenCalledTimes(2)
+    })
   })
 })

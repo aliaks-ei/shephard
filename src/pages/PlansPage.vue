@@ -157,8 +157,10 @@ watch(searchQuery, (query) => {
     display: none;
   }
 
-  &:hover {
-    color: hsl(var(--foreground));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: hsl(var(--foreground));
+    }
   }
 }
 

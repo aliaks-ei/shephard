@@ -16,3 +16,11 @@ export function sanitizeRedirectPath(value: unknown, fallback = '/'): string {
 
   return path
 }
+
+// Window event a service worker message raises to open an in-app route. The router
+// handles it with a client-side push and calls preventDefault().
+export const OPEN_ROUTE_EVENT = 'shephard:open-route'
+
+export type OpenRouteEventDetail = {
+  path: string
+}

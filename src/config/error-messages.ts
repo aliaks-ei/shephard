@@ -75,7 +75,6 @@ export type ErrorMessageKey =
   | 'AI.PHOTO_TOO_LARGE'
   | 'AI.PHOTO_INVALID_FORMAT'
   | 'AI.PHOTO_LOW_CONFIDENCE'
-  | 'AI.PHOTO_CONVERSION_FAILED'
   | 'UNKNOWN'
 
 interface ErrorMessageConfig {
@@ -490,7 +489,7 @@ export const ERROR_MESSAGES: Record<ErrorMessageKey, ErrorMessageConfig> = {
     log: true,
   },
   'AI.PHOTO_INVALID_FORMAT': {
-    message: 'Unsupported image format. Please use JPEG, PNG, WebP, or HEIC.',
+    message: 'Unsupported image format. Please use JPEG, PNG, or WebP.',
     notify: true,
     log: true,
   },
@@ -498,11 +497,6 @@ export const ERROR_MESSAGES: Record<ErrorMessageKey, ErrorMessageConfig> = {
     message:
       'Could not recognize expense details clearly. Please try a clearer photo or enter details manually.',
     notify: false,
-    log: true,
-  },
-  'AI.PHOTO_CONVERSION_FAILED': {
-    message: 'Failed to convert HEIC image. Please try JPEG or PNG format.',
-    notify: true,
     log: true,
   },
 

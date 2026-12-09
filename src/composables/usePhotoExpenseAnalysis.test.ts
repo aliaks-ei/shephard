@@ -4,7 +4,6 @@ import { usePhotoExpenseAnalysis } from './usePhotoExpenseAnalysis'
 import type { PhotoAnalysisResult } from 'src/api/ai'
 import * as aiApi from 'src/api/ai'
 import * as errorComposable from './useError'
-import heic2any from 'heic2any'
 
 vi.mock('src/api/ai', () => ({
   analyzeExpensePhoto: vi.fn(),
@@ -14,13 +13,8 @@ vi.mock('./useError', () => ({
   useError: vi.fn(),
 }))
 
-vi.mock('heic2any', () => ({
-  default: vi.fn(),
-}))
-
 const mockAnalyzeExpensePhoto = vi.mocked(aiApi.analyzeExpensePhoto)
 const mockHandleError = vi.fn()
-const mockHeic2any = vi.mocked(heic2any)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -91,65 +85,16 @@ describe('usePhotoExpenseAnalysis', () => {
       expect(mockAnalyzeExpensePhoto).not.toHaveBeenCalled()
     })
 
-    it('should convert HEIC files to JPEG before analysis', async () => {
-      const mockResult: PhotoAnalysisResult = {
-        expenseName: 'Test Expense',
-        amount: 50.0,
-        categoryId: 'cat-1',
-        categoryName: 'Food',
-        confidence: 0.9,
-        reasoning: 'Clear receipt',
-      }
-
-      const heicFile = new File(['heic-data'], 'photo.heic', { type: 'image/heic' })
-      const jpegBlob = new Blob(['jpeg-data'], { type: 'image/jpeg' })
-
-      mockHeic2any.mockResolvedValue(jpegBlob)
-      mockAnalyzeExpensePhoto.mockResolvedValue(mockResult)
-
-      // Mock FileReader to immediately call onload
-      const mockFileReader = {
-        readAsDataURL: vi.fn(function (this: { onload: (() => void) | null }) {
-          if (this.onload) {
-            this.onload()
-          }
-        }),
-        onload: null as unknown as (() => void) | null,
-        onerror: null as unknown as (() => void) | null,
-        result: 'data:image/jpeg;base64,mockbase64data',
-      }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
-
-      const { handleFileAdded } = usePhotoExpenseAnalysis()
-
-      await handleFileAdded([heicFile])
-
-      expect(mockHeic2any).toHaveBeenCalledWith({
-        blob: heicFile,
-        toType: 'image/jpeg',
-        quality: 0.9,
-      })
-      expect(mockAnalyzeExpensePhoto).toHaveBeenCalled()
-    })
-
-    it('should handle HEIC conversion failure', async () => {
-      const heicFile = new File(['heic-data'], 'photo.heic', { type: 'image/heic' })
-
-      mockHeic2any.mockRejectedValue(new Error('Conversion failed'))
-
+    it('should reject HEIC files so the user picks a JPEG or PNG', async () => {
       const { handleFileAdded, hasError, errorMessage } = usePhotoExpenseAnalysis()
+
+      const heicFile = new File(['heic-data'], 'photo.heic', { type: 'image/heic' })
 
       await handleFileAdded([heicFile])
 
       expect(hasError.value).toBe(true)
-      expect(errorMessage.value).toContain('Failed to convert HEIC')
-      expect(mockHandleError).toHaveBeenCalledWith(
-        'AI.PHOTO_CONVERSION_FAILED',
-        expect.any(Error),
-        expect.objectContaining({ fileName: 'photo.heic' }),
-      )
+      expect(errorMessage.value).toContain('Please use JPEG, PNG, or WebP')
+      expect(mockAnalyzeExpensePhoto).not.toHaveBeenCalled()
     })
 
     it('should analyze photo automatically after file is added', async () => {
