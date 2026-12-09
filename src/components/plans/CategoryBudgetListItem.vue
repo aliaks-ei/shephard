@@ -142,7 +142,7 @@ const budgetShare = computed(() => {
 .category-budget-row__overflow {
   height: 100%;
   transform-origin: 0 50%;
-  animation: progress-grow 700ms var(--ease-out-quint) both;
+  animation: progress-grow var(--duration-reveal) var(--ease-out-quint) both;
 }
 
 .category-budget-row__fill {
@@ -151,12 +151,5 @@ const budgetShare = computed(() => {
 
 .category-budget-row__overflow {
   background: hsl(var(--over));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .category-budget-row__fill,
-  .category-budget-row__overflow {
-    animation: none;
-  }
 }
 </style>

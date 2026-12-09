@@ -165,9 +165,9 @@ body {
   -webkit-backdrop-filter: saturate(var(--glass-saturation)) blur(var(--glass-blur));
   backdrop-filter: saturate(var(--glass-saturation)) blur(var(--glass-blur));
   transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    background-color var(--duration-base) var(--ease-out-quint),
+    box-shadow var(--duration-base) var(--ease-out-quint),
+    transform var(--duration-base) var(--ease-out-quint);
 }
 
 .liquid-glass-surface::before {
@@ -208,14 +208,6 @@ body {
     background: hsl(var(--glass-bg-fallback));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liquid-glass-surface,
-  .liquid-glass-animated {
-    transition: none !important;
-    animation: none !important;
   }
 }
 
@@ -272,10 +264,10 @@ body {
   letter-spacing: var(--tracking-tight);
   text-transform: none;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color var(--duration-fast) var(--ease-out-quint),
+    border-color var(--duration-fast) var(--ease-out-quint),
+    color var(--duration-fast) var(--ease-out-quint),
+    box-shadow var(--duration-fast) var(--ease-out-quint);
 
   // Default variant - no shadow on buttons (shadcn pattern)
   &:not(.q-btn--flat):not(.q-btn--outline) {
@@ -312,8 +304,8 @@ body {
   color: hsl(var(--card-foreground));
   border: 1px solid hsl(var(--card-border));
   transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease,
+    box-shadow var(--duration-fast) var(--ease-out-quint),
+    border-color var(--duration-fast) var(--ease-out-quint),
     transform var(--duration-fast) var(--ease-out-quint);
 
   &:not(.q-card--flat) {
@@ -370,8 +362,8 @@ body {
       border: var(--border-width) solid var(--border-color);
       box-shadow: var(--shadow-xs);
       transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
+        border-color var(--duration-fast) var(--ease-out-quint),
+        box-shadow var(--duration-fast) var(--ease-out-quint);
 
       &::before {
         border: none;
@@ -412,8 +404,8 @@ body {
       border: var(--border-width) solid transparent;
       box-shadow: var(--shadow-xs);
       transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
+        border-color var(--duration-fast) var(--ease-out-quint),
+        box-shadow var(--duration-fast) var(--ease-out-quint);
 
       &::before {
         background: transparent;
@@ -575,11 +567,38 @@ body {
   }
 }
 
-// Bottom sheets: native-feeling spring-in, smoother settle
+// Quasar transitions (dialogs, menus, pickers, tab panels) run on the motion tokens.
+// `!important` beats the inline `--q-transition-duration` that Quasar sets from props.
+$q-transition-names:
+  slide-right, slide-left, slide-up, slide-down, jump-right, jump-left, jump-up, jump-down, fade,
+  scale;
+
+@each $name in $q-transition-names {
+  .q-transition--#{$name}-enter-active,
+  .q-transition--#{$name}-leave-active {
+    --q-transition-duration: var(--duration-base) !important;
+    --q-transition-easing: var(--ease-out-quint) !important;
+    transition-timing-function: var(--ease-out-quint) !important;
+  }
+}
+
+// Bottom sheets travel the full screen height: give them the slow duration.
 .q-transition--slide-up-enter-active,
 .q-transition--slide-down-leave-active {
-  transition-timing-function: var(--ease-out-quint) !important;
-  transition-duration: var(--duration-slow) !important;
+  --q-transition-duration: var(--duration-slow) !important;
+}
+
+// Popups grow from 96% instead of from a point, so menus and pickers do not "explode".
+.q-transition--scale-enter-from,
+.q-transition--scale-leave-to {
+  transform: scale3d(0.96, 0.96, 1);
+}
+
+// Toasts: Quasar animates them for 1s; match the rest of the app.
+.q-notification {
+  transition:
+    transform var(--duration-slow) var(--ease-out-quint),
+    opacity var(--duration-base) var(--ease-out-quint);
 }
 
 // --------------------------------------------
@@ -593,8 +612,8 @@ body {
   height: auto;
   letter-spacing: var(--tracking-tight);
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--duration-fast) var(--ease-out-quint),
+    border-color var(--duration-fast) var(--ease-out-quint);
 
   &--square {
     border-radius: var(--radius-sm);
@@ -684,7 +703,7 @@ body {
 
 .q-item {
   border-radius: var(--radius-md); // Consistent with buttons/inputs
-  transition: background-color 0.15s ease;
+  transition: background-color var(--duration-fast) var(--ease-out-quint);
 }
 
 // Keep only wrapper card corners rounded for the mobile plan overview list
@@ -697,6 +716,11 @@ body {
 
   .q-expansion-item__container {
     border-radius: var(--radius-md);
+  }
+
+  // One chevron rotates on toggle (no `expanded-icon` swap)
+  .q-expansion-item__toggle-icon {
+    transition: transform var(--duration-base) var(--ease-out-quint);
   }
 }
 
@@ -768,9 +792,9 @@ body {
     padding: 0;
     color: hsl(var(--tab-inactive-foreground));
     transition:
-      background-color 0.18s ease,
-      box-shadow 0.18s ease,
-      color 0.18s ease;
+      background-color var(--duration-fast) var(--ease-out-quint),
+      box-shadow var(--duration-fast) var(--ease-out-quint),
+      color var(--duration-fast) var(--ease-out-quint);
 
     .q-tab__content {
       min-height: inherit;
@@ -1135,7 +1159,7 @@ h6,
 // icons reads as an error state.
 .icon-action-destructive {
   color: hsl(var(--muted-foreground));
-  transition: color var(--duration-fast) ease;
+  transition: color var(--duration-fast) var(--ease-out-quint);
 
   // Hover only on real pointers: on touch, :hover sticks after a tap and the icon stays red.
   &:focus-visible {
@@ -1173,9 +1197,9 @@ h6,
   border: 1px solid hsl(var(--glass-border-outer));
   box-shadow: var(--glass-fab-shadow);
   transition:
-    transform 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
+    transform var(--duration-base) var(--ease-out-quint),
+    background-color var(--duration-base) var(--ease-out-quint),
+    box-shadow var(--duration-base) var(--ease-out-quint);
 }
 
 .glass-fab-btn:focus-visible {
@@ -1189,12 +1213,6 @@ h6,
   .glass-fab-btn:hover {
     transform: translateY(-1px);
     background: hsl(var(--glass-fab-bg-hover));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .glass-fab-btn {
-    transition: none;
   }
 }
 
@@ -1237,7 +1255,7 @@ h6,
 
 .pressable-row {
   transition:
-    background-color var(--duration-fast) ease,
+    background-color var(--duration-fast) var(--ease-out-quint),
     transform var(--duration-fast) var(--ease-out-quint);
   -webkit-tap-highlight-color: transparent;
 
@@ -1247,28 +1265,14 @@ h6,
   }
 }
 
-// Content entrance (skeleton → content crossfade)
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+// Skeleton → content (<Transition name="fade" mode="out-in">): the skeleton leaves at
+// once, the content fades in. No `appear`, so cached content on a route change does not
+// fade again inside the view transition.
+.fade-enter-active {
+  transition: opacity var(--duration-base) var(--ease-out-quint);
 }
 
-.fade-in {
-  animation: fade-in var(--duration-base) ease both;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity var(--duration-base) ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
+.fade-enter-from {
   opacity: 0;
 }
 
@@ -1283,7 +1287,7 @@ h6,
   position: absolute;
   width: 100%;
   transition:
-    opacity var(--duration-base) ease,
+    opacity var(--duration-base) var(--ease-out-quint),
     transform var(--duration-base) var(--ease-out-quint);
 }
 
@@ -1310,7 +1314,7 @@ h6,
 
 .q-linear-progress__model--determinate,
 .progress-animated .q-linear-progress__model {
-  animation: progress-grow 700ms var(--ease-out-quint) both;
+  animation: progress-grow var(--duration-reveal) var(--ease-out-quint) both;
   transform-origin: 0 0;
 }
 
@@ -1390,14 +1394,18 @@ h6,
   }
 }
 
+// Reduced motion: every transition and animation ends at once. Durations are near zero,
+// not `none`, so `transitionend`/`animationend` still fire for Vue and Quasar transitions.
 @media (prefers-reduced-motion: reduce) {
-  .pressable,
-  .pressable-row,
-  .fade-in,
-  .q-linear-progress__model--determinate,
-  .progress-animated .q-linear-progress__model {
-    animation: none !important;
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 
   ::view-transition-group(*),
@@ -1453,13 +1461,7 @@ h6,
       transition:
         transform var(--duration-slow) var(--ease-out-quint),
         width var(--duration-slow) var(--ease-out-quint),
-        opacity var(--duration-fast) ease;
+        opacity var(--duration-fast) var(--ease-out-quint);
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .q-tabs--pill .tab-pill--ready {
-    transition: none;
   }
 }

@@ -1,6 +1,6 @@
 <template>
   <div class="receipt-photo-section">
-    <q-slide-transition>
+    <q-slide-transition :duration="MOTION_MS.base">
       <div
         id="receipt-photo-panel"
         v-show="shouldShowPanel"
@@ -81,6 +81,7 @@
 
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 import type { QUploader } from 'quasar'
 import { usePhotoExpenseAnalysis } from 'src/composables/usePhotoExpenseAnalysis'
 

@@ -39,6 +39,7 @@
         />
 
         <q-expansion-item
+          :duration="MOTION_MS.base"
           v-if="finishedPlans.length > 0"
           v-model="showFinishedPlans"
           :label="`Completed (${finishedPlans.length})`"
@@ -94,6 +95,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 import { useMeta } from 'quasar'
 import ListPageLayout from 'src/layouts/ListPageLayout.vue'
 import SearchAndSort from 'src/components/shared/SearchAndSort.vue'

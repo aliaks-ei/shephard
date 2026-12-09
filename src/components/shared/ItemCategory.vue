@@ -4,12 +4,12 @@
     class="q-mb-sm shadow-1"
   >
     <q-expansion-item
+      :duration="MOTION_MS.base"
       v-model="isExpanded"
       :label="categoryName"
       :caption="groupCaption"
       :icon="categoryIcon"
       expand-icon="eva-chevron-down-outline"
-      expanded-icon="eva-chevron-up-outline"
     >
       <template #header>
         <q-item-section
@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import ItemQuickAddRow from './ItemQuickAddRow.vue'
 import type { CurrencyCode } from 'src/utils/currency'

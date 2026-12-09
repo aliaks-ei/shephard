@@ -448,9 +448,9 @@ const hideHeader = computed(() => $q.screen.lt.md && isDetailPage.value)
   color: hsl(var(--foreground));
   border-bottom: 1px solid hsl(var(--border));
   transition:
-    background-color var(--duration-base) ease,
-    border-color var(--duration-base) ease,
-    box-shadow var(--duration-base) ease;
+    background-color var(--duration-base) var(--ease-out-quint),
+    border-color var(--duration-base) var(--ease-out-quint),
+    box-shadow var(--duration-base) var(--ease-out-quint);
 
   :deep(.q-toolbar) {
     min-height: 56px;

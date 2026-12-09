@@ -2,7 +2,7 @@
   <TransitionGroup
     name="banner"
     tag="div"
-    class="full-width"
+    class="banner-list full-width"
   >
     <AppBanner
       v-for="banner in banners"
@@ -26,11 +26,26 @@ const { banners, dismissBanner } = useBanner()
 </script>
 
 <style lang="scss" scoped>
+// Leaving banners are taken out of flow so the content below slides up (transform)
+// instead of jumping when the banner is removed.
+.banner-list {
+  position: relative;
+}
+
 .banner-enter-active,
 .banner-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--duration-base) var(--ease-out-quint),
+    transform var(--duration-base) var(--ease-out-quint);
+}
+
+.banner-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.banner-move {
+  transition: transform var(--duration-base) var(--ease-out-quint);
 }
 
 .banner-enter-from {

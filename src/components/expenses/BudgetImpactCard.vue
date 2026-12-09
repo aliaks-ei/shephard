@@ -16,7 +16,7 @@
       />
       <div
         class="budget-impact__added"
-        :style="{ width: `${addedShare}%` }"
+        :style="addedStyle"
       />
     </div>
     <div class="budget-impact__text q-mt-sm">
@@ -73,12 +73,17 @@ const scale = computed(() =>
 )
 const spentShare = computed(() => ((props.categoryOption?.actualAmount ?? 0) / scale.value) * 100)
 const addedShare = computed(() => ((props.amount ?? 0) / scale.value) * 100)
+// A full-width segment scaled down, so typing an amount animates transform, not width
+const addedStyle = computed(() => ({
+  left: `calc(${spentShare.value}% + 2px)`,
+  transform: `scaleX(${addedShare.value / 100})`,
+}))
 </script>
 
 <style lang="scss" scoped>
 .budget-impact__bar {
+  position: relative;
   display: flex;
-  gap: 2px;
   height: 6px;
   overflow: hidden;
   border-radius: var(--radius-full);
@@ -92,9 +97,12 @@ const addedShare = computed(() => ((props.amount ?? 0) / scale.value) * 100)
 
 // The new expense: brand teal, or red when it takes the category over budget
 .budget-impact__added {
-  height: 100%;
+  position: absolute;
+  inset-block: 0;
+  width: 100%;
   background: hsl(var(--primary));
-  transition: width var(--duration-base) var(--ease-out-quint);
+  transform-origin: 0 50%;
+  transition: transform var(--duration-base) var(--ease-out-quint);
 }
 
 .budget-impact--over .budget-impact__added {

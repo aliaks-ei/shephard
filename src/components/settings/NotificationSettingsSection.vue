@@ -89,7 +89,7 @@
       </q-item>
     </q-list>
 
-    <q-slide-transition>
+    <q-slide-transition :duration="MOTION_MS.base">
       <div
         v-show="isExpanded"
         class="q-pt-md"
@@ -144,6 +144,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 import {
   notificationPreferenceGroups,
   notificationTypeLabels,
@@ -276,7 +277,7 @@ function toggleExpanded() {
 }
 
 .notification-settings__chevron {
-  transition: transform 180ms ease;
+  transition: transform var(--duration-base) var(--ease-out-quint);
 }
 
 .notification-settings__chevron--expanded {

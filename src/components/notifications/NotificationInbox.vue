@@ -294,7 +294,7 @@ const sections = computed(() => getNotificationSections(props.notifications))
 
 .notifications-inbox__item {
   background: transparent;
-  transition: background-color 0.18s ease;
+  transition: background-color var(--duration-fast) var(--ease-out-quint);
 }
 
 .notifications-inbox__item--mobile {
@@ -350,7 +350,7 @@ const sections = computed(() => getNotificationSections(props.notifications))
 .notifications-inbox__actions--desktop {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--duration-fast) var(--ease-out-quint);
 }
 
 .notifications-inbox__item--desktop-row:hover .notifications-inbox__actions--desktop,

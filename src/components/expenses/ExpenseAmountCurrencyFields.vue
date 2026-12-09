@@ -184,6 +184,7 @@ defineExpose({
     margin-left: 2px;
     vertical-align: -0.05em;
     background: hsl(var(--primary));
+    // Motion-token exception: a text caret blinks at the platform cadence, not on a curve
     animation: expense-amount-caret 1s steps(1) infinite;
   }
 
@@ -213,6 +214,7 @@ defineExpose({
   }
 }
 
+// The caret blink is a cursor, not motion: show a steady caret instead.
 @media (prefers-reduced-motion: reduce) {
   .expense-amount__display--active::after {
     animation: none;

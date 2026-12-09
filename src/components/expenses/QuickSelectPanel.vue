@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Phase 1: Item Selection -->
-    <q-slide-transition>
+    <q-slide-transition :duration="MOTION_MS.base">
       <div v-show="phase === 'selection'">
         <q-card-section class="q-pt-none">
           <PlanSelectorField
@@ -34,7 +34,7 @@
     </q-slide-transition>
 
     <!-- Phase 2: Finalize Expense -->
-    <q-slide-transition>
+    <q-slide-transition :duration="MOTION_MS.base">
       <div v-show="phase === 'finalize'">
         <q-card-section class="q-pt-none">
           <div class="row items-center q-mb-md">
@@ -122,6 +122,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { MOTION_MS } from 'src/utils/motion'
 import PlanSelectorField from './PlanSelectorField.vue'
 import type { PlanOption } from 'src/types'
 import PlanItemSelector from './PlanItemSelector.vue'

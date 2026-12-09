@@ -46,62 +46,65 @@
         :banners="banners || []"
       />
 
-      <div v-if="effectiveLoadState === 'loading'">
-        <!-- Tabs placeholder -->
-        <div class="row q-mb-md">
+      <!-- Skeleton -> content: the content fades in, the skeleton leaves at once -->
+      <Transition
+        name="fade"
+        mode="out-in"
+      >
+        <div v-if="effectiveLoadState === 'loading'">
+          <!-- Tabs placeholder -->
+          <div class="row q-mb-md">
+            <q-skeleton
+              v-for="n in 3"
+              :key="n"
+              type="text"
+              width="80px"
+              height="36px"
+              class="q-mr-md"
+            />
+          </div>
           <q-skeleton
-            v-for="n in 3"
-            :key="n"
-            type="text"
-            width="80px"
-            height="36px"
-            class="q-mr-md"
+            type="rect"
+            height="2px"
+            class="q-mb-md"
+          />
+
+          <!-- Summary card placeholder -->
+          <q-skeleton
+            type="rect"
+            height="120px"
+            class="q-mb-md rounded-borders"
+          />
+
+          <!-- Content cards placeholder -->
+          <q-skeleton
+            type="rect"
+            height="80px"
+            class="q-mb-sm rounded-borders"
+          />
+          <q-skeleton
+            type="rect"
+            height="80px"
+            class="rounded-borders"
           />
         </div>
-        <q-skeleton
-          type="rect"
-          height="2px"
-          class="q-mb-md"
+
+        <QueryErrorState
+          v-else-if="effectiveLoadState !== 'ready'"
+          :kind="terminalLoadState"
+          :entity-name="entityName ?? 'Item'"
+          :show-retry="effectiveLoadState === 'error'"
+          :retrying="retrying ?? false"
+          show-back
+          :back-label="`Back to ${entityNamePlural ?? 'items'}`"
+          @retry="emit('retry')"
+          @back="emit('back')"
         />
 
-        <!-- Summary card placeholder -->
-        <q-skeleton
-          type="rect"
-          height="120px"
-          class="q-mb-md rounded-borders"
-        />
-
-        <!-- Content cards placeholder -->
-        <q-skeleton
-          type="rect"
-          height="80px"
-          class="q-mb-sm rounded-borders"
-        />
-        <q-skeleton
-          type="rect"
-          height="80px"
-          class="rounded-borders"
-        />
-      </div>
-
-      <QueryErrorState
-        v-else-if="effectiveLoadState !== 'ready'"
-        :kind="terminalLoadState"
-        :entity-name="entityName ?? 'Item'"
-        :show-retry="effectiveLoadState === 'error'"
-        :retrying="retrying ?? false"
-        show-back
-        :back-label="`Back to ${entityNamePlural ?? 'items'}`"
-        @retry="emit('retry')"
-        @back="emit('back')"
-      />
-
-      <div
-        v-else
-        class="fade-in"
-      >
-        <slot />
-      </div>
+        <div v-else>
+          <slot />
+        </div>
+      </Transition>
     </div>
 
     <!-- Desktop: Centered layout -->
@@ -159,62 +162,65 @@
             :banners="banners || []"
           />
 
-          <div v-if="effectiveLoadState === 'loading'">
-            <!-- Tabs placeholder -->
-            <div class="row q-mb-md">
+          <!-- Skeleton -> content: the content fades in, the skeleton leaves at once -->
+          <Transition
+            name="fade"
+            mode="out-in"
+          >
+            <div v-if="effectiveLoadState === 'loading'">
+              <!-- Tabs placeholder -->
+              <div class="row q-mb-md">
+                <q-skeleton
+                  v-for="n in 3"
+                  :key="n"
+                  type="text"
+                  width="100px"
+                  height="40px"
+                  class="q-mr-lg"
+                />
+              </div>
               <q-skeleton
-                v-for="n in 3"
-                :key="n"
-                type="text"
-                width="100px"
-                height="40px"
-                class="q-mr-lg"
+                type="rect"
+                height="2px"
+                class="q-mb-lg"
+              />
+
+              <!-- Summary card placeholder -->
+              <q-skeleton
+                type="rect"
+                height="140px"
+                class="q-mb-md rounded-borders"
+              />
+
+              <!-- Content cards placeholder -->
+              <q-skeleton
+                type="rect"
+                height="90px"
+                class="q-mb-sm rounded-borders"
+              />
+              <q-skeleton
+                type="rect"
+                height="90px"
+                class="rounded-borders"
               />
             </div>
-            <q-skeleton
-              type="rect"
-              height="2px"
-              class="q-mb-lg"
+
+            <QueryErrorState
+              v-else-if="effectiveLoadState !== 'ready'"
+              :kind="terminalLoadState"
+              :entity-name="entityName ?? 'Item'"
+              :show-retry="effectiveLoadState === 'error'"
+              :retrying="retrying ?? false"
+              show-back
+              :back-label="`Back to ${entityNamePlural ?? 'items'}`"
+              @retry="emit('retry')"
+              @back="emit('back')"
             />
 
-            <!-- Summary card placeholder -->
-            <q-skeleton
-              type="rect"
-              height="140px"
-              class="q-mb-md rounded-borders"
-            />
-
-            <!-- Content cards placeholder -->
-            <q-skeleton
-              type="rect"
-              height="90px"
-              class="q-mb-sm rounded-borders"
-            />
-            <q-skeleton
-              type="rect"
-              height="90px"
-              class="rounded-borders"
-            />
-          </div>
-
-          <QueryErrorState
-            v-else-if="effectiveLoadState !== 'ready'"
-            :kind="terminalLoadState"
-            :entity-name="entityName ?? 'Item'"
-            :show-retry="effectiveLoadState === 'error'"
-            :retrying="retrying ?? false"
-            show-back
-            :back-label="`Back to ${entityNamePlural ?? 'items'}`"
-            @retry="emit('retry')"
-            @back="emit('back')"
-          />
-
-          <div
-            v-else
-            class="fade-in"
-          >
-            <slot />
-          </div>
+            <div v-else>
+              <slot />
+            </div>
+          </Transition>
         </div>
       </div>
     </div>
@@ -328,9 +334,9 @@ const hasActions = computed(() => {
   border-radius: var(--radius-full);
   border: 1px solid transparent;
   transition:
-    background-color var(--duration-base) ease,
-    box-shadow var(--duration-base) ease,
-    border-color var(--duration-base) ease;
+    background-color var(--duration-base) var(--ease-out-quint),
+    box-shadow var(--duration-base) var(--ease-out-quint),
+    border-color var(--duration-base) var(--ease-out-quint);
 
   &--scrolled {
     background: hsl(var(--glass-bg-fallback));

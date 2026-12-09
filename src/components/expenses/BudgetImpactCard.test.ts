@@ -42,6 +42,14 @@ describe('BudgetImpactCard', () => {
     expect(wrapper.find('.budget-impact--over').exists()).toBe(true)
   })
 
+  it('sizes the new-expense segment with transform, after the spent share', () => {
+    const style = render(20).find('.budget-impact__added').attributes('style')
+
+    expect(style).toContain('left: calc(50% + 2px)')
+    expect(style).toContain('scaleX(0.2)')
+    expect(style).not.toContain('width')
+  })
+
   it('renders nothing without an amount', () => {
     expect(render(null).find('.budget-impact').exists()).toBe(false)
     expect(render(0).find('.budget-impact').exists()).toBe(false)
