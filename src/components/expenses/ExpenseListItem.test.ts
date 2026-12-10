@@ -58,62 +58,27 @@ const defaultProps = {
   canEdit: true,
 }
 
-it('should mount component properly', () => {
-  const wrapper = mount(ExpenseListItem, {
-    props: defaultProps,
-  })
-
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('should display expense name', () => {
+it('should display expense name, amount and date', () => {
   const wrapper = mount(ExpenseListItem, {
     props: defaultProps,
   })
 
   expect(wrapper.text()).toContain('Weekly groceries')
-})
-
-it('should display formatted amount', () => {
-  const wrapper = mount(ExpenseListItem, {
-    props: defaultProps,
-  })
-
   expect(wrapper.text()).toContain('$25.50')
-})
-
-it('should display expense date', () => {
-  const wrapper = mount(ExpenseListItem, {
-    props: defaultProps,
-  })
-
   expect(wrapper.text()).toContain('15 Jan 2024')
 })
 
-it('should not show category icon when showCategory is false', () => {
+it.each([true, false])('shows the category icon only when showCategory is %s', (showCategory) => {
   const wrapper = mount(ExpenseListItem, {
     props: {
       ...defaultProps,
-      showCategory: false,
-    },
-  })
-
-  const categoryIcon = wrapper.findComponent({ name: 'CategoryIcon' })
-  expect(categoryIcon.exists()).toBe(false)
-})
-
-it('should show category icon when showCategory is true', () => {
-  const wrapper = mount(ExpenseListItem, {
-    props: {
-      ...defaultProps,
-      showCategory: true,
+      showCategory,
       categoryColor: '#FF5733',
       categoryIcon: 'eva-shopping-cart-outline',
     },
   })
 
-  const categoryIcon = wrapper.findComponent({ name: 'CategoryIcon' })
-  expect(categoryIcon.exists()).toBe(true)
+  expect(wrapper.findComponent({ name: 'CategoryIcon' }).exists()).toBe(showCategory)
 })
 
 it('should display category name when provided', () => {
@@ -144,29 +109,15 @@ it('should display original amount when currency differs', () => {
   expect(wrapper.text()).toContain('€25,50')
 })
 
-it('should show delete button on desktop when canEdit is true', () => {
+it.each([true, false])('shows the desktop delete button only when canEdit is %s', (canEdit) => {
   const wrapper = mount(ExpenseListItem, {
-    props: defaultProps,
+    props: { ...defaultProps, canEdit },
   })
 
   const deleteBtn = wrapper
     .findAllComponents({ name: 'QBtn' })
     .find((btn) => btn.props('icon') === 'eva-trash-2-outline')
-  expect(deleteBtn?.exists()).toBe(true)
-})
-
-it('should not show delete button when canEdit is false', () => {
-  const wrapper = mount(ExpenseListItem, {
-    props: {
-      ...defaultProps,
-      canEdit: false,
-    },
-  })
-
-  const deleteBtn = wrapper
-    .findAllComponents({ name: 'QBtn' })
-    .find((btn) => btn.props('icon') === 'eva-trash-2-outline')
-  expect(deleteBtn).toBeUndefined()
+  expect(Boolean(deleteBtn)).toBe(canEdit)
 })
 
 it('should call confirmDeleteExpense when desktop delete button is clicked', async () => {
@@ -239,12 +190,6 @@ it('should apply itemClass prop', () => {
 
   const qItem = wrapper.findComponent({ name: 'QItem' })
   expect(qItem.classes()).toContain('q-px-md')
-})
-
-it('should show the amount when privacy mode is off', () => {
-  const wrapper = mount(ExpenseListItem, { props: defaultProps })
-
-  expect(wrapper.text()).toContain('$25.50')
 })
 
 it('should mask the amount and the original amount in privacy mode', () => {

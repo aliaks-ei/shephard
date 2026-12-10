@@ -103,90 +103,40 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-it('renders all navigation items', () => {
+it('renders the navigation items with icons and links', () => {
   const wrapper = createWrapper()
   const items = getNavItems(wrapper)
 
-  expect(items.length).toBe(3)
+  expect(items.map((item) => item.attributes('data-to'))).toEqual(['/', '/plans', '/templates'])
+  expect(items.map((item) => item.find('.q-icon').text())).toEqual([
+    'eva-home-outline',
+    'eva-calendar-outline',
+    'eva-file-text-outline',
+  ])
   expect(wrapper.text()).toContain('Home')
   expect(wrapper.text()).toContain('Plans')
   expect(wrapper.text()).toContain('Templates')
 })
 
-it('marks home as active when on home route', () => {
-  mockRoute.fullPath = '/'
+it.each([
+  ['/', 'Home'],
+  ['/plans', 'Plans'],
+  ['/plans/123', 'Plans'],
+])('marks only %s as %s', (fullPath, label) => {
+  mockRoute.fullPath = fullPath
   const wrapper = createWrapper()
 
-  const items = getNavItems(wrapper)
-  const activeItems = items.filter((item) => item.classes().includes('active'))
-  expect(activeItems.length).toBeGreaterThan(0)
-  expect(activeItems[0]?.text()).toContain('Home')
+  const activeItems = getNavItems(wrapper).filter((item) => item.classes().includes('active'))
+  expect(activeItems.map((item) => item.text())).toEqual([expect.stringContaining(label)])
 })
 
-it('marks plans as active when on plans route', () => {
-  mockRoute.fullPath = '/plans'
-  const wrapper = createWrapper()
-
-  const items = getNavItems(wrapper)
-  const activeItems = items.filter((item) => item.classes().includes('active'))
-  expect(activeItems.length).toBeGreaterThan(0)
-  expect(activeItems[0]?.text()).toContain('Plans')
-})
-
-it('marks plans as active when on plans subroute', () => {
-  mockRoute.fullPath = '/plans/123'
-  const wrapper = createWrapper()
-
-  const items = getNavItems(wrapper)
-  const activeItems = items.filter((item) => item.classes().includes('active'))
-  expect(activeItems.length).toBeGreaterThan(0)
-  expect(activeItems[0]?.text()).toContain('Plans')
-})
-
-it('does not mark home as active when on subroute', () => {
-  mockRoute.fullPath = '/plans'
-  const wrapper = createWrapper()
-
-  const items = getNavItems(wrapper)
-  const homeItem = items.find((item) => item.text().includes('Home'))
-  expect(homeItem?.classes()).not.toContain('active')
-})
-
-it('renders icons with correct names', () => {
-  const wrapper = createWrapper()
-  const items = getNavItems(wrapper)
-  const icons = items.map((item) => item.find('.q-icon').text())
-
-  expect(icons[0]).toBe('eva-home-outline')
-  expect(icons[1]).toBe('eva-calendar-outline')
-  expect(icons[2]).toBe('eva-file-text-outline')
-})
-
-it('sets correct to attributes', () => {
-  const wrapper = createWrapper()
-  const items = getNavItems(wrapper)
-
-  expect(items[0]?.attributes('data-to')).toBe('/')
-  expect(items[1]?.attributes('data-to')).toBe('/plans')
-  expect(items[2]?.attributes('data-to')).toBe('/templates')
-})
-
-it('renders user area with display name', () => {
+it('renders the user area with name, email and menu entries', () => {
   const wrapper = createWrapper()
 
   expect(wrapper.text()).toContain('Test User')
-})
-
-it('renders user email', () => {
-  const wrapper = createWrapper()
-
   expect(wrapper.text()).toContain('test@example.com')
-})
-
-it('renders Settings link in user menu', () => {
-  const wrapper = createWrapper()
-
   expect(wrapper.text()).toContain('Settings')
+  expect(wrapper.text()).toContain('Sign out')
 })
 
 it('exposes account menu disclosure semantics', () => {
@@ -197,12 +147,6 @@ it('exposes account menu disclosure semantics', () => {
   expect(accountButton.attributes('aria-haspopup')).toBe('menu')
   expect(accountButton.attributes('aria-expanded')).toBe('false')
   expect(accountButton.attributes('aria-controls')).toBe('account-menu')
-})
-
-it('renders Sign out option in user menu', () => {
-  const wrapper = createWrapper()
-
-  expect(wrapper.text()).toContain('Sign out')
 })
 
 it('calls signOut and navigates to /auth when sign out is clicked', async () => {
@@ -230,16 +174,12 @@ it('calls togglePrivacyMode when privacy toggle is clicked', async () => {
   expect(mockPreferencesStore.togglePrivacyMode).toHaveBeenCalledOnce()
 })
 
-it('shows "Show amounts" label when privacy mode is enabled', () => {
-  mockPreferencesStore.isPrivacyModeEnabled = true
+it.each([
+  [true, 'Show amounts'],
+  [false, 'Hide amounts'],
+])('with privacy mode %s shows the "%s" label', (enabled, label) => {
+  mockPreferencesStore.isPrivacyModeEnabled = enabled
   const wrapper = createWrapper()
 
-  expect(wrapper.text()).toContain('Show amounts')
-})
-
-it('shows "Hide amounts" label when privacy mode is disabled', () => {
-  mockPreferencesStore.isPrivacyModeEnabled = false
-  const wrapper = createWrapper()
-
-  expect(wrapper.text()).toContain('Hide amounts')
+  expect(wrapper.text()).toContain(label)
 })

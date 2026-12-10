@@ -35,41 +35,16 @@ describe('PrivacyModeToggle', () => {
     vi.clearAllMocks()
   })
 
-  it('should render the button', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.find('button').exists()).toBe(true)
-  })
-
-  it('should display eye-outline icon when privacy mode is disabled', () => {
-    const wrapper = createWrapper(false)
+  it.each([
+    [false, 'Hide amounts'],
+    [true, 'Show amounts'],
+  ])('with privacy mode %s labels the button %s', (enabled, label) => {
+    const wrapper = createWrapper(enabled)
 
     const button = wrapper.find('button')
-    expect(button.classes()).toContain('q-btn')
-    expect(button.attributes('aria-label')).toBe('Hide amounts')
-    expect(button.attributes('aria-pressed')).toBe('false')
-  })
-
-  it('should display eye-off-outline icon when privacy mode is enabled', () => {
-    const wrapper = createWrapper(true)
-
-    const button = wrapper.find('button')
-    expect(button.classes()).toContain('q-btn')
-    expect(button.attributes('aria-label')).toBe('Show amounts')
-    expect(button.attributes('aria-pressed')).toBe('true')
-  })
-
-  it('should have tooltip component when privacy mode is disabled', () => {
-    const wrapper = createWrapper(false)
-
-    const tooltip = wrapper.findComponent({ name: 'QTooltip' })
-    expect(tooltip.exists()).toBe(true)
-  })
-
-  it('should have tooltip component when privacy mode is enabled', () => {
-    const wrapper = createWrapper(true)
-
-    const tooltip = wrapper.findComponent({ name: 'QTooltip' })
-    expect(tooltip.exists()).toBe(true)
+    expect(button.attributes('aria-label')).toBe(label)
+    expect(button.attributes('aria-pressed')).toBe(String(enabled))
+    expect(wrapper.findComponent({ name: 'QTooltip' }).exists()).toBe(true)
   })
 
   it('should call togglePrivacyMode when button is clicked', async () => {

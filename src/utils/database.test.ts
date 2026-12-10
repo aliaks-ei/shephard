@@ -1,319 +1,63 @@
 import { describe, it, expect } from 'vitest'
 import { isDuplicateNameError, createDuplicateNameError } from './database'
 
-describe('database utilities', () => {
-  describe('isDuplicateNameError', () => {
-    describe('with generic duplicate key errors', () => {
-      it('should return false for code 23505 without name constraint pattern', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: 'Key (name, user_id)=(Test, 123) already exists.',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(false) // No name constraint pattern
-      })
+const DUPLICATE_KEY = 'duplicate key value violates unique constraint'
 
-      it('should return false for duplicate key message without name constraint pattern', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: '',
-          hint: '',
-          code: '42000',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error)).toBe(false) // No name constraint pattern
-      })
-    })
+const pgError = (message: string, details = '', code = '23505') => ({ message, details, code })
 
-    describe('with name constraint patterns in message', () => {
-      it('should return true for unique_template_name_per_user constraint', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "unique_template_name_per_user"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should return true for unique_plan_name_per_user constraint', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "unique_plan_name_per_user"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should return true for unique_expense_category_name_per_user constraint', () => {
-        const error = {
-          message:
-            'duplicate key value violates unique constraint "unique_expense_category_name_per_user"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should return true for generic name_per_user constraint', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint containing name_per_user',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-    })
-
-    describe('with name constraint patterns in details', () => {
-      it('should return true for unique_template_name_per_user in details', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: 'Key constraint unique_template_name_per_user violated',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should return true for unique_plan_name_per_user in details', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: 'Key constraint unique_plan_name_per_user violated',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should return true for unique_expense_category_name_per_user in details', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: 'Key constraint unique_expense_category_name_per_user violated',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-    })
-
-    describe('with specific constraint names', () => {
-      it('should return true when constraint name matches in message', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "custom_constraint"',
-          details: '',
-          hint: '',
-          code: '42000',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error, 'custom_constraint')).toBe(true)
-      })
-
-      it('should return true when constraint name matches in details', () => {
-        const error = {
-          message: 'some error message',
-          details: 'Key constraint custom_constraint violated',
-          hint: '',
-          code: '42000',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error, 'custom_constraint')).toBe(true)
-      })
-
-      it('should return true for generic duplicate key even without constraint name match', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error, 'non_matching_constraint')).toBe(true)
-      })
-
-      it('should return false when constraint name does not match and no generic duplicate', () => {
-        const error = {
-          message: 'some other error',
-          details: 'different constraint violated',
-          hint: '',
-          code: '42000',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error, 'non_matching_constraint')).toBe(false)
-      })
-    })
-
-    describe('with non-duplicate errors', () => {
-      it('should return false for unrelated database errors', () => {
-        const error = {
-          message: 'column does not exist',
-          details: '',
-          hint: '',
-          code: '42703',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error)).toBe(false)
-      })
-
-      it('should return false for permission errors', () => {
-        const error = {
-          message: 'permission denied for table',
-          details: '',
-          hint: '',
-          code: '42501',
-          name: 'other',
-        }
-        expect(isDuplicateNameError(error)).toBe(false)
-      })
-
-      it('should return false for constraint violations without name patterns', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "other_constraint"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(false)
-      })
-    })
-
-    describe('with edge cases', () => {
-      it('should handle undefined constraint name', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "unique_template_name_per_user"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error, undefined)).toBe(true)
-      })
-
-      it('should handle null details', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint "unique_plan_name_per_user"',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should handle empty message', () => {
-        const error = {
-          message: '',
-          details: 'unique_expense_category_name_per_user',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error)).toBe(true)
-      })
-
-      it('should handle empty constraint name', () => {
-        const error = {
-          message: 'duplicate key value violates unique constraint',
-          details: '',
-          hint: '',
-          code: '23505',
-          name: 'duplicate_key_error',
-        }
-        expect(isDuplicateNameError(error, '')).toBe(false)
-      })
-    })
+describe('isDuplicateNameError', () => {
+  it.each([
+    ['generic 23505 without a name constraint', pgError(DUPLICATE_KEY, 'Key (name)=(Test)'), false],
+    ['duplicate key message with another code', pgError(DUPLICATE_KEY, '', '42000'), false],
+    ['another unique constraint', pgError(`${DUPLICATE_KEY} "other_constraint"`), false],
+    ['unrelated error', pgError('column does not exist', '', '42703'), false],
+    ['permission error', pgError('permission denied for table', '', '42501'), false],
+    ['template name constraint', pgError(`${DUPLICATE_KEY} "unique_template_name_per_user"`), true],
+    ['plan name constraint', pgError(`${DUPLICATE_KEY} "unique_plan_name_per_user"`), true],
+    [
+      'category name constraint',
+      pgError(`${DUPLICATE_KEY} "unique_expense_category_name_per_user"`),
+      true,
+    ],
+    ['generic name_per_user constraint', pgError(`${DUPLICATE_KEY} name_per_user`), true],
+    ['constraint in details', pgError('', 'unique_template_name_per_user'), true],
+  ])('without a constraint name: %s -> %s', (_name, error, expected) => {
+    expect(isDuplicateNameError(error)).toBe(expected)
   })
 
-  describe('createDuplicateNameError', () => {
-    it('should create error for TEMPLATE entity type', () => {
-      const error = createDuplicateNameError('TEMPLATE')
-      expect(error.message).toBe('DUPLICATE_TEMPLATE_NAME')
-      expect(error.name).toBe('DUPLICATE_TEMPLATE_NAME')
-      expect(error).toBeInstanceOf(Error)
-    })
-
-    it('should create error for PLAN entity type', () => {
-      const error = createDuplicateNameError('PLAN')
-      expect(error.message).toBe('DUPLICATE_PLAN_NAME')
-      expect(error.name).toBe('DUPLICATE_PLAN_NAME')
-      expect(error).toBeInstanceOf(Error)
-    })
-
-    it('should create error for CATEGORY entity type', () => {
-      const error = createDuplicateNameError('CATEGORY')
-      expect(error.message).toBe('DUPLICATE_CATEGORY_NAME')
-      expect(error.name).toBe('DUPLICATE_CATEGORY_NAME')
-      expect(error).toBeInstanceOf(Error)
-    })
-
-    it('should create unique error instances', () => {
-      const error1 = createDuplicateNameError('TEMPLATE')
-      const error2 = createDuplicateNameError('TEMPLATE')
-      expect(error1).not.toBe(error2)
-      expect(error1.message).toBe(error2.message)
-    })
+  it.each([
+    [
+      'name in message',
+      pgError(`${DUPLICATE_KEY} "custom_constraint"`, '', '42000'),
+      'custom_constraint',
+      true,
+    ],
+    [
+      'name in details',
+      pgError('some error', 'custom_constraint violated', '42000'),
+      'custom_constraint',
+      true,
+    ],
+    ['generic duplicate key', pgError(DUPLICATE_KEY), 'non_matching_constraint', true],
+    [
+      'no match',
+      pgError('some other error', 'different', '42000'),
+      'non_matching_constraint',
+      false,
+    ],
+    ['empty constraint name', pgError(DUPLICATE_KEY), '', false],
+  ])('with a constraint name: %s -> %s', (_name, error, constraintName, expected) => {
+    expect(isDuplicateNameError(error, constraintName)).toBe(expected)
   })
+})
 
-  describe('integration scenarios', () => {
-    it('should work together for template duplicate detection', () => {
-      const postgrestError = {
-        message: 'duplicate key value violates unique constraint "unique_template_name_per_user"',
-        details: 'Key (name, user_id)=(Shopping List, user123) already exists.',
-        hint: '',
-        code: '23505',
-        name: 'duplicate_key_error',
-      }
+describe('createDuplicateNameError', () => {
+  it.each(['TEMPLATE', 'PLAN', 'CATEGORY'] as const)('creates a fresh %s error', (entity) => {
+    const error = createDuplicateNameError(entity)
 
-      const isDuplicate = isDuplicateNameError(postgrestError)
-      expect(isDuplicate).toBe(true)
-
-      const standardError = createDuplicateNameError('TEMPLATE')
-      expect(standardError.name).toBe('DUPLICATE_TEMPLATE_NAME')
-    })
-
-    it('should work together for plan duplicate detection', () => {
-      const postgrestError = {
-        message: 'some error',
-        details: 'unique_plan_name_per_user constraint violated',
-        hint: '',
-        code: '23505',
-        name: 'duplicate_key_error',
-      }
-
-      const isDuplicate = isDuplicateNameError(postgrestError)
-      expect(isDuplicate).toBe(true)
-
-      const standardError = createDuplicateNameError('PLAN')
-      expect(standardError.name).toBe('DUPLICATE_PLAN_NAME')
-    })
-
-    it('should work together for category duplicate detection', () => {
-      const postgrestError = {
-        message: 'duplicate key value violates unique constraint containing name_per_user',
-        details: '',
-        hint: '',
-        code: '23505',
-        name: 'duplicate_key_error',
-      }
-
-      const isDuplicate = isDuplicateNameError(postgrestError)
-      expect(isDuplicate).toBe(true)
-
-      const standardError = createDuplicateNameError('CATEGORY')
-      expect(standardError.name).toBe('DUPLICATE_CATEGORY_NAME')
-    })
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toBe(`DUPLICATE_${entity}_NAME`)
+    expect(error.name).toBe(`DUPLICATE_${entity}_NAME`)
+    expect(createDuplicateNameError(entity)).not.toBe(error)
   })
 })

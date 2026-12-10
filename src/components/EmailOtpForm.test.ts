@@ -49,17 +49,12 @@ it('renders form, email input, and submit button', () => {
   expect(wrapper.find('form').attributes('data-pwa-update-blocker')).toBe('form')
   expect(wrapper.find('input[type="email"]').exists()).toBe(true)
   expect(wrapper.find('button[type="submit"]').exists()).toBe(true)
+  expect(wrapper.findComponent({ name: 'QBtn' }).props('label')).toBe('Continue with Email')
 })
 
 it('uses email validation rules from utils', () => {
   mountComponent()
   expect(validationRules.emailRules).toHaveBeenCalled()
-})
-
-it('displays "Continue with Email" as default button label', () => {
-  const { wrapper } = mountComponent()
-  const btn = wrapper.findComponent({ name: 'QBtn' })
-  expect(btn.props('label')).toBe('Continue with Email')
 })
 
 it('does not call signInWithOtp when email is empty', async () => {

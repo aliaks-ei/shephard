@@ -41,31 +41,18 @@ describe('DashboardSectionSkeleton', () => {
     })
   }
 
-  it('renders the component', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('renders default 3 skeleton cards on desktop', () => {
-    mockScreen.lt.md = false
-    const wrapper = createWrapper()
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards.length).toBe(3)
-  })
-
-  it('renders 1 skeleton card on mobile', () => {
-    mockScreen.lt.md = true
-    const wrapper = createWrapper()
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards.length).toBe(1)
-  })
-
-  it('renders custom number of skeletons based on maxDisplayed prop', () => {
-    mockScreen.lt.md = false
-    const wrapper = createWrapper({ maxDisplayed: 5 })
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards.length).toBe(5)
-  })
+  it.each([
+    { mobile: false, maxDisplayed: undefined, cards: 3 },
+    { mobile: false, maxDisplayed: 5, cards: 5 },
+    { mobile: true, maxDisplayed: undefined, cards: 1 },
+  ])(
+    'renders $cards skeleton cards (mobile: $mobile, maxDisplayed: $maxDisplayed)',
+    ({ mobile, maxDisplayed, cards }) => {
+      mockScreen.lt.md = mobile
+      const wrapper = createWrapper(maxDisplayed ? { maxDisplayed } : {})
+      expect(wrapper.findAllComponents({ name: 'QCard' })).toHaveLength(cards)
+    },
+  )
 
   it('renders skeleton elements per card matching BudgetOverviewCard layout', () => {
     const wrapper = createWrapper()
@@ -75,31 +62,16 @@ describe('DashboardSectionSkeleton', () => {
     expect(firstCardSkeletons?.length).toBe(10)
   })
 
-  it('does not render grid gutter row on mobile list layout', () => {
+  it('uses a medium gutter grid on desktop and no grid on mobile', () => {
+    expect(createWrapper().find('.row').classes()).toContain('q-col-gutter-md')
+
     mockScreen.lt.md = true
-    const wrapper = createWrapper()
-    const gridRow = wrapper.find('.row.q-col-gutter-sm')
-    expect(gridRow.exists()).toBe(false)
+    expect(createWrapper().find('.row.q-col-gutter-sm').exists()).toBe(false)
   })
 
-  it('applies medium gutter on desktop', () => {
-    mockScreen.lt.md = false
+  it.each([true, false])('borders the cards only in dark mode (dark: %s)', (dark) => {
+    mockScreen.dark.isActive = dark
     const wrapper = createWrapper()
-    const row = wrapper.find('.row')
-    expect(row.classes()).toContain('q-col-gutter-md')
-  })
-
-  it('applies bordered class when dark mode is active', () => {
-    mockScreen.dark.isActive = true
-    const wrapper = createWrapper()
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards[0]?.props('bordered')).toBe(true)
-  })
-
-  it('does not apply bordered class when dark mode is inactive', () => {
-    mockScreen.dark.isActive = false
-    const wrapper = createWrapper()
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards[0]?.props('bordered')).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'QCard' })[0]?.props('bordered')).toBe(dark)
   })
 })

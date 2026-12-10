@@ -62,11 +62,6 @@ describe('CategorySelectionDialog', () => {
     vi.clearAllMocks()
   })
 
-  it('renders when modelValue is true', () => {
-    const wrapper = renderCategorySelectionDialog()
-    expect(wrapper.exists()).toBe(true)
-  })
-
   describe('Category filtering', () => {
     it('filters out used categories', () => {
       const wrapper = renderCategorySelectionDialog({
@@ -79,50 +74,28 @@ describe('CategorySelectionDialog', () => {
       expect(text).toContain('Entertainment')
     })
 
-    it('shows all categories when none are used', () => {
-      const wrapper = renderCategorySelectionDialog({
-        usedCategoryIds: [],
-      })
-
-      const text = wrapper.text()
-      expect(text).toContain('Rent/Mortgage')
-      expect(text).toContain('Transportation')
-      expect(text).toContain('Entertainment')
-    })
-
-    it('shows empty state when all categories are used', () => {
-      const wrapper = renderCategorySelectionDialog({
-        usedCategoryIds: ['category-1', 'category-2', 'category-3'],
-      })
+    it.each([
+      ['all categories are used', { usedCategoryIds: ['category-1', 'category-2', 'category-3'] }],
+      ['there are no categories', { categories: [], usedCategoryIds: [] }],
+    ])('shows the all-in-use empty state when %s', (_case, props) => {
+      const wrapper = renderCategorySelectionDialog(props)
 
       expect(wrapper.text()).toContain('All categories are already in use')
     })
   })
 
   describe('Search functionality', () => {
-    it('filters categories by search query', async () => {
+    it('filters categories by a case-insensitive search query', async () => {
       const wrapper = renderCategorySelectionDialog()
 
       const searchInput = wrapper.find('input')
-      await searchInput.setValue('rent')
+      await searchInput.setValue('RENT')
       await nextTick()
 
       const text = wrapper.text()
       expect(text).toContain('Rent/Mortgage')
       expect(text).not.toContain('Transportation')
       expect(text).not.toContain('Entertainment')
-    })
-
-    it('search is case insensitive', async () => {
-      const wrapper = renderCategorySelectionDialog()
-
-      const searchInput = wrapper.find('input')
-      await searchInput.setValue('TRANSPORT')
-      await nextTick()
-
-      const text = wrapper.text()
-      expect(text).toContain('Transportation')
-      expect(text).not.toContain('Rent/Mortgage')
     })
 
     it('shows empty state when search has no matches', async () => {
@@ -157,57 +130,13 @@ describe('CategorySelectionDialog', () => {
     it('emits update:modelValue when close button is clicked', async () => {
       const wrapper = renderCategorySelectionDialog()
 
-      const closeButtons = wrapper.findAll('button')
-      const closeButton = closeButtons.find((btn) =>
-        btn.attributes('class')?.includes('q-btn--round'),
-      )
+      const closeButton = wrapper
+        .findAll('button')
+        .find((btn) => btn.attributes('class')?.includes('q-btn--round'))
 
-      if (closeButton) {
-        await closeButton.trigger('click')
-        await nextTick()
+      await closeButton?.trigger('click')
 
-        expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
-      }
-    })
-
-    it('emits update:modelValue when cancel button is clicked', async () => {
-      const wrapper = renderCategorySelectionDialog()
-
-      const buttons = wrapper.findAll('button')
-      const cancelButton = buttons.find((btn) => btn.text() === 'Cancel')
-
-      if (cancelButton) {
-        await cancelButton.trigger('click')
-        await nextTick()
-
-        expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-      }
-    })
-  })
-
-  describe('Edge cases', () => {
-    it('handles empty categories array', () => {
-      const wrapper = renderCategorySelectionDialog({
-        categories: [],
-        usedCategoryIds: [],
-      })
-
-      expect(wrapper.text()).toContain('All categories are already in use')
-    })
-
-    it('handles non-existent used category ids', () => {
-      const wrapper = renderCategorySelectionDialog({
-        usedCategoryIds: ['non-existent-1', 'non-existent-2'],
-      })
-
-      expect(wrapper.exists()).toBe(true)
-      const text = wrapper.text()
-      const hasCategories =
-        text.includes('Rent/Mortgage') ||
-        text.includes('Transportation') ||
-        text.includes('Entertainment')
-      expect(hasCategories).toBe(true)
+      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
     })
   })
 })

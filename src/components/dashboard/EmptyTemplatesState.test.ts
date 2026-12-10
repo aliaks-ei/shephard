@@ -20,29 +20,15 @@ describe('EmptyTemplatesState', () => {
     })
   }
 
-  it('renders the component', () => {
+  it('shows the empty message, illustration and a create template link', () => {
     const wrapper = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
 
-  it('displays the empty state message', () => {
-    const wrapper = createWrapper()
     expect(wrapper.text()).toContain('No Templates Yet')
     expect(wrapper.text()).toContain('Create templates to quickly plan your budgets')
-  })
-
-  it('displays the template illustration', () => {
-    const wrapper = createWrapper()
-    const illustration = wrapper.findComponent(BrandIllustration)
-    expect(illustration.exists()).toBe(true)
-    expect(illustration.props('name')).toBe('template')
+    expect(wrapper.findComponent(BrandIllustration).props('name')).toBe('template')
     expect(wrapper.find('svg.brand-illustration').exists()).toBe(true)
-  })
 
-  it('renders a button to create template', () => {
-    const wrapper = createWrapper()
     const btn = wrapper.findComponent({ name: 'QBtn' })
-    expect(btn.exists()).toBe(true)
     expect(btn.props('label')).toBe('Create template')
     expect(btn.props('to')).toBe('/templates')
   })

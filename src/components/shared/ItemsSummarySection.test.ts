@@ -22,28 +22,13 @@ const renderComponent = (props: ItemsSummarySectionProps) => {
 }
 
 describe('ItemsSummarySection', () => {
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 5,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should render formatted amount', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 5,
-    })
-    expect(wrapper.text()).toContain('$100.00')
-  })
-
-  it('should render summary label', () => {
+  it('should render the amount with a custom summary label', () => {
     const wrapper = renderComponent({
       formattedAmount: '$100.00',
       itemCount: 5,
       summaryLabel: 'Grand Total',
     })
+    expect(wrapper.text()).toContain('$100.00')
     expect(wrapper.text()).toContain('Grand Total')
   })
 
@@ -55,40 +40,18 @@ describe('ItemsSummarySection', () => {
     expect(wrapper.text()).toContain('Total amount')
   })
 
-  it('should render description with categories', () => {
+  it.each([
+    [5, 'categories'],
+    [1, 'category'],
+    [3, 'items'],
+    [1, 'item'],
+  ] as const)('should describe the total across %i %s', (itemCount, itemType) => {
     const wrapper = renderComponent({
       formattedAmount: '$100.00',
-      itemCount: 5,
-      itemType: 'categories',
+      itemCount,
+      itemType,
     })
-    expect(wrapper.text()).toContain('Total across 5 categories')
-  })
-
-  it('should render description with single category', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 1,
-      itemType: 'category',
-    })
-    expect(wrapper.text()).toContain('Total across 1 category')
-  })
-
-  it('should render description with items', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 3,
-      itemType: 'items',
-    })
-    expect(wrapper.text()).toContain('Total across 3 items')
-  })
-
-  it('should render description with single item', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 1,
-      itemType: 'item',
-    })
-    expect(wrapper.text()).toContain('Total across 1 item')
+    expect(wrapper.text()).toContain(`Total across ${itemCount} ${itemType}`)
   })
 
   it('should not render when itemCount is 0', () => {
@@ -99,23 +62,12 @@ describe('ItemsSummarySection', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('should render h2 heading for headingLevel h2', () => {
+  it.each(['h2', 'h3'] as const)('should render an %s heading', (headingLevel) => {
     const wrapper = renderComponent({
       formattedAmount: '$100.00',
       itemCount: 5,
-      headingLevel: 'h2',
+      headingLevel,
     })
-    const heading = wrapper.find('h2')
-    expect(heading.exists()).toBe(true)
-  })
-
-  it('should render h3 heading for headingLevel h3', () => {
-    const wrapper = renderComponent({
-      formattedAmount: '$100.00',
-      itemCount: 5,
-      headingLevel: 'h3',
-    })
-    const heading = wrapper.find('h3')
-    expect(heading.exists()).toBe(true)
+    expect(wrapper.find(headingLevel).exists()).toBe(true)
   })
 })

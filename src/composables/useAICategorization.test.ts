@@ -300,12 +300,6 @@ describe('useAICategorization', () => {
   })
 
   describe('debouncedCategorize', () => {
-    it('should be a function', () => {
-      const { debouncedCategorize } = useAICategorization()
-
-      expect(typeof debouncedCategorize).toBe('function')
-    })
-
     it('should delay execution by 300ms', async () => {
       vi.useFakeTimers()
       const { debouncedCategorize } = useAICategorization()
@@ -391,17 +385,6 @@ describe('useAICategorization', () => {
   })
 
   describe('computed properties', () => {
-    it('should return computed refs that are readonly', () => {
-      const { isCategorizing, lastSuggestion, lowConfidenceSuggestion, hasError, errorMessage } =
-        useAICategorization()
-
-      expect(isCategorizing.value).toBeDefined()
-      expect(lastSuggestion.value).toBeDefined()
-      expect(lowConfidenceSuggestion.value).toBeDefined()
-      expect(hasError.value).toBeDefined()
-      expect(errorMessage.value).toBeDefined()
-    })
-
     it('should react to state changes', async () => {
       const { categorizeName, isCategorizing, lastSuggestion } = useAICategorization()
 

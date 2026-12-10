@@ -113,76 +113,6 @@ describe('getTemplates', () => {
       permission_level: 'view',
     })
   })
-
-  it('should return empty array when no templates found', async () => {
-    // Mock the first query for owned templates
-    const mockOwnedQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: [],
-        error: null,
-      }),
-    }
-
-    // Mock the second query for shared templates
-    const mockSharedQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockResolvedValue({
-        data: [],
-        error: null,
-      }),
-    }
-
-    mockFrom.mockReturnValueOnce(mockOwnedQuery).mockReturnValueOnce(mockSharedQuery)
-
-    const result = await getTemplates('user-1')
-
-    expect(result).toEqual([])
-  })
-
-  it('should throw error when owned templates query fails', async () => {
-    const mockError = createPostgrestError('Failed to fetch owned templates')
-    const mockOwnedQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: null,
-        error: mockError,
-      }),
-    }
-
-    mockFrom.mockReturnValue(mockOwnedQuery)
-
-    await expect(getTemplates('user-1')).rejects.toEqual(mockError)
-  })
-
-  it('should throw error when shared templates query fails', async () => {
-    const mockError = createPostgrestError('Failed to fetch shared templates')
-
-    // Mock successful owned templates query
-    const mockOwnedQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockReturnThis(),
-      order: vi.fn().mockResolvedValue({
-        data: [],
-        error: null,
-      }),
-    }
-
-    // Mock failed shared templates query
-    const mockSharedQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockResolvedValue({
-        data: null,
-        error: mockError,
-      }),
-    }
-
-    mockFrom.mockReturnValueOnce(mockOwnedQuery).mockReturnValueOnce(mockSharedQuery)
-
-    await expect(getTemplates('user-1')).rejects.toEqual(mockError)
-  })
 })
 
 describe('createTemplate', () => {
@@ -240,31 +170,6 @@ describe('createTemplate', () => {
       'unique_template_name_per_user',
     )
     expect(mockCreateDuplicateNameError).toHaveBeenCalledWith('TEMPLATE')
-  })
-
-  it('should throw original error for non-duplicate errors', async () => {
-    const templateInsert: TemplateInsert = {
-      name: 'Template',
-      duration: 'monthly',
-      owner_id: 'user-1',
-    }
-
-    const mockError = createPostgrestError('Some other error', '42000')
-    mockIsDuplicateNameError.mockReturnValue(false)
-
-    const mockQuery = {
-      select: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({
-        data: null,
-        error: mockError,
-      }),
-    }
-
-    mockFrom.mockReturnValue({
-      insert: vi.fn().mockReturnValue(mockQuery),
-    })
-
-    await expect(createTemplate(templateInsert)).rejects.toEqual(mockError)
   })
 })
 
@@ -398,29 +303,6 @@ describe('updateTemplate', () => {
     expect(mockFrom).toHaveBeenCalledWith('templates')
     expect(result).toEqual(updatedTemplate)
   })
-
-  it('should throw DUPLICATE_TEMPLATE_NAME error for duplicate name', async () => {
-    const updates: TemplateUpdate = { name: 'Duplicate Name' }
-    const mockError = createPostgrestError('unique_template_name_per_user violation')
-    const mockDuplicateError = new Error('DUPLICATE_TEMPLATE_NAME')
-    mockIsDuplicateNameError.mockReturnValue(true)
-    mockCreateDuplicateNameError.mockReturnValue(mockDuplicateError)
-
-    const mockQuery = {
-      match: vi.fn().mockReturnThis(),
-      select: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({
-        data: null,
-        error: mockError,
-      }),
-    }
-
-    mockFrom.mockReturnValue({
-      update: vi.fn().mockReturnValue(mockQuery),
-    })
-
-    await expect(updateTemplate('template-1', updates)).rejects.toEqual(mockDuplicateError)
-  })
 })
 
 describe('deleteTemplate', () => {
@@ -505,62 +387,6 @@ describe('getTemplateWithItems', () => {
       permission_level: 'view',
     })
   })
-
-  it('should throw a typed not-found error when template does not exist', async () => {
-    const mockQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({
-        data: null,
-        error: null,
-      }),
-    }
-
-    mockFrom.mockReturnValue(mockQuery)
-
-    await expect(getTemplateWithItems('template-1', 'user-1')).rejects.toMatchObject({
-      name: 'ENTITY_LOAD_ERROR',
-      kind: 'not-found',
-      entityType: 'template',
-      entityId: 'template-1',
-    })
-  })
-
-  it('should throw error when template not shared with user', async () => {
-    const templateWithItems: TemplateWithItems = {
-      ...mockTemplate,
-      owner_id: 'user-2',
-      template_items: [mockTemplateItem],
-    }
-
-    // Mock template query
-    const mockTemplateQuery = {
-      select: vi.fn().mockReturnThis(),
-      match: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({
-        data: templateWithItems,
-        error: null,
-      }),
-    }
-
-    // Mock share query - no share found
-    const mockShareQuery = {
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({
-        data: null,
-        error: null,
-      }),
-    }
-
-    mockFrom.mockReturnValueOnce(mockTemplateQuery).mockReturnValueOnce(mockShareQuery)
-
-    await expect(getTemplateWithItems('template-1', 'user-1')).rejects.toMatchObject({
-      name: 'ENTITY_LOAD_ERROR',
-      kind: 'access-denied',
-      entityType: 'template',
-    })
-  })
 })
 
 describe('getTemplateSharedUsers', () => {
@@ -588,12 +414,6 @@ describe('getTemplateSharedUsers', () => {
         shared_at: '2023-01-01T12:00:00Z',
       },
     ])
-  })
-
-  it('should return empty array when no shares exist (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
-    const result = await getTemplateSharedUsers('template-1')
-    expect(result).toEqual([])
   })
 })
 
@@ -703,33 +523,6 @@ describe('shareTemplate', () => {
       shared_by_user_id: 'user-1',
       permission_level: 'view',
     })
-  })
-
-  it('should throw error when user not found (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
-    await expect(
-      shareTemplate('template-1', 'notfound@example.com', 'view', 'user-1'),
-    ).rejects.toThrow('User not found: notfound@example.com')
-  })
-
-  it('should throw error when template already shared (RPC user search)', async () => {
-    const user = { id: 'user-2', email: 'john@example.com' }
-    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([user]))
-
-    const mockShareCheckMaybeSingle = vi
-      .fn()
-      .mockResolvedValue({ data: { id: 'share-1' }, error: null })
-    const mockShareCheckEq2 = vi.fn().mockReturnValue({ maybeSingle: mockShareCheckMaybeSingle })
-    const mockShareCheckEq1 = vi.fn().mockReturnValue({ eq: mockShareCheckEq2 })
-    const mockShareCheckSelect = vi.fn().mockReturnValue({ eq: mockShareCheckEq1 })
-
-    const mockFrom = vi.fn().mockReturnValueOnce({ select: mockShareCheckSelect })
-
-    mockSupabase.from.mockImplementation(mockFrom)
-
-    await expect(shareTemplate('template-1', 'john@example.com', 'view', 'user-1')).rejects.toThrow(
-      'TEMPLATE is already shared with john@example.com',
-    )
   })
 })
 

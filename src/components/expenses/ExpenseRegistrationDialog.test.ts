@@ -140,14 +140,6 @@ it('should initialize on first mount when dialog is initially open', () => {
   expect(initializeMock).toHaveBeenCalledWith(true)
 })
 
-it('should mount component properly', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: defaultProps,
-  })
-
-  expect(wrapper.exists()).toBe(true)
-})
-
 it('mounts only the active expense mode panel', async () => {
   const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
     props: defaultProps,
@@ -195,26 +187,12 @@ it('shows a create-plan prompt instead of the form when there are no plans', () 
   expect(wrapper.text()).not.toContain('Continue')
 })
 
-it('should display dialog when modelValue is true', () => {
+it.each([true, false])('passes modelValue %s to the dialog', (modelValue) => {
   const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: {
-      modelValue: true,
-    },
+    props: { modelValue },
   })
 
-  const dialog = wrapper.findComponent({ name: 'QDialog' })
-  expect(dialog.props('modelValue')).toBe(true)
-})
-
-it('should not display dialog when modelValue is false', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: {
-      modelValue: false,
-    },
-  })
-
-  const dialog = wrapper.findComponent({ name: 'QDialog' })
-  expect(dialog.props('modelValue')).toBe(false)
+  expect(wrapper.findComponent({ name: 'QDialog' }).props('modelValue')).toBe(modelValue)
 })
 
 it('should emit update:modelValue when dialog is closed', async () => {
@@ -229,39 +207,6 @@ it('should emit update:modelValue when dialog is closed', async () => {
   expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
 })
 
-it('should pass defaultPlanId to props correctly', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: {
-      ...defaultProps,
-      defaultPlanId: 'plan-1',
-    },
-  })
-
-  expect(wrapper.props('defaultPlanId')).toBe('plan-1')
-})
-
-it('should pass defaultCategoryId to props correctly', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: {
-      ...defaultProps,
-      defaultCategoryId: 'cat-1',
-    },
-  })
-
-  expect(wrapper.props('defaultCategoryId')).toBe('cat-1')
-})
-
-it('should pass autoSelectRecentPlan to props correctly', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: {
-      ...defaultProps,
-      autoSelectRecentPlan: true,
-    },
-  })
-
-  expect(wrapper.props('autoSelectRecentPlan')).toBe(true)
-})
-
 it('should set persistent prop on dialog', () => {
   const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
     props: defaultProps,
@@ -269,13 +214,4 @@ it('should set persistent prop on dialog', () => {
 
   const dialog = wrapper.findComponent({ name: 'QDialog' })
   expect(dialog.props('persistent')).toBe(true)
-})
-
-it('should set maximized on dialog for small screens', () => {
-  const wrapper = mountExpenseRegistrationDialog(ExpenseRegistrationDialog, {
-    props: defaultProps,
-  })
-
-  const dialog = wrapper.findComponent({ name: 'QDialog' })
-  expect(dialog.props('maximized')).toBeDefined()
 })

@@ -1,46 +1,15 @@
-import { describe, it, expect } from 'vitest'
+import { it, expect } from 'vitest'
 import { useEditablePage } from './useEditablePage'
 
-describe('useEditablePage', () => {
-  it('has empty dialog states by default', () => {
-    const { getDialogState } = useEditablePage()
-    expect(getDialogState('test')).toBe(false)
-  })
+it('opens and closes dialogs independently, defaulting to closed', () => {
+  const { openDialog, closeDialog, getDialogState } = useEditablePage()
 
-  it('opens dialog', () => {
-    const { openDialog, getDialogState } = useEditablePage()
+  expect(getDialogState('dialog1')).toBe(false)
 
-    openDialog('test')
-    expect(getDialogState('test')).toBe(true)
-  })
+  openDialog('dialog1')
+  openDialog('dialog2')
+  closeDialog('dialog1')
 
-  it('closes dialog', () => {
-    const { openDialog, closeDialog, getDialogState } = useEditablePage()
-
-    openDialog('test')
-    expect(getDialogState('test')).toBe(true)
-
-    closeDialog('test')
-    expect(getDialogState('test')).toBe(false)
-  })
-
-  it('returns false for non-existent dialog state', () => {
-    const { getDialogState } = useEditablePage()
-    expect(getDialogState('non-existent')).toBe(false)
-  })
-
-  it('can manage multiple dialogs independently', () => {
-    const { openDialog, closeDialog, getDialogState } = useEditablePage()
-
-    openDialog('dialog1')
-    openDialog('dialog2')
-
-    expect(getDialogState('dialog1')).toBe(true)
-    expect(getDialogState('dialog2')).toBe(true)
-
-    closeDialog('dialog1')
-
-    expect(getDialogState('dialog1')).toBe(false)
-    expect(getDialogState('dialog2')).toBe(true)
-  })
+  expect(getDialogState('dialog1')).toBe(false)
+  expect(getDialogState('dialog2')).toBe(true)
 })

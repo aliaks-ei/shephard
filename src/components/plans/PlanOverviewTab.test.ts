@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { createTestingPinia } from '@pinia/testing'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { vi, describe, it, expect } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 import { ref } from 'vue'
 
@@ -82,21 +82,7 @@ const renderPlanOverviewTab = (props: PlanOverviewTabProps) => {
 }
 
 describe('PlanOverviewTab', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlanOverviewTab({
-      plan: mockPlan,
-      isOwner: true,
-      isEditMode: true,
-      canAddExpenses: true,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should display plan summary card', () => {
+  it('shows the plan summary and recent expenses', () => {
     const wrapper = renderPlanOverviewTab({
       plan: mockPlan,
       isOwner: true,
@@ -104,43 +90,7 @@ describe('PlanOverviewTab', () => {
       canAddExpenses: true,
     })
 
-    const summaryCard = wrapper.find('.plan-summary-card')
-    expect(summaryCard.exists()).toBe(true)
-  })
-
-  it('should display recent expenses list', () => {
-    const wrapper = renderPlanOverviewTab({
-      plan: mockPlan,
-      isOwner: true,
-      isEditMode: true,
-      canAddExpenses: true,
-    })
-
-    const list = wrapper.find('.recent-expenses-list')
-    expect(list.exists()).toBe(true)
-  })
-
-  it('should emit refresh event', () => {
-    const wrapper = renderPlanOverviewTab({
-      plan: mockPlan,
-      isOwner: true,
-      isEditMode: true,
-      canAddExpenses: true,
-    })
-
-    wrapper.vm.$emit('refresh')
-    expect(wrapper.emitted('refresh')).toBeTruthy()
-  })
-
-  it('should emit open-expense-dialog event', () => {
-    const wrapper = renderPlanOverviewTab({
-      plan: mockPlan,
-      isOwner: true,
-      isEditMode: true,
-      canAddExpenses: true,
-    })
-
-    wrapper.vm.$emit('open-expense-dialog', 'category-1')
-    expect(wrapper.emitted('open-expense-dialog')).toBeTruthy()
+    expect(wrapper.find('.plan-summary-card').exists()).toBe(true)
+    expect(wrapper.find('.recent-expenses-list').exists()).toBe(true)
   })
 })

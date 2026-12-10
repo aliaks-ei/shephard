@@ -55,7 +55,7 @@ const createMockActions = () => [
 
 const renderComponent = (props: ActionBarProps) => {
   return mount(ActionBar, {
-    props,
+    props: { visible: true, ...props },
     global: {
       stubs: {
         'q-btn': {
@@ -88,46 +88,22 @@ describe('ActionBar', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      actions: createMockActions(),
-    })
-    expect(wrapper.exists()).toBe(true)
+  it('emits action-clicked and runs the handler when the main action is clicked', async () => {
+    const wrapper = renderComponent({ actions: createMockActions() })
+
+    await wrapper.find('button').trigger('click')
+
+    expect(wrapper.emitted('action-clicked')).toEqual([['save']])
+    expect(mockHandler).toHaveBeenCalledOnce()
   })
 
-  it('should receive correct action props', () => {
-    const wrapper = renderComponent({
-      actions: createMockActions(),
-    })
-    const props = wrapper.props('actions')
-    expect(props).toHaveLength(3)
-    expect(props[0]?.key).toBe('save')
-    expect(props[1]?.key).toBe('delete')
-  })
+  it('skips hidden actions when choosing the main action', async () => {
+    const [save, , hidden] = createMockActions()
+    const wrapper = renderComponent({ actions: [hidden!, save!] })
 
-  it('should not render hidden actions', () => {
-    const actions = createMockActions()
-    const wrapper = renderComponent({ actions })
-    expect(wrapper.text()).not.toContain('Hidden')
-  })
+    await wrapper.find('button').trigger('click')
 
-  it('should emit action-clicked event', () => {
-    const actions = createMockActions()
-    const wrapper = renderComponent({ actions })
-
-    wrapper.vm.$emit('action-clicked', 'save')
-    expect(wrapper.emitted('action-clicked')).toBeTruthy()
-    expect(wrapper.emitted('action-clicked')?.[0]).toEqual(['save'])
-  })
-
-  it('should filter visible actions correctly', () => {
-    const actions = createMockActions()
-    const wrapper = renderComponent({ actions })
-
-    const props = wrapper.props('actions')
-    expect(props).toHaveLength(3)
-    const visibleActions = actions.filter((a) => a.visible !== false)
-    expect(visibleActions).toHaveLength(2)
+    expect(wrapper.emitted('action-clicked')).toEqual([['save']])
   })
 
   it('should not render anything when visible prop is false', () => {
@@ -154,24 +130,5 @@ describe('ActionBar', () => {
     })
     const buttons = wrapper.findAll('button')
     expect(buttons.length).toBe(0)
-  })
-
-  it('should accept actions with async handlers', () => {
-    const asyncHandler = vi.fn().mockResolvedValue(undefined)
-    const wrapper = renderComponent({
-      actions: [
-        {
-          key: 'async',
-          icon: 'eva-sync-outline',
-          label: 'Sync',
-          color: 'primary',
-          handler: asyncHandler,
-        },
-      ],
-    })
-
-    const props = wrapper.props('actions')
-    expect(props).toHaveLength(1)
-    expect(props[0]?.handler).toBe(asyncHandler)
   })
 })

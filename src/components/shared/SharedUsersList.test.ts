@@ -1,38 +1,23 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
-import type { ComponentProps } from 'vue-component-type-helpers'
+import { vi, describe, it, expect } from 'vitest'
 
 import SharedUsersList from './SharedUsersList.vue'
 import type { TemplateSharedUser } from 'src/api'
 
-vi.mock('src/utils/name', () => ({
-  getUserInitial: vi.fn((email: string) => email.charAt(0).toUpperCase()),
-  getUserDisplayName: vi.fn((name: string | null, email: string) => name || email),
+const { dialogCreate } = vi.hoisted(() => ({
+  dialogCreate: vi.fn(() => ({ onOk: (callback: () => void) => callback() })),
 }))
 
 vi.mock('quasar', async () => {
-  const actual = await vi.importActual('quasar')
+  const actual = await vi.importActual<Record<string, unknown>>('quasar')
   return {
     ...actual,
-    date: {
-      formatDate: vi.fn(() => 'Jan 1, 2023'),
-    },
-    useQuasar: vi.fn(() => ({
-      dialog: vi.fn(() => ({
-        onOk: vi.fn((callback) => {
-          callback()
-          return { onOk: vi.fn() }
-        }),
-      })),
-      screen: { lt: { md: false } },
-    })),
+    Dialog: { create: dialogCreate },
   }
 })
 
 installQuasarPlugin()
-
-type SharedUsersListProps = ComponentProps<typeof SharedUsersList>
 
 const mockUsers: TemplateSharedUser[] = [
   {
@@ -51,113 +36,48 @@ const mockUsers: TemplateSharedUser[] = [
   },
 ]
 
-const mockPermissionOptions = [
-  { label: 'Can view', value: 'view' },
-  { label: 'Can edit', value: 'edit' },
-]
-
-const renderSharedUsersList = (props: SharedUsersListProps) => {
-  return mount(SharedUsersList, {
-    props,
+const renderSharedUsersList = () =>
+  mount(SharedUsersList, {
+    props: {
+      users: mockUsers,
+      permissionOptions: [
+        { label: 'Can view', value: 'view' },
+        { label: 'Can edit', value: 'edit' },
+      ],
+    },
   })
-}
 
 describe('SharedUsersList', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+  it('lists each user by name, falling back to the email name', () => {
+    const wrapper = renderSharedUsersList()
+
+    expect(wrapper.text()).toContain('John Doe')
+    expect(wrapper.text()).toContain('jane')
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderSharedUsersList({
-      users: mockUsers,
-      permissionOptions: mockPermissionOptions,
-    })
-    expect(wrapper.exists()).toBe(true)
+  it('emits the new permission for the changed user', async () => {
+    const wrapper = renderSharedUsersList()
+
+    await wrapper
+      .findAllComponents({ name: 'QBtnToggle' })[1]
+      ?.vm.$emit('update:modelValue', 'edit')
+
+    expect(wrapper.emitted('update:user-permission')).toEqual([['user-2', 'edit']])
   })
 
-  it('should have correct props', () => {
-    const wrapper = renderSharedUsersList({
-      users: mockUsers,
-      permissionOptions: mockPermissionOptions,
-    })
+  it('emits remove:user after the removal is confirmed', async () => {
+    const wrapper = renderSharedUsersList()
 
-    expect(wrapper.props('users')).toEqual(mockUsers)
-    expect(wrapper.props('permissionOptions')).toEqual(mockPermissionOptions)
-  })
+    const removeButton = wrapper
+      .findAllComponents({ name: 'QBtn' })
+      .filter((button) => button.props('icon') === 'eva-trash-2-outline')[0]
+    await removeButton?.trigger('click')
 
-  it('should emit update:user-permission event when permission select changes', () => {
-    const wrapper = renderSharedUsersList({
-      users: mockUsers,
-      permissionOptions: mockPermissionOptions,
-    })
-
-    // Test the event emission directly since Quasar components are complex to interact with in tests
-    wrapper.vm.$emit('update:user-permission', 'user-1', 'view')
-    expect(wrapper.emitted('update:user-permission')).toBeTruthy()
-    expect(wrapper.emitted('update:user-permission')?.[0]).toEqual(['user-1', 'view'])
-  })
-
-  it('should emit remove:user event when remove button is clicked and confirmed', () => {
-    const wrapper = renderSharedUsersList({
-      users: mockUsers,
-      permissionOptions: mockPermissionOptions,
-    })
-
-    // This test is complex because it involves a confirmation dialog
-    // For now, we'll test that the component can emit the event
-    wrapper.vm.$emit('remove:user', 'user-1')
-    expect(wrapper.emitted('remove:user')).toBeTruthy()
-    expect(wrapper.emitted('remove:user')?.[0]).toEqual(['user-1'])
-  })
-
-  it('should handle empty users array', () => {
-    const wrapper = renderSharedUsersList({
-      users: [],
-      permissionOptions: mockPermissionOptions,
-    })
-
-    expect(wrapper.props('users')).toEqual([])
-  })
-
-  it('should handle users with different permission levels', () => {
-    const usersWithDifferentPermissions = [
-      { ...mockUsers[0], permission_level: 'view' },
-      { ...mockUsers[1], permission_level: 'edit' },
-    ]
-
-    const wrapper = renderSharedUsersList({
-      users: usersWithDifferentPermissions as TemplateSharedUser[],
-      permissionOptions: mockPermissionOptions,
-    })
-
-    expect(wrapper.props('users')).toEqual(usersWithDifferentPermissions)
-  })
-
-  it('should handle users with empty names', () => {
-    const usersWithEmptyNames = [
-      { ...mockUsers[0], user_name: '' },
-      { ...mockUsers[1], user_name: '' },
-    ]
-
-    const wrapper = renderSharedUsersList({
-      users: usersWithEmptyNames as TemplateSharedUser[],
-      permissionOptions: mockPermissionOptions,
-    })
-
-    expect(wrapper.props('users')).toEqual(usersWithEmptyNames)
-  })
-
-  it('should handle different permission options', () => {
-    const customPermissionOptions = [
-      { label: 'Read Only', value: 'read' },
-      { label: 'Full Access', value: 'admin' },
-    ]
-
-    const wrapper = renderSharedUsersList({
-      users: mockUsers,
-      permissionOptions: customPermissionOptions,
-    })
-
-    expect(wrapper.props('permissionOptions')).toEqual(customPermissionOptions)
+    expect(dialogCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Are you sure you want to remove access for John Doe?',
+      }),
+    )
+    expect(wrapper.emitted('remove:user')).toEqual([['user-1']])
   })
 })

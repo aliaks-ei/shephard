@@ -31,100 +31,47 @@ describe('PlanSelectorField', () => {
     planOptions: mockPlanOptions,
   }
 
-  it('should mount component properly', () => {
+  it('emits update:modelValue and plan-selected when a plan is selected', async () => {
     const wrapper = mount(PlanSelectorField, {
       props: defaultProps,
     })
 
-    expect(wrapper.exists()).toBe(true)
-  })
+    await wrapper.findComponent({ name: 'QSelect' }).vm.$emit('update:modelValue', 'plan-1')
 
-  it('should display plan select dropdown', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: defaultProps,
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.exists()).toBe(true)
-  })
-
-  it('should emit update:modelValue when plan is selected', async () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: defaultProps,
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    await select.vm.$emit('update:modelValue', 'plan-1')
-
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['plan-1'])
-  })
-
-  it('should emit plan-selected event when plan is selected', async () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: defaultProps,
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    await select.vm.$emit('update:modelValue', 'plan-1')
-
-    expect(wrapper.emitted('plan-selected')).toBeTruthy()
     expect(wrapper.emitted('plan-selected')?.[0]).toEqual(['plan-1'])
   })
 
-  it('should show auto-select banner when showAutoSelectHint is true', () => {
+  it.each([true, false])(
+    'shows the auto-select hint only when showAutoSelectHint is %s',
+    (hint) => {
+      const wrapper = mount(PlanSelectorField, {
+        props: { ...defaultProps, showAutoSelectHint: hint },
+      })
+
+      expect(wrapper.text().includes('Most recently used plan selected')).toBe(hint)
+    },
+  )
+
+  it('forwards value, options and state to the select', () => {
     const wrapper = mount(PlanSelectorField, {
       props: {
         ...defaultProps,
-        showAutoSelectHint: true,
-      },
-    })
-
-    expect(wrapper.text()).toContain('Most recently used plan selected')
-  })
-
-  it('should not show auto-select banner by default', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: defaultProps,
-    })
-
-    expect(wrapper.text()).not.toContain('Most recently used plan selected')
-  })
-
-  it('should set readonly attribute when readonly prop is true', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: {
-        ...defaultProps,
+        modelValue: 'plan-1',
         readonly: true,
-      },
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('readonly')).toBe(true)
-  })
-
-  it('should set loading state when loading prop is true', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: {
-        ...defaultProps,
         loading: true,
-      },
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('loading')).toBe(true)
-  })
-
-  it('should use display value when provided', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: {
-        ...defaultProps,
         displayValue: 'Custom Display',
       },
     })
 
     const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('displayValue')).toBe('Custom Display')
+    expect(select.props()).toMatchObject({
+      modelValue: 'plan-1',
+      options: mockPlanOptions,
+      readonly: true,
+      loading: true,
+      displayValue: 'Custom Display',
+    })
   })
 
   it('should require plan selection via rules', () => {
@@ -132,44 +79,11 @@ describe('PlanSelectorField', () => {
       props: defaultProps,
     })
 
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    const rules = select.props('rules') as ((val: string) => boolean | string)[]
+    const rules = wrapper.findComponent({ name: 'QSelect' }).props('rules') as ((
+      val: string | null,
+    ) => boolean | string)[]
 
-    expect(rules).toBeDefined()
-    expect(rules[0]?.(null as unknown as string)).toBe('Plan is required')
+    expect(rules[0]?.(null)).toBe('Plan is required')
     expect(rules[0]?.('plan-1')).toBe(true)
-  })
-
-  it('should display plan options with dates and status', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: defaultProps,
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('options')).toEqual(mockPlanOptions)
-  })
-
-  it('should handle null modelValue', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: {
-        ...defaultProps,
-        modelValue: null,
-      },
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('modelValue')).toBeNull()
-  })
-
-  it('should handle selected plan', () => {
-    const wrapper = mount(PlanSelectorField, {
-      props: {
-        ...defaultProps,
-        modelValue: 'plan-1',
-      },
-    })
-
-    const select = wrapper.findComponent({ name: 'QSelect' })
-    expect(select.props('modelValue')).toBe('plan-1')
   })
 })

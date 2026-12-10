@@ -123,16 +123,6 @@ describe('RecentExpensesList', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderRecentExpensesList({
-      expenses: [],
-      currency: 'USD',
-      isLoading: false,
-      canAddExpenses: true,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should display loading skeletons when loading', () => {
     const wrapper = renderRecentExpensesList({
       expenses: [],
@@ -178,39 +168,29 @@ describe('RecentExpensesList', () => {
       isLoading: false,
     })
 
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBeLessThanOrEqual(5)
+    expect(wrapper.findAll('.q-item')).toHaveLength(5)
   })
 
-  it('should show View all button when more than 5 expenses', () => {
-    const manyExpenses = Array.from({ length: 6 }, (_, i) => ({
-      ...mockExpenses[0]!,
-      id: `exp-${i}`,
-    }))
+  it('should show View all only for more than 5 expenses and emit view-all on click', async () => {
+    const expenses = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ ...mockExpenses[0]!, id: `exp-${i}` }))
+    const viewAll = (wrapper: ReturnType<typeof renderRecentExpensesList>) =>
+      wrapper.find('button.q-btn-stub[data-icon=""]')
 
-    const wrapper = renderRecentExpensesList({
-      expenses: manyExpenses,
+    const five = renderRecentExpensesList({
+      expenses: expenses(5),
       currency: 'USD',
       isLoading: false,
     })
+    expect(viewAll(five).exists()).toBe(false)
 
-    expect(wrapper.props('expenses').length).toBe(6)
-  })
-
-  it('should emit view-all when button clicked', () => {
-    const manyExpenses = Array.from({ length: 6 }, (_, i) => ({
-      ...mockExpenses[0]!,
-      id: `exp-${i}`,
-    }))
-
-    const wrapper = renderRecentExpensesList({
-      expenses: manyExpenses,
+    const six = renderRecentExpensesList({
+      expenses: expenses(6),
       currency: 'USD',
       isLoading: false,
     })
-
-    wrapper.vm.$emit('view-all')
-    expect(wrapper.emitted('view-all')).toBeTruthy()
+    await viewAll(six).trigger('click')
+    expect(six.emitted('view-all')).toBeTruthy()
   })
 
   it('should emit add-expense from empty state button', async () => {

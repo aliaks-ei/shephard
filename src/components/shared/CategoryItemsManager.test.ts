@@ -115,19 +115,7 @@ describe('CategoryItemsManager', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should render CategoryListSection', () => {
+  it('should render the category list and the summary', () => {
     const wrapper = renderComponent({
       categoryGroups: createMockCategoryGroups(),
       categories: createMockCategories(),
@@ -137,88 +125,6 @@ describe('CategoryItemsManager', () => {
       headerTitle: 'My Items',
     })
     expect(wrapper.find('.category-list-section').exists()).toBe(true)
-  })
-
-  it('should render ItemsSummarySection', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
     expect(wrapper.find('.summary').exists()).toBe(true)
-  })
-
-  it('should emit toggle-expand event', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
-
-    wrapper.vm.$emit('toggle-expand')
-    expect(wrapper.emitted('toggle-expand')).toBeTruthy()
-  })
-
-  it('should pass correct props to component', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      allExpanded: true,
-      hasDuplicates: true,
-      showDuplicateWarning: true,
-    })
-
-    expect(wrapper.props('headerIcon')).toBe('eva-list-outline')
-    expect(wrapper.props('headerTitle')).toBe('My Items')
-    expect(wrapper.props('allExpanded')).toBe(true)
-    expect(wrapper.props('hasDuplicates')).toBe(true)
-  })
-
-  it('should use default values for optional props', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
-
-    expect(wrapper.props('allExpanded')).toBe(false)
-    expect(wrapper.props('hasDuplicates')).toBe(false)
-  })
-
-  it('should handle empty category groups', () => {
-    const wrapper = renderComponent({
-      categoryGroups: [],
-      categories: [],
-      totalAmount: 0,
-      currency: 'USD',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should format currency correctly', () => {
-    const wrapper = renderComponent({
-      categoryGroups: createMockCategoryGroups(),
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'EUR',
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-    })
-    expect(wrapper.exists()).toBe(true)
   })
 })

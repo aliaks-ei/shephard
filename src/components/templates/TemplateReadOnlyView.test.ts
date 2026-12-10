@@ -49,18 +49,6 @@ describe('TemplateReadOnlyView', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      form: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
-      categoryGroups: mockCategoryGroups,
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      allExpanded: false,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should pass form data to TemplateBasicInfoSection', () => {
     const wrapper = renderComponent({
       form: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
@@ -93,6 +81,8 @@ describe('TemplateReadOnlyView', () => {
     expect(manager.props('totalAmount')).toBe(150)
     expect(manager.props('currency')).toBe('EUR')
     expect(manager.props('allExpanded')).toBe(true)
+    expect(manager.props('showDuplicateWarning')).toBe(false)
+    expect(manager.props('showItemCount')).toBe(true)
   })
 
   it('should emit toggle-expand event', async () => {
@@ -107,60 +97,6 @@ describe('TemplateReadOnlyView', () => {
     const manager = wrapper.findComponent({ name: 'CategoryItemsManager' })
     await manager.vm.$emit('toggle-expand')
     expect(wrapper.emitted('toggle-expand')).toBeTruthy()
-  })
-
-  it('should handle empty category groups', () => {
-    const wrapper = renderComponent({
-      form: { name: 'Empty Template', duration: 'monthly', currency: 'EUR' },
-      categoryGroups: [],
-      categories: [],
-      totalAmount: 0,
-      currency: 'USD',
-      allExpanded: false,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should handle different currencies', () => {
-    const currencies = ['USD', 'EUR', 'GBP']
-    currencies.forEach((currency) => {
-      const wrapper = renderComponent({
-        form: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-        categoryGroups: mockCategoryGroups,
-        categories: createMockCategories(),
-        totalAmount: 100,
-        currency: currency as 'USD' | 'EUR' | 'GBP',
-        allExpanded: false,
-      })
-      const manager = wrapper.findComponent({ name: 'CategoryItemsManager' })
-      expect(manager.props('currency')).toBe(currency)
-    })
-  })
-
-  it('should pass show-duplicate-warning as false', () => {
-    const wrapper = renderComponent({
-      form: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-      categoryGroups: mockCategoryGroups,
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      allExpanded: false,
-    })
-    const manager = wrapper.findComponent({ name: 'CategoryItemsManager' })
-    expect(manager.props('showDuplicateWarning')).toBe(false)
-  })
-
-  it('should pass show-item-count as true', () => {
-    const wrapper = renderComponent({
-      form: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-      categoryGroups: mockCategoryGroups,
-      categories: createMockCategories(),
-      totalAmount: 100,
-      currency: 'USD',
-      allExpanded: false,
-    })
-    const manager = wrapper.findComponent({ name: 'CategoryItemsManager' })
-    expect(manager.props('showItemCount')).toBe(true)
   })
 
   it('should mask the total amount in privacy mode', async () => {

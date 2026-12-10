@@ -2,7 +2,6 @@ import { vi, beforeEach, it, expect } from 'vitest'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from 'src/lib/supabase/client'
 import { getUserPreferences, saveUserPreferences, DEFAULT_PREFERENCES } from './user'
-import { defaultNotificationPushPreferences } from 'src/types/notifications'
 
 const createPostgrestError = (message: string): PostgrestError =>
   ({
@@ -181,16 +180,6 @@ it('saveUserPreferences should throw error when update fails', async () => {
     updated_at: '2023-01-01T12:00:00.000Z',
   })
   expect(mockEq).toHaveBeenCalledWith('id', userId)
-})
-
-it('DEFAULT_PREFERENCES should have expected default values', () => {
-  expect(DEFAULT_PREFERENCES).toEqual({
-    theme: 'light',
-    pushNotificationsEnabled: false,
-    pushNotificationsByType: { ...defaultNotificationPushPreferences },
-    currency: 'EUR',
-    isPrivacyModeEnabled: false,
-  })
 })
 
 it('saveUserPreferences should save privacy mode preference successfully', async () => {

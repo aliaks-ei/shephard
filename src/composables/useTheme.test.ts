@@ -50,16 +50,6 @@ describe('useTheme', () => {
     vi.clearAllMocks()
   })
 
-  it('should return systemDarkMode and isDark reactive refs', () => {
-    const theme = ref<ThemePreference>('light')
-    const { systemDarkMode, isDark } = useTheme(theme)
-
-    expect(systemDarkMode).toBeDefined()
-    expect(typeof systemDarkMode.value).toBe('boolean')
-    expect(isDark).toBeDefined()
-    expect(typeof isDark.value).toBe('boolean')
-  })
-
   it('should set dark mode when theme is "dark"', () => {
     const theme = ref<ThemePreference>('dark')
     useTheme(theme, { adapter: mockAdapter })

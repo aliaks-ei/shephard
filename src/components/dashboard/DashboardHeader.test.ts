@@ -65,12 +65,6 @@ describe('DashboardHeader', () => {
     return mount(DashboardHeader)
   }
 
-  it('renders the component on desktop', () => {
-    mockScreen.lt.md = false
-    const wrapper = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('shows a compact greeting with a settings avatar on mobile', () => {
     mockScreen.lt.md = true
     const wrapper = mount(DashboardHeader, {
@@ -81,75 +75,24 @@ describe('DashboardHeader', () => {
     expect(wrapper.text()).not.toContain('What would you like to do today?')
   })
 
-  it('displays greeting with user first name', () => {
-    mockScreen.lt.md = false
-    mockUserProfile.value.displayName = 'John Doe'
-    const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toMatch(/Morning|Afternoon|Evening/)
-  })
-
-  it('displays morning greeting before 12 PM', () => {
-    mockScreen.lt.md = false
-    vi.setSystemTime(new Date('2024-01-01T10:00:00Z'))
-    const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toContain('Morning')
-  })
-
-  it('displays afternoon greeting between 12 PM and 6 PM', () => {
-    mockScreen.lt.md = false
-    vi.setSystemTime(new Date('2024-01-01T14:00:00Z'))
-    const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toContain('Afternoon')
-  })
-
-  it('displays evening greeting after 6 PM', () => {
-    mockScreen.lt.md = false
-    vi.setSystemTime(new Date('2024-01-01T20:00:00Z'))
-    const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toContain('Evening')
-  })
-
-  it('displays the subtitle', () => {
-    mockScreen.lt.md = false
+  it('shows the subtitle on desktop', () => {
     const wrapper = createWrapper()
     expect(wrapper.text()).toContain('What would you like to do today?')
   })
 
-  it('applies correct classes to title', () => {
-    mockScreen.lt.md = false
+  it.each([
+    ['10:00', 'Morning'],
+    ['14:00', 'Afternoon'],
+    ['20:00', 'Evening'],
+  ])('greets with %2$s at %1$s', (time, greeting) => {
+    vi.setSystemTime(new Date(`2024-01-01T${time}:00Z`))
     const wrapper = createWrapper()
-    const title = wrapper.find('h1')
-    expect(title.classes()).toContain('page-title')
-    expect(title.classes()).toContain('q-my-none')
-    expect(title.classes()).toContain('text-h4')
-  })
-
-  it('applies correct classes to subtitle', () => {
-    mockScreen.lt.md = false
-    const wrapper = createWrapper()
-    const subtitle = wrapper.find('p')
-    expect(subtitle.classes()).toContain('q-ma-none')
-    expect(subtitle.classes()).toContain('text-muted')
-    expect(subtitle.classes()).toContain('text-body1')
-  })
-
-  it('handles user with only first name', () => {
-    mockScreen.lt.md = false
-    mockUserProfile.value.displayName = 'John'
-    const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toMatch(/Morning|Afternoon|Evening/)
+    expect(wrapper.find('h1').text()).toContain(greeting)
   })
 
   it('handles user without display name', () => {
-    mockScreen.lt.md = false
     mockUserProfile.value.displayName = ''
     const wrapper = createWrapper()
-    const greeting = wrapper.find('h1').text()
-    expect(greeting).toContain('there')
+    expect(wrapper.find('h1').text()).toContain('there')
   })
 })

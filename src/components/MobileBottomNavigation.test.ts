@@ -56,52 +56,32 @@ beforeEach(() => {
   mockRoute.fullPath = '/'
 })
 
-it('renders the navigation content', () => {
+const findButton = (wrapper: ReturnType<typeof createWrapper>, label: string) =>
+  wrapper.findAll('.q-btn').find((btn) => btn.text().includes(label))
+
+it('renders the navigation buttons with their links', () => {
   const wrapper = createWrapper()
-  expect(wrapper.find('.floating-nav').exists()).toBe(true)
+
+  expect(wrapper.findAll('.q-btn')).toHaveLength(5)
+  expect(findButton(wrapper, 'Home')?.attributes('data-to')).toBe('/')
+  expect(findButton(wrapper, 'Plans')?.attributes('data-to')).toBe('/plans')
+  expect(findButton(wrapper, 'Activity')?.attributes('data-to')).toBe('/expenses')
+  expect(findButton(wrapper, 'Templates')?.attributes('data-to')).toBe('/templates')
 })
 
-it('renders all navigation buttons', () => {
-  const wrapper = createWrapper()
-  const buttons = wrapper.findAll('.q-btn')
-
-  expect(buttons.length).toBe(5)
-  expect(buttons.some((btn) => btn.text().includes('Home'))).toBe(true)
-  expect(buttons.some((btn) => btn.text().includes('Plans'))).toBe(true)
-  expect(buttons.some((btn) => btn.text().includes('Activity'))).toBe(true)
-  expect(buttons.some((btn) => btn.text().includes('Templates'))).toBe(true)
-})
-
-it('highlights home button when on home route', () => {
-  mockRoute.fullPath = '/'
+it.each([
+  ['/', 'Home'],
+  ['/plans', 'Plans'],
+  ['/expenses', 'Activity'],
+  ['/templates', 'Templates'],
+])('on %s highlights only %s', (fullPath, label) => {
+  mockRoute.fullPath = fullPath
   const wrapper = createWrapper()
 
-  const homeButton = wrapper.findAll('.q-btn').find((btn) => btn.text().includes('Home'))
-  expect(homeButton?.attributes('data-color')).toBe('primary')
-})
-
-it('highlights plans button when on plans route', () => {
-  mockRoute.fullPath = '/plans'
-  const wrapper = createWrapper()
-
-  const plansButton = wrapper.findAll('.q-btn').find((btn) => btn.text().includes('Plans'))
-  expect(plansButton?.attributes('data-color')).toBe('primary')
-})
-
-it('highlights activity button when on expenses route', () => {
-  mockRoute.fullPath = '/expenses'
-  const wrapper = createWrapper()
-
-  const activityButton = wrapper.findAll('.q-btn').find((btn) => btn.text().includes('Activity'))
-  expect(activityButton?.attributes('data-color')).toBe('primary')
-})
-
-it('does not highlight home button when on subroute', () => {
-  mockRoute.fullPath = '/plans'
-  const wrapper = createWrapper()
-
-  const homeButton = wrapper.findAll('.q-btn').find((btn) => btn.text().includes('Home'))
-  expect(homeButton?.attributes('data-color')).toBeUndefined()
+  const highlighted = wrapper
+    .findAll('.q-btn')
+    .filter((btn) => btn.attributes('data-color') === 'primary')
+  expect(highlighted.map((btn) => btn.text())).toEqual([expect.stringContaining(label)])
 })
 
 it('emits open-expense-dialog when add expense button is clicked', async () => {
@@ -113,8 +93,7 @@ it('emits open-expense-dialog when add expense button is clicked', async () => {
 
   await addExpenseButton?.trigger('click')
 
-  expect(wrapper.emitted('open-expense-dialog')).toBeTruthy()
-  expect(wrapper.emitted('open-expense-dialog')?.length).toBe(1)
+  expect(wrapper.emitted('open-expense-dialog')).toHaveLength(1)
 })
 
 it('disables add expense when no plan accepts expenses', async () => {
@@ -126,31 +105,6 @@ it('disables add expense when no plan accepts expenses', async () => {
   expect(addExpenseButton?.attributes('disabled')).toBeDefined()
   await addExpenseButton?.trigger('click')
   expect(wrapper.emitted('open-expense-dialog')).toBeUndefined()
-})
-
-it('sets correct to attributes for navigation buttons', () => {
-  const wrapper = createWrapper()
-  const buttons = wrapper.findAll('.q-btn')
-
-  const homeButton = buttons.find((btn) => btn.text().includes('Home'))
-  const plansButton = buttons.find((btn) => btn.text().includes('Plans'))
-  const activityButton = buttons.find((btn) => btn.text().includes('Activity'))
-
-  expect(homeButton?.attributes('data-to')).toBe('/')
-  expect(plansButton?.attributes('data-to')).toBe('/plans')
-  expect(activityButton?.attributes('data-to')).toBe('/expenses')
-})
-
-it('highlights the templates tab on the templates route', () => {
-  mockRoute.fullPath = '/templates'
-  const wrapper = createWrapper()
-
-  const buttons = wrapper.findAll('.q-btn')
-  const templatesButton = buttons.find((btn) => btn.text().includes('Templates'))
-  const plansButton = buttons.find((btn) => btn.text().includes('Plans'))
-  expect(templatesButton?.attributes('data-to')).toBe('/templates')
-  expect(templatesButton?.attributes('data-color')).toBe('primary')
-  expect(plansButton?.attributes('data-color')).toBeUndefined()
 })
 
 it('adds the collapsed modifier when collapsed', () => {

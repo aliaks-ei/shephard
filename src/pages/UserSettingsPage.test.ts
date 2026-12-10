@@ -69,29 +69,11 @@ function createWrapper() {
   return { wrapper, userStore }
 }
 
-it('renders user profile information correctly', () => {
+it('renders the preferences and notifications sections', () => {
   const { wrapper } = createWrapper()
 
-  expect(wrapper.find('.text-h5').exists()).toBe(true)
-  expect(wrapper.find('.text-caption').exists()).toBe(true)
-  expect(wrapper.find('.q-btn').exists()).toBe(true)
   expect(wrapper.text()).toContain('Preferences')
-  expect(wrapper.text()).toContain('Notifications')
-  expect(wrapper.text()).not.toContain('AI connections')
-  expect(wrapper.findAll('.shadow-1.q-mb-lg')).toHaveLength(2)
   expect(wrapper.find('[data-testid="notification-settings-section"]').exists()).toBe(true)
-})
-
-it('updates currency preference when select is changed', () => {
-  const { wrapper, userStore } = createWrapper()
-
-  userStore.updateUserPreferences = vi.fn()
-
-  const selects = wrapper.findAll('.q-select')
-  const currencySelect = selects[0]
-
-  expect(currencySelect).toBeDefined()
-  expect(selects.length).toBeGreaterThan(0)
 })
 
 it('updates theme preference from the segmented control', async () => {
@@ -99,10 +81,7 @@ it('updates theme preference from the segmented control', async () => {
 
   userStore.updateUserPreferences = vi.fn()
 
-  const themeToggle = wrapper.findComponent({ name: 'QBtnToggle' })
-  expect(themeToggle.exists()).toBe(true)
-
-  await themeToggle.vm.$emit('update:modelValue', 'dark')
+  await wrapper.findComponent({ name: 'QBtnToggle' }).vm.$emit('update:modelValue', 'dark')
 
   expect(userStore.updateUserPreferences).toHaveBeenCalledWith({
     preferences: { theme: 'dark' },
@@ -114,10 +93,7 @@ it('updates currency preference when a new value is selected', async () => {
 
   userStore.updateUserPreferences = vi.fn()
 
-  const currencySelect = wrapper.findComponent({ name: 'QSelect' })
-  expect(currencySelect.exists()).toBe(true)
-
-  await currencySelect.vm.$emit('update:modelValue', 'USD')
+  await wrapper.findComponent({ name: 'QSelect' }).vm.$emit('update:modelValue', 'USD')
 
   expect(userStore.updateUserPreferences).toHaveBeenCalledWith({
     preferences: { currency: 'USD' },

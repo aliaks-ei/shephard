@@ -33,28 +33,7 @@ it('renders QImg when avatarUrl is provided and no image error', () => {
   })
 
   expect(wrapper.find('[data-test="q-img"]').exists()).toBe(true)
-})
-
-it('passes avatarUrl to QImg component', () => {
-  const wrapper = createWrapper({
-    avatarUrl: 'http://example.com/avatar.png',
-    nameInitial: 'A',
-  })
-
-  const qImg = wrapper.find('.q-img')
-  expect(qImg.attributes('src')).toBe('http://example.com/avatar.png')
-})
-
-it('renders q-avatar with initial when avatarUrl is not provided', () => {
-  const wrapper = createWrapper({
-    avatarUrl: undefined,
-    nameInitial: 'A',
-  })
-
-  expect(wrapper.find('[data-test="q-img"]').exists()).toBe(false)
-
-  const qAvatars = wrapper.findAll('.q-avatar')
-  expect(qAvatars[0]?.text()).toBe('A')
+  expect(wrapper.find('.q-img').attributes('src')).toBe('http://example.com/avatar.png')
 })
 
 it('renders q-avatar with initial when image error occurs', async () => {
@@ -72,18 +51,7 @@ it('renders q-avatar with initial when image error occurs', async () => {
   expect(qAvatars[0]?.text()).toBe('A')
 })
 
-it('applies size prop to q-avatar', () => {
-  const wrapper = createWrapper({
-    avatarUrl: undefined,
-    nameInitial: 'A',
-    size: '50px',
-  })
-
-  const qAvatar = wrapper.find('.q-avatar')
-  expect(qAvatar.attributes('size')).toBe('50px')
-})
-
-it('uses default size and nameInitial when not provided', () => {
+it('applies the size prop, defaulting to 40px and a ? initial', () => {
   const wrapper = createWrapper({
     avatarUrl: undefined,
     nameInitial: undefined,
@@ -93,9 +61,12 @@ it('uses default size and nameInitial when not provided', () => {
 
   expect(qAvatar.text()).toBe('?')
   expect(qAvatar.attributes('size')).toBe('40px')
+
+  const sized = createWrapper({ avatarUrl: undefined, nameInitial: 'A', size: '50px' })
+  expect(sized.find('.q-avatar').attributes('size')).toBe('50px')
 })
 
-it('reacts to changes in avatarUrl prop', async () => {
+it('falls back to the initial when avatarUrl is removed', async () => {
   const wrapper = createWrapper({
     avatarUrl: 'http://example.com/avatar.png',
     nameInitial: 'A',
@@ -111,20 +82,4 @@ it('reacts to changes in avatarUrl prop', async () => {
 
   const qAvatar = wrapper.find('.q-avatar')
   expect(qAvatar.text()).toBe('A')
-})
-
-it('reacts to changes in nameInitial prop', async () => {
-  const wrapper = createWrapper({
-    avatarUrl: undefined,
-    nameInitial: 'A',
-  })
-
-  const qAvatar = wrapper.find('.q-avatar')
-  expect(qAvatar.text()).toBe('A')
-
-  await wrapper.setProps({
-    nameInitial: 'B',
-  })
-
-  expect(wrapper.find('.q-avatar').text()).toBe('B')
 })

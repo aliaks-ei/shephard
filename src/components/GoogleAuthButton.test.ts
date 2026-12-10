@@ -61,7 +61,9 @@ beforeEach(() => {
 it('renders Google Sign In button when nonce is ready', () => {
   const { wrapper } = mountComponent(true)
 
-  expect(wrapper.find('#g_id_onload').exists()).toBe(true)
+  const gIdOnload = wrapper.find('#g_id_onload')
+  expect(gIdOnload.attributes('data-client_id')).toBe('test-client-id')
+  expect(gIdOnload.attributes('data-nonce')).toBe('mock-hashed-nonce')
   expect(wrapper.find('.g_id_signin').exists()).toBe(true)
   expect(wrapper.find('.q-spinner').exists()).toBe(false)
 })
@@ -73,20 +75,6 @@ it('renders loading spinner when nonce is not ready', () => {
   expect(wrapper.find('.g_id_signin').exists()).toBe(false)
   expect(wrapper.find('.q-spinner').exists()).toBe(true)
   expect(wrapper.find('.text-body2').text()).toBe('Preparing secure authentication...')
-})
-
-it('sets correct Google client ID from environment variable', () => {
-  const { wrapper } = mountComponent()
-
-  const gIdOnload = wrapper.find('#g_id_onload')
-  expect(gIdOnload.attributes('data-client_id')).toBe('test-client-id')
-})
-
-it('sets correct nonce in data-nonce attribute', () => {
-  const { wrapper } = mountComponent()
-
-  const gIdOnload = wrapper.find('#g_id_onload')
-  expect(gIdOnload.attributes('data-nonce')).toBe('mock-hashed-nonce')
 })
 
 it('calls refreshGoogleAuth on mount', async () => {

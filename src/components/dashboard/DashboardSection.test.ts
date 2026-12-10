@@ -63,40 +63,24 @@ describe('DashboardSection', () => {
     })
   }
 
-  describe('basic rendering', () => {
-    it('renders the component', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.exists()).toBe(true)
-    })
+  it('renders the title, icon and count chip', () => {
+    const wrapper = createWrapper()
+    expect(wrapper.text()).toContain('Test Section')
+    expect(wrapper.findComponent({ name: 'QIcon' }).props('name')).toBe('eva-star-outline')
+    expect(wrapper.findComponent({ name: 'QChip' }).props('label')).toBe(3)
+  })
 
-    it('displays the section title', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.text()).toContain('Test Section')
-    })
-
-    it('displays the icon', () => {
-      const wrapper = createWrapper()
-      const icon = wrapper.findComponent({ name: 'QIcon' })
-      expect(icon.props('name')).toBe('eva-star-outline')
-    })
-
-    it('displays the count chip', () => {
-      const wrapper = createWrapper()
-      const chip = wrapper.findComponent({ name: 'QChip' })
-      expect(chip.props('label')).toBe(3)
-    })
+  it('applies custom container class', () => {
+    const wrapper = createWrapper({ containerClass: 'custom-container' })
+    expect(wrapper.classes()).toContain('custom-container')
   })
 
   describe('loading state', () => {
-    it('shows skeleton when loading', () => {
-      const wrapper = createWrapper({ loading: true })
-      const skeleton = wrapper.findComponent(DashboardSectionSkeleton)
-      expect(skeleton.exists()).toBe(true)
-    })
-
-    it('does not show items when loading', () => {
-      const wrapper = createWrapper({ loading: true })
+    it('shows the skeleton instead of items and the empty state', () => {
+      const wrapper = createWrapper({ items: [], loading: true })
+      expect(wrapper.findComponent(DashboardSectionSkeleton).exists()).toBe(true)
       expect(wrapper.find('.test-card').exists()).toBe(false)
+      expect(wrapper.find('.test-empty').exists()).toBe(false)
     })
 
     it('allows custom skeleton via slot', () => {
@@ -112,155 +96,62 @@ describe('DashboardSection', () => {
           skeleton: '<div class="custom-skeleton">Custom Loading</div>',
         },
       })
-      expect(wrapper.find('.custom-skeleton').exists()).toBe(true)
-      expect(wrapper.text()).toContain('Custom Loading')
+      expect(wrapper.find('.custom-skeleton').text()).toBe('Custom Loading')
     })
   })
 
-  describe('desktop grid view', () => {
-    it('shows grid on desktop', () => {
-      mockScreen.gt.xs = true
-      const wrapper = createWrapper()
-      const cards = wrapper.findAll('.test-card')
-      expect(cards.length).toBe(3)
-    })
-
-    it('applies responsive gutter classes', () => {
-      mockScreen.gt.xs = true
-      const wrapper = createWrapper()
-      const rows = wrapper.findAll('.row')
-      const gridRow = rows.find((r) => r.classes().some((c) => c.startsWith('q-col-gutter')))
-      expect(gridRow).toBeDefined()
-    })
+  it('shows the items in a gutter grid on desktop', () => {
+    const wrapper = createWrapper()
+    expect(wrapper.findAll('.test-card')).toHaveLength(3)
+    expect(wrapper.find('.row.q-col-gutter-md').exists()).toBe(true)
   })
 
-  describe('mobile list view', () => {
-    it('shows QList when list-item slot is provided on mobile', () => {
+  describe('mobile', () => {
+    beforeEach(() => {
       mockScreen.lt.md = true
       mockScreen.gt.xs = false
+    })
+
+    it('shows a carded list with separators when a list-item slot is provided', () => {
       const wrapper = createWrapper(
         {},
         {
           'list-item': '<div class="test-list-item">{{ item.name }}</div>',
         },
       )
-      const list = wrapper.findComponent({ name: 'QList' })
-      expect(list.exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'QCard' }).exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'QList' }).exists()).toBe(true)
+      expect(wrapper.findAll('.test-list-item')).toHaveLength(3)
+      expect(wrapper.findAllComponents({ name: 'QSeparator' })).toHaveLength(2)
     })
 
-    it('renders list items with separators between them', () => {
-      mockScreen.lt.md = true
-      mockScreen.gt.xs = false
-      const wrapper = createWrapper(
-        {},
-        {
-          'list-item': '<div class="test-list-item">{{ item.name }}</div>',
-        },
-      )
-      const listItems = wrapper.findAll('.test-list-item')
-      expect(listItems.length).toBe(3)
-      const separators = wrapper.findAllComponents({ name: 'QSeparator' })
-      expect(separators.length).toBe(2)
-    })
-
-    it('wraps list in QCard', () => {
-      mockScreen.lt.md = true
-      mockScreen.gt.xs = false
-      const wrapper = createWrapper(
-        {},
-        {
-          'list-item': '<div class="test-list-item">{{ item.name }}</div>',
-        },
-      )
-      const card = wrapper.findComponent({ name: 'QCard' })
-      expect(card.exists()).toBe(true)
-    })
-
-    it('falls back to stacked cards when no list-item slot on mobile', () => {
-      mockScreen.lt.md = true
-      mockScreen.gt.xs = false
+    it('falls back to stacked cards without a grid when no list-item slot is provided', () => {
       const wrapper = createWrapper()
-      const cards = wrapper.findAll('.test-card')
-      expect(cards.length).toBe(3)
-      const list = wrapper.findComponent({ name: 'QList' })
-      expect(list.exists()).toBe(false)
-    })
-
-    it('does not show grid on mobile', () => {
-      mockScreen.lt.md = true
-      mockScreen.gt.xs = false
-      const wrapper = createWrapper()
-      const row = wrapper.find('.row.q-col-gutter-md')
-      expect(row.exists()).toBe(false)
+      expect(wrapper.findAll('.test-card')).toHaveLength(3)
+      expect(wrapper.findComponent({ name: 'QList' }).exists()).toBe(false)
+      expect(wrapper.find('.row.q-col-gutter-md').exists()).toBe(false)
     })
   })
 
-  describe('empty state', () => {
-    it('shows empty slot when no items', () => {
-      const wrapper = createWrapper({ items: [] })
-      expect(wrapper.find('.test-empty').exists()).toBe(true)
-      expect(wrapper.text()).toContain('No items')
-    })
-
-    it('does not show empty state when items exist', () => {
-      const wrapper = createWrapper()
-      expect(wrapper.find('.test-empty').exists()).toBe(false)
-    })
-
-    it('does not show empty state when loading', () => {
-      const wrapper = createWrapper({ items: [], loading: true })
-      expect(wrapper.find('.test-empty').exists()).toBe(false)
-    })
+  it.each([
+    [[], true],
+    [mockItems, false],
+  ])('shows the empty slot only without items', (items, showsEmpty) => {
+    const wrapper = createWrapper({ items })
+    expect(wrapper.find('.test-empty').exists()).toBe(showsEmpty)
   })
 
-  describe('view all button', () => {
-    it('shows view all button when viewAllRoute is provided and count exceeds maxDisplayed', () => {
-      const wrapper = createWrapper({
-        viewAllRoute: '/all-items',
-        count: 10,
-        maxDisplayed: 3,
-      })
+  it.each([
+    { viewAllRoute: '/all-items', count: 10, shown: true },
+    { viewAllRoute: '/all-items', count: 3, shown: false },
+    { viewAllRoute: undefined, count: 10, shown: false },
+  ])(
+    'shows view all for route $viewAllRoute and count $count: $shown',
+    ({ viewAllRoute, count, shown }) => {
+      const wrapper = createWrapper({ viewAllRoute, count, maxDisplayed: 3 })
       const btn = wrapper.findComponent({ name: 'QBtn' })
-      expect(btn.exists()).toBe(true)
-      expect(btn.props('to')).toBe('/all-items')
-    })
-
-    it('does not show view all button when count does not exceed maxDisplayed', () => {
-      const wrapper = createWrapper({
-        viewAllRoute: '/all-items',
-        count: 3,
-        maxDisplayed: 3,
-      })
-      const btn = wrapper.findComponent({ name: 'QBtn' })
-      expect(btn.exists()).toBe(false)
-    })
-
-    it('does not show view all button when viewAllRoute is not provided', () => {
-      const wrapper = createWrapper({
-        count: 10,
-        maxDisplayed: 3,
-      })
-      const btn = wrapper.findComponent({ name: 'QBtn' })
-      expect(btn.exists()).toBe(false)
-    })
-  })
-
-  describe('custom props', () => {
-    it('applies custom container class', () => {
-      const wrapper = createWrapper({ containerClass: 'custom-container' })
-      expect(wrapper.classes()).toContain('custom-container')
-    })
-
-    it('uses custom col classes prop', () => {
-      mockScreen.gt.xs = true
-      const wrapper = createWrapper({ colClasses: 'col-12 col-md-6' })
-      const cols = wrapper.findAll('[class*="col-"]')
-      expect(cols.length).toBeGreaterThan(0)
-    })
-
-    it('respects maxDisplayed prop', () => {
-      const wrapper = createWrapper({ maxDisplayed: 5 })
-      expect(wrapper.vm.maxDisplayed).toBe(5)
-    })
-  })
+      expect(btn.exists()).toBe(shown)
+      if (shown) expect(btn.props('to')).toBe('/all-items')
+    },
+  )
 })

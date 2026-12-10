@@ -424,116 +424,78 @@ beforeEach(() => {
 })
 
 describe('TemplatePage', () => {
-  it('should mount component properly', () => {
-    const { wrapper } = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should rely on the enabled detail query on mount', async () => {
+  it('uses the detail query data instead of calling loadTemplate', async () => {
     createWrapper()
     await flushPromises()
 
     expect(mockUseTemplate.loadTemplate).not.toHaveBeenCalled()
+    expect(mockUseTemplateItems.loadTemplateItems).toHaveBeenCalledWith(mockTemplate)
   })
 
-  it('should show loading skeleton when template is loading', () => {
+  it('shows the loading skeleton instead of the form while loading', () => {
     const { wrapper } = createWrapper({ isLoading: true })
 
-    const skeletons = wrapper.findAll('.q-skeleton')
-    expect(skeletons.length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.q-skeleton').length).toBeGreaterThan(0)
     expect(wrapper.find('form').exists()).toBe(false)
   })
 
-  it('should render edit form when in edit mode', () => {
+  it('renders the edit form with the empty categories state', () => {
     const { wrapper } = createWrapper()
 
     expect(wrapper.find('form').exists()).toBe(true)
-    expect(wrapper.find('.q-input').exists()).toBe(true)
     expect(wrapper.find('.q-select').exists()).toBe(true)
+    expect(wrapper.text()).toContain('No categories yet')
+    expect(wrapper.text()).not.toContain('Read-only access')
   })
 
-  it('should render readonly view when in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
+  it('renders the read-only view instead of the form', () => {
+    const { wrapper } = createWrapper({ isReadOnlyMode: true, hasItems: true })
 
     expect(wrapper.find('form').exists()).toBe(false)
     expect(wrapper.find('.q-input[readonly]').exists()).toBe(true)
-  })
-
-  it('should show correct page title for new template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: true })
-
-    expect(wrapper.text()).toContain('Create template')
-  })
-
-  it('should show correct page title for read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    expect(wrapper.text()).toContain('View Template')
-  })
-
-  it('should show correct page title for edit mode', () => {
-    const { wrapper } = createWrapper()
-
-    expect(wrapper.text()).toContain('Template')
-  })
-
-  it('should show read-only banner when in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
+    expect(wrapper.find('.q-chip').exists()).toBe(true)
     expect(wrapper.text()).toContain('Read-only access')
   })
 
-  it('should not show read-only banner when not in read-only mode', () => {
-    const { wrapper } = createWrapper()
+  it.each([
+    { title: 'Create template', options: { isNewTemplate: true } },
+    { title: 'View Template', options: { isReadOnlyMode: true } },
+  ])('shows the page title "$title"', ({ title, options }) => {
+    const { wrapper } = createWrapper(options)
 
-    expect(wrapper.text()).not.toContain("You're viewing this template in read-only mode")
+    expect(wrapper.text()).toContain(title)
   })
 
-  it('should show empty state when no items', () => {
-    const { wrapper } = createWrapper()
-
-    expect(wrapper.text()).toContain('No categories yet')
-    expect(wrapper.text()).toContain('Add Your First Category')
-  })
-
-  it('should show categories when items exist', () => {
+  it('renders categories with totals when items exist', () => {
     const { wrapper } = createWrapper({ hasItems: true })
 
-    const categoryComponents = wrapper.findAllComponents(TemplateCategoryStub)
-    expect(categoryComponents.length).toBe(1)
-    expect(wrapper.text()).toContain('Total amount')
+    const categories = wrapper.findAllComponents(TemplateCategoryStub)
+    expect(categories).toHaveLength(1)
+    expect(categories[0]!.props()).toMatchObject({
+      categoryId: 'cat-1',
+      categoryName: 'Food',
+      categoryColor: '#FF5722',
+      currency: 'USD',
+      readonly: false,
+    })
+    expect(wrapper.text()).toContain('Total across 1 category')
+    expect(wrapper.text()).toContain('USD 500.00')
   })
 
-  it('should show duplicate items warning when duplicates exist', () => {
+  it('shows the duplicate items warning when duplicates exist', () => {
     const { wrapper } = createWrapper({ hasItems: true, hasDuplicates: true })
 
     expect(wrapper.text()).toContain('You have duplicate item names')
   })
 
-  it('should open category selection dialog when add category button is clicked', async () => {
+  it('opens the category selection dialog and adds the selected category', async () => {
     const { wrapper } = createWrapper()
 
-    const addButton = wrapper.find('[data-label="Add Your First Category"]')
-    await addButton.trigger('click')
+    await wrapper.find('[data-label="Add Your First Category"]').trigger('click')
 
     const dialog = wrapper.findComponent(CategorySelectionDialogStub)
     expect(dialog.attributes('data-model-value')).toBe('true')
-  })
 
-  it('should open category selection dialog from empty state', async () => {
-    const { wrapper } = createWrapper()
-
-    const addButton = wrapper.find('[data-label="Add Your First Category"]')
-    await addButton.trigger('click')
-
-    const dialog = wrapper.findComponent(CategorySelectionDialogStub)
-    expect(dialog.attributes('data-model-value')).toBe('true')
-  })
-
-  it('should call addTemplateItem when category is selected', async () => {
-    const { wrapper } = createWrapper()
-
-    const dialog = wrapper.findComponent(CategorySelectionDialogStub)
     await dialog.vm.$emit('category-selected', mockCategories[0])
 
     expect(mockUseTemplateItems.addTemplateItem).toHaveBeenCalledWith(
@@ -542,242 +504,70 @@ describe('TemplatePage', () => {
     )
   })
 
-  it('should navigate back when back button is clicked', async () => {
-    const { wrapper } = createWrapper()
-
-    const backButton = wrapper.find('.q-btn')
-    await backButton.trigger('click')
-
-    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'templates' })
-  })
-
-  it('should show delete dialog when delete button is clicked for existing template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: false, isOwner: true })
-
-    // Delete dialog should be present in the DOM
-    const deleteDialog = wrapper.findComponent({ name: 'DeleteDialog' })
-    expect(deleteDialog.exists()).toBe(true)
-  })
-
-  it('should show share button for existing template when owner', () => {
-    const { wrapper } = createWrapper({ isOwner: true })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(true)
-  })
-
-  it('should not show share button for existing template with edit permission', () => {
-    const { wrapper } = createWrapper({ isOwner: false })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(false)
-  })
-
-  it('should not show share button for new template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: true })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(false)
-  })
-
-  it('should not show share button in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(false)
-  })
-
-  it('should show export button in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    const exportButton = wrapper.find('[data-label="Export"]')
-    expect(exportButton.exists()).toBe(true)
-  })
-
-  it('should not show export button for new template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: true })
-
-    const exportButton = wrapper.find('[data-label="Export"]')
-    expect(exportButton.exists()).toBe(false)
-  })
-
-  it('should open share dialog when share button is clicked', async () => {
-    const { wrapper } = createWrapper({ isOwner: true })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    await shareButton.trigger('click')
-
-    const shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
-    expect(shareDialog.attributes('data-model-value')).toBe('true')
-  })
-
-  it('should close share dialog when template is shared', async () => {
-    const { wrapper } = createWrapper({ isOwner: true })
-
-    const shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
-    await shareDialog.vm.$emit('shared')
-
-    // TanStack Query invalidation handles refetching
-  })
-
-  it('should show save button for new template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: true })
-
-    // The page should render in edit mode with actions
-    expect(wrapper.exists()).toBe(true)
-    expect(wrapper.text()).toContain('Create template')
-  })
-
-  it('should show save button for existing template', () => {
-    const { wrapper } = createWrapper()
-
-    // The page should render in edit mode with actions
-    expect(wrapper.exists()).toBe(true)
-    expect(wrapper.text()).toContain('Template')
-  })
-
-  it('should allow form input interaction', async () => {
-    const { wrapper } = createWrapper()
-
-    const nameInput = wrapper.find('.q-input')
-    expect(nameInput.exists()).toBe(true)
-
-    // Test that setValue can be called without errors
-    await nameInput.setValue('Test Template Name')
-    expect(nameInput.exists()).toBe(true)
-  })
-
-  it('should not save when validation fails', async () => {
-    const { wrapper } = createWrapper()
-    mockUseTemplateItems.isValidForSave.value = false
-    mockUseTemplateItems.hasValidItems.value = false
-
-    const form = wrapper.find('form')
-    await form.trigger('submit')
-
-    expect(mockUseTemplate.createNewTemplateWithItems).not.toHaveBeenCalled()
-    expect(mockUseTemplate.updateExistingTemplateWithItems).not.toHaveBeenCalled()
-  })
-
-  it('should display formatted total amount when items exist', () => {
+  it('forwards item updates, removals and additions from categories', async () => {
     const { wrapper } = createWrapper({ hasItems: true })
 
-    expect(wrapper.text()).toContain('USD 500.00')
-  })
-
-  it('should show correct breadcrumb labels for new template', () => {
-    const { wrapper } = createWrapper({ isNewTemplate: true })
-
-    // Page should show appropriate title for new template
-    expect(wrapper.text()).toContain('Create template')
-  })
-
-  it('should show correct breadcrumb labels for edit template', () => {
-    const { wrapper } = createWrapper()
-
-    // Page should show appropriate title for edit template
-    expect(wrapper.text()).toContain('Template')
-  })
-
-  it('should show correct breadcrumb labels for view template', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    // Page should show appropriate title for view template
-    expect(wrapper.text()).toContain('View Template')
-  })
-
-  it('should handle template loading and populate form', async () => {
-    createWrapper()
-    await flushPromises()
-
-    expect(mockUseTemplate.loadTemplate).not.toHaveBeenCalled()
-    expect(mockUseTemplateItems.loadTemplateItems).toHaveBeenCalledWith(mockTemplate)
-  })
-
-  it('should show duration select options in edit mode', () => {
-    const { wrapper } = createWrapper()
-
-    const durationSelect = wrapper.find('.q-select')
-    expect(durationSelect.exists()).toBe(true)
-  })
-
-  it('should show duration as chip in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    const durationChip = wrapper.find('.q-chip')
-    expect(durationChip.exists()).toBe(true)
-  })
-
-  it('should show save button in edit mode', () => {
-    const { wrapper } = createWrapper()
-
-    // The page should be in edit mode with save functionality
-    expect(wrapper.exists()).toBe(true)
-    expect(wrapper.find('form').exists()).toBe(true)
-  })
-
-  it('should show category count chip when items exist', () => {
-    const { wrapper } = createWrapper({ hasItems: true })
-
-    // Should show category information with items
-    expect(wrapper.text()).toContain('Total amount')
-    expect(wrapper.text()).toContain('Total across 1 category')
-  })
-
-  it('should handle template item updates', async () => {
-    const { wrapper } = createWrapper({ hasItems: true })
-
-    const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
-    await categoryComponent.vm.$emit('update-item', 'item-1', { name: 'Updated Item' })
+    const category = wrapper.findComponent(TemplateCategoryStub)
+    await category.vm.$emit('update-item', 'item-1', { name: 'Updated Item' })
+    await category.vm.$emit('remove-item', 'item-1')
+    await category.vm.$emit('add-item', 'cat-1', '#FF5722', { name: 'Rent', amount: 900 })
 
     expect(mockUseTemplateItems.updateTemplateItem).toHaveBeenCalledWith('item-1', {
       name: 'Updated Item',
     })
-  })
-
-  it('should handle template item removal', async () => {
-    const { wrapper } = createWrapper({ hasItems: true })
-
-    const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
-    await categoryComponent.vm.$emit('remove-item', 'item-1')
-
     expect(mockUseTemplateItems.removeTemplateItemWithUndo).toHaveBeenCalledWith('item-1')
-  })
-
-  it('should handle adding new template item', async () => {
-    const { wrapper } = createWrapper({ hasItems: true })
-
-    const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
-    await categoryComponent.vm.$emit('add-item', 'cat-1', '#FF5722', { name: 'Rent', amount: 900 })
-
     expect(mockUseTemplateItems.addTemplateItem).toHaveBeenCalledWith('cat-1', '#FF5722', {
       name: 'Rent',
       amount: 900,
     })
   })
 
-  it('should show correct singular/plural text for category count', () => {
-    const { wrapper } = createWrapper({ hasItems: true })
+  it('navigates back to the templates list', async () => {
+    const { wrapper } = createWrapper()
 
-    expect(wrapper.text()).toContain('Total across 1 category')
+    await wrapper.find('.q-btn').trigger('click')
+
+    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'templates' })
   })
 
-  it('should pass correct props to category components', () => {
-    const { wrapper } = createWrapper({ hasItems: true })
+  it.each([
+    { name: 'an owner', options: { isOwner: true }, shown: true },
+    { name: 'an edit collaborator', options: { isOwner: false }, shown: false },
+    { name: 'a new template', options: { isNewTemplate: true }, shown: false },
+    { name: 'read-only mode', options: { isReadOnlyMode: true }, shown: false },
+  ])('Share button visibility for $name', ({ options, shown }) => {
+    const { wrapper } = createWrapper(options)
 
-    const categoryComponent = wrapper.findComponent(TemplateCategoryStub)
-    expect(categoryComponent.props('categoryId')).toBe('cat-1')
-    expect(categoryComponent.props('categoryName')).toBe('Food')
-    expect(categoryComponent.props('categoryColor')).toBe('#FF5722')
-    expect(categoryComponent.props('currency')).toBe('USD')
-    expect(categoryComponent.props('readonly')).toBe(false)
+    expect(wrapper.find('[data-label="Share"]').exists()).toBe(shown)
   })
 
-  it('should pass readonly prop correctly in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true, hasItems: true })
+  it.each([
+    { name: 'read-only mode', options: { isReadOnlyMode: true }, shown: true },
+    { name: 'a new template', options: { isNewTemplate: true }, shown: false },
+  ])('Export button visibility for $name', ({ options, shown }) => {
+    const { wrapper } = createWrapper(options)
 
-    // In read-only mode, the view uses TemplateReadOnlyView
-    expect(wrapper.text()).toContain('View Template')
-    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('[data-label="Export"]').exists()).toBe(shown)
+  })
+
+  it('opens the share dialog from the Share action', async () => {
+    const { wrapper } = createWrapper({ isOwner: true })
+
+    await wrapper.find('[data-label="Share"]').trigger('click')
+
+    expect(wrapper.findComponent(ShareTemplateDialogStub).attributes('data-model-value')).toBe(
+      'true',
+    )
+  })
+
+  it('does not save when validation fails', async () => {
+    const { wrapper } = createWrapper()
+    mockUseTemplateItems.isValidForSave.value = false
+    mockUseTemplateItems.hasValidItems.value = false
+
+    await wrapper.find('form').trigger('submit')
+
+    expect(mockUseTemplate.createNewTemplateWithItems).not.toHaveBeenCalled()
+    expect(mockUseTemplate.updateExistingTemplateWithItems).not.toHaveBeenCalled()
   })
 })

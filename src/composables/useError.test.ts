@@ -243,12 +243,13 @@ describe('side effects', () => {
     )
   })
 
-  it('does not log when log option is false', () => {
+  it('does not log or notify when both options are false', () => {
     const { handleError } = useError()
 
     handleError('AUTH.INIT_FAILED', new Error('test'), undefined, { log: false, notify: false })
 
     expect(consoleErrorSpy).not.toHaveBeenCalled()
+    expect(mockShowError).not.toHaveBeenCalled()
   })
 
   it('shows notification when notify option is true', () => {
@@ -259,14 +260,6 @@ describe('side effects', () => {
     expect(mockShowError).toHaveBeenCalledWith(
       "We couldn't start the sign-in process. Please try again or check your connection.",
     )
-  })
-
-  it('does not show notification when notify option is false', () => {
-    const { handleError } = useError()
-
-    handleError('AUTH.INIT_FAILED', new Error('test'), undefined, { notify: false, log: false })
-
-    expect(mockShowError).not.toHaveBeenCalled()
   })
 
   it('throws error when throw option is true', () => {
@@ -307,39 +300,6 @@ describe('side effects', () => {
 
     expect(mockShowError).toHaveBeenCalled()
     expect(consoleErrorSpy).toHaveBeenCalled()
-  })
-})
-
-describe('return value', () => {
-  it('always returns formatted message string', () => {
-    const { handleError } = useError()
-
-    const result = handleError('AUTH.INIT_FAILED', new Error('test'), undefined, {
-      notify: false,
-      log: false,
-    })
-
-    expect(typeof result).toBe('string')
-    expect(result.length).toBeGreaterThan(0)
-  })
-
-  it('returns consistent message format across scenarios', () => {
-    const { handleError } = useError()
-
-    const result1 = handleError('AUTH.INIT_FAILED', new Error('test'), undefined, {
-      notify: false,
-      log: false,
-    })
-    const result2 = handleError(
-      'AUTH.INIT_FAILED',
-      'string error',
-      { userId: '123' },
-      { notify: false, log: false },
-    )
-
-    // Both should start with the same base message
-    expect(result1).toContain("We couldn't start the sign-in process")
-    expect(result2).toContain("We couldn't start the sign-in process")
   })
 })
 

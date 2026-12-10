@@ -21,14 +21,6 @@ const renderComponent = (props: SectionHeaderProps) => {
 }
 
 describe('SectionHeader', () => {
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      icon: 'eva-list-outline',
-      title: 'Test Section',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should render icon and title', () => {
     const wrapper = renderComponent({
       icon: 'eva-list-outline',
@@ -37,44 +29,17 @@ describe('SectionHeader', () => {
     expect(wrapper.text()).toContain('Test Section')
   })
 
-  it('should use default heading level h2', () => {
+  it.each([
+    [undefined, 'h2', 'text-h6'],
+    ['h1', 'h1', 'text-h4'],
+    ['h4', 'h4', 'text-subtitle1'],
+  ] as const)('should render heading level %s as %s with %s', (headingLevel, tag, className) => {
     const wrapper = renderComponent({
       icon: 'eva-list-outline',
       title: 'Test Section',
+      ...(headingLevel ? { headingLevel } : {}),
     })
-    const heading = wrapper.find('h2')
-    expect(heading.exists()).toBe(true)
-    expect(heading.classes()).toContain('text-h6')
-  })
-
-  it('should render custom heading level', () => {
-    const wrapper = renderComponent({
-      icon: 'eva-list-outline',
-      title: 'Test Section',
-      headingLevel: 'h3',
-    })
-    const heading = wrapper.find('h3')
-    expect(heading.exists()).toBe(true)
-  })
-
-  it('should apply correct heading class for h1', () => {
-    const wrapper = renderComponent({
-      icon: 'eva-list-outline',
-      title: 'Test Section',
-      headingLevel: 'h1',
-    })
-    const heading = wrapper.find('h1')
-    expect(heading.classes()).toContain('text-h4')
-  })
-
-  it('should apply correct heading class for h4', () => {
-    const wrapper = renderComponent({
-      icon: 'eva-list-outline',
-      title: 'Test Section',
-      headingLevel: 'h4',
-    })
-    const heading = wrapper.find('h4')
-    expect(heading.classes()).toContain('text-subtitle1')
+    expect(wrapper.find(tag).classes()).toContain(className)
   })
 
   it('should apply custom spacing', () => {
@@ -85,14 +50,5 @@ describe('SectionHeader', () => {
     })
     const container = wrapper.find('.row')
     expect(container.classes()).toContain('q-mb-lg')
-  })
-
-  it('should use custom icon size', () => {
-    const wrapper = renderComponent({
-      icon: 'eva-list-outline',
-      title: 'Test Section',
-      iconSize: '32px',
-    })
-    expect(wrapper.props('iconSize')).toBe('32px')
   })
 })

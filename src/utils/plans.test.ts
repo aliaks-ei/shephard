@@ -53,386 +53,139 @@ describe('plans utils', () => {
     })
   })
 
+  // System time is 2024-06-15.
+  const createMockPlan = (
+    startDate: string,
+    endDate: string,
+    status: 'active' | 'cancelled' = 'active',
+    permissionLevel?: string,
+  ): Plan & { permission_level?: string } => ({
+    id: 'test-plan',
+    name: 'Test Plan',
+    start_date: startDate,
+    end_date: endDate,
+    status,
+    owner_id: 'user-1',
+    currency: 'USD',
+    created_at: '2024-01-01T00:00:00Z',
+    updated_at: '2024-01-01T00:00:00Z',
+    total: 0,
+    template_id: '',
+    ...(permissionLevel !== undefined && { permission_level: permissionLevel }),
+  })
+
+  const cancelledPlan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled')
+  const completedPlan = createMockPlan('2024-05-01', '2024-05-31')
+  const pendingPlan = createMockPlan('2024-06-20', '2024-06-30')
+  const activePlan = createMockPlan('2024-06-10', '2024-06-20')
+
   describe('getPlanStatus', () => {
-    const createMockPlan = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-    ): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status,
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
+    it.each([
+      ['cancelled', cancelledPlan, 'cancelled'],
+      ['future', pendingPlan, 'pending'],
+      ['current', activePlan, 'active'],
+      ['past', completedPlan, 'completed'],
+      ['starting today', createMockPlan('2024-06-15', '2024-06-30'), 'active'],
+      ['ending today', createMockPlan('2024-06-01', '2024-06-15'), 'active'],
+    ] as const)('returns the status for a %s plan', (_name, plan, expected) => {
+      expect(getPlanStatus(plan)).toBe(expected)
+    })
+  })
+
+  describe('status presentation', () => {
+    it.each([
+      ['cancelled', cancelledPlan, 'red', 'eva-close-circle-outline'],
+      ['completed', completedPlan, 'grey', 'eva-checkmark-circle-outline'],
+      ['pending', pendingPlan, 'orange', 'eva-clock-outline'],
+      ['active', activePlan, 'green', 'eva-play-circle-outline'],
+    ] as const)('uses %s color and icon', (_name, plan, color, icon) => {
+      expect(getStatusColor(plan)).toBe(color)
+      expect(getStatusIcon(plan)).toBe(icon)
     })
 
-    it('should return "cancelled" for cancelled plans', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-30', 'cancelled')
-      expect(getPlanStatus(plan)).toBe('cancelled')
-    })
-
-    it('should return "pending" for future plans', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getPlanStatus(plan)).toBe('pending')
-    })
-
-    it('should return "active" for current plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(getPlanStatus(plan)).toBe('active')
-    })
-
-    it('should return "completed" for past plans', () => {
-      const plan = createMockPlan('2024-05-01', '2024-05-31')
-      expect(getPlanStatus(plan)).toBe('completed')
-    })
-
-    it('should return "active" for plan starting today', () => {
-      const plan = createMockPlan('2024-06-15', '2024-06-30')
-      expect(getPlanStatus(plan)).toBe('active')
-    })
-
-    it('should return "active" for plan ending today', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-15')
-      expect(getPlanStatus(plan)).toBe('active')
+    it.each([
+      [cancelledPlan, 'Cancelled'],
+      [completedPlan, 'Completed'],
+      [createMockPlan('2024-06-10', '2024-06-30'), '15 days left'],
+      [createMockPlan('2024-06-01', '2024-06-16'), '1 day left'],
+      [createMockPlan('2024-06-01', '2024-06-15'), 'Ends today'],
+      [pendingPlan, 'Starts in 5 days'],
+      [createMockPlan('2024-06-16', '2024-06-30'), 'Starts in 1 day'],
+    ])('getStatusText returns "%s"', (plan, expected) => {
+      expect(getStatusText(plan)).toBe(expected)
     })
   })
 
   describe('canEditPlan', () => {
-    const createMockPlan = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-      permissionLevel?: string,
-    ): Plan & { permission_level?: string } => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status,
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
-      ...(permissionLevel !== undefined && { permission_level: permissionLevel }),
-    })
-
-    it('should return false if user is not owner and has no edit permission', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(canEditPlan(plan, false)).toBe(false)
-    })
-
-    it('should return false for cancelled plans even if owner', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled')
-      expect(canEditPlan(plan, true)).toBe(false)
-    })
-
-    it('should return false for completed plans even if owner', () => {
-      const plan = createMockPlan('2024-05-01', '2024-05-31')
-      expect(canEditPlan(plan, true)).toBe(false)
-    })
-
-    it('should return true for active plans when user is owner', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(canEditPlan(plan, true)).toBe(true)
-    })
-
-    it('should return true for pending plans when user is owner', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(canEditPlan(plan, true)).toBe(true)
-    })
-
-    it('should return true for active plans when user has edit permission', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'active', 'edit')
-      expect(canEditPlan(plan, false)).toBe(true)
-    })
-
-    it('should return false for cancelled plans even with edit permission', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled', 'edit')
-      expect(canEditPlan(plan, false)).toBe(false)
-    })
-
-    it('should return false for view-only permission', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'active', 'view')
-      expect(canEditPlan(plan, false)).toBe(false)
+    it.each([
+      ['non-owner without permission', activePlan, false, false],
+      ['owner of a cancelled plan', cancelledPlan, true, false],
+      ['owner of a completed plan', completedPlan, true, false],
+      ['owner of an active plan', activePlan, true, true],
+      ['owner of a pending plan', pendingPlan, true, true],
+      [
+        'edit collaborator',
+        createMockPlan('2024-06-10', '2024-06-20', 'active', 'edit'),
+        false,
+        true,
+      ],
+      [
+        'edit collaborator on a cancelled plan',
+        createMockPlan('2024-06-10', '2024-06-20', 'cancelled', 'edit'),
+        false,
+        false,
+      ],
+      [
+        'view collaborator',
+        createMockPlan('2024-06-10', '2024-06-20', 'active', 'view'),
+        false,
+        false,
+      ],
+    ] as const)('returns %s -> %s', (_name, plan, isOwner, expected) => {
+      expect(canEditPlan(plan, isOwner)).toBe(expected)
     })
   })
 
   describe('canAddExpensesToPlan', () => {
-    const createMockPlanWithPermission = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-      permissionLevel?: string,
-    ): Plan & { permission_level?: string } => {
-      const basePlan: Plan = {
-        id: 'test-plan',
-        name: 'Test Plan',
-        start_date: startDate,
-        end_date: endDate,
-        status,
-        owner_id: 'user-1',
-        currency: 'USD',
-        created_at: '2024-01-01T00:00:00Z',
-        updated_at: '2024-01-01T00:00:00Z',
-        total: 0,
-        template_id: '',
-      }
-
-      if (permissionLevel) {
-        return { ...basePlan, permission_level: permissionLevel }
-      }
-
-      return basePlan
-    }
-
-    it('should return false for cancelled plans regardless of ownership', () => {
-      const plan = createMockPlanWithPermission('2024-06-10', '2024-06-20', 'cancelled')
-      expect(canAddExpensesToPlan(plan, true)).toBe(false)
-    })
-
-    it('should return false for completed plans regardless of ownership', () => {
-      const plan = createMockPlanWithPermission('2024-05-01', '2024-05-31')
-      expect(canAddExpensesToPlan(plan, true)).toBe(false)
-    })
-
-    it('should return true for owner on active plans', () => {
-      const plan = createMockPlanWithPermission('2024-06-10', '2024-06-20')
-      expect(canAddExpensesToPlan(plan, true)).toBe(true)
-    })
-
-    it('should return true for non-owner with edit permission', () => {
-      const plan = createMockPlanWithPermission('2024-06-10', '2024-06-20', 'active', 'edit')
-      expect(canAddExpensesToPlan(plan, false)).toBe(true)
-    })
-
-    it('should return false for non-owner with view permission', () => {
-      const plan = createMockPlanWithPermission('2024-06-10', '2024-06-20', 'active', 'view')
-      expect(canAddExpensesToPlan(plan, false)).toBe(false)
-    })
-
-    it('should return false for non-owner without permission level', () => {
-      const plan = createMockPlanWithPermission('2024-06-10', '2024-06-20')
-      expect(canAddExpensesToPlan(plan, false)).toBe(false)
+    it.each([
+      ['owner of a cancelled plan', cancelledPlan, true, false],
+      ['owner of a completed plan', completedPlan, true, false],
+      ['owner of an active plan', activePlan, true, true],
+      [
+        'edit collaborator',
+        createMockPlan('2024-06-10', '2024-06-20', 'active', 'edit'),
+        false,
+        true,
+      ],
+      [
+        'view collaborator',
+        createMockPlan('2024-06-10', '2024-06-20', 'active', 'view'),
+        false,
+        false,
+      ],
+      ['non-owner without permission', activePlan, false, false],
+    ] as const)('returns %s -> %s', (_name, plan, isOwner, expected) => {
+      expect(canAddExpensesToPlan(plan, isOwner)).toBe(expected)
     })
   })
 
-  describe('getDaysRemaining', () => {
-    const createMockPlan = (startDate: string, endDate: string): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status: 'active',
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
+  describe('day counters', () => {
+    it.each([
+      ['pending', pendingPlan, null],
+      ['active', createMockPlan('2024-06-01', '2024-06-20'), 5],
+      ['ending today', createMockPlan('2024-06-01', '2024-06-15'), 0],
+      ['ended yesterday', createMockPlan('2024-06-01', '2024-06-14'), null],
+    ] as const)('getDaysRemaining for a %s plan is %s', (_name, plan, expected) => {
+      expect(getDaysRemaining(plan)).toBe(expected)
     })
 
-    it('should return null for non-active plans', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getDaysRemaining(plan)).toBe(null)
-    })
-
-    it('should return correct days remaining for active plan', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-20')
-      expect(getDaysRemaining(plan)).toBe(5)
-    })
-
-    it('should return 0 for plan ending today', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-15')
-      expect(getDaysRemaining(plan)).toBe(0)
-    })
-
-    it('should not return negative days', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-14')
-      expect(getDaysRemaining(plan)).toBe(null)
-    })
-  })
-
-  describe('getDaysUntilStart', () => {
-    const createMockPlan = (startDate: string, endDate: string): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status: 'active',
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
-    })
-
-    it('should return null for non-pending plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(getDaysUntilStart(plan)).toBe(null)
-    })
-
-    it('should return correct days until start for pending plan', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getDaysUntilStart(plan)).toBe(5)
-    })
-
-    it('should return 0 for plan starting today', () => {
-      const plan = createMockPlan('2024-06-15', '2024-06-30')
-      expect(getDaysUntilStart(plan)).toBe(null)
-    })
-
-    it('should not return negative days', () => {
-      const plan = createMockPlan('2024-06-14', '2024-06-20')
-      expect(getDaysUntilStart(plan)).toBe(null)
-    })
-  })
-
-  describe('getStatusText', () => {
-    const createMockPlan = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-    ): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status,
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
-    })
-
-    it('should return "Cancelled" for cancelled plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled')
-      expect(getStatusText(plan)).toBe('Cancelled')
-    })
-
-    it('should return "Completed" for completed plans', () => {
-      const plan = createMockPlan('2024-05-01', '2024-05-31')
-      expect(getStatusText(plan)).toBe('Completed')
-    })
-
-    it('should return days left for active plan starting and ending in range', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-30')
-      expect(getStatusText(plan)).toBe('15 days left')
-    })
-
-    it('should return days until start for pending plan', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getStatusText(plan)).toBe('Starts in 5 days')
-    })
-
-    it('should return singular day text for 1 day until start', () => {
-      const plan = createMockPlan('2024-06-16', '2024-06-30')
-      expect(getStatusText(plan)).toBe('Starts in 1 day')
-    })
-
-    it('should return "Ends today" for active plan ending today', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-15')
-      expect(getStatusText(plan)).toBe('Ends today')
-    })
-
-    it('should return "1 day left" for active plan with 1 day remaining', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-16')
-      expect(getStatusText(plan)).toBe('1 day left')
-    })
-
-    it('should return days left for active plan', () => {
-      const plan = createMockPlan('2024-06-01', '2024-06-20')
-      expect(getStatusText(plan)).toBe('5 days left')
-    })
-  })
-
-  describe('getStatusColor', () => {
-    const createMockPlan = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-    ): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status,
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
-    })
-
-    it('should return "red" for cancelled plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled')
-      expect(getStatusColor(plan)).toBe('red')
-    })
-
-    it('should return "grey" for completed plans', () => {
-      const plan = createMockPlan('2024-05-01', '2024-05-31')
-      expect(getStatusColor(plan)).toBe('grey')
-    })
-
-    it('should return "orange" for pending plans', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getStatusColor(plan)).toBe('orange')
-    })
-
-    it('should return "green" for active plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(getStatusColor(plan)).toBe('green')
-    })
-  })
-
-  describe('getStatusIcon', () => {
-    const createMockPlan = (
-      startDate: string,
-      endDate: string,
-      status: 'active' | 'cancelled' = 'active',
-    ): Plan => ({
-      id: 'test-plan',
-      name: 'Test Plan',
-      start_date: startDate,
-      end_date: endDate,
-      status,
-      owner_id: 'user-1',
-      currency: 'USD',
-      created_at: '2024-01-01T00:00:00Z',
-      updated_at: '2024-01-01T00:00:00Z',
-      total: 0,
-      template_id: '',
-    })
-
-    it('should return close icon for cancelled plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20', 'cancelled')
-      expect(getStatusIcon(plan)).toBe('eva-close-circle-outline')
-    })
-
-    it('should return checkmark icon for completed plans', () => {
-      const plan = createMockPlan('2024-05-01', '2024-05-31')
-      expect(getStatusIcon(plan)).toBe('eva-checkmark-circle-outline')
-    })
-
-    it('should return clock icon for pending plans', () => {
-      const plan = createMockPlan('2024-06-20', '2024-06-30')
-      expect(getStatusIcon(plan)).toBe('eva-clock-outline')
-    })
-
-    it('should return play icon for active plans', () => {
-      const plan = createMockPlan('2024-06-10', '2024-06-20')
-      expect(getStatusIcon(plan)).toBe('eva-play-circle-outline')
+    it.each([
+      ['active', activePlan, null],
+      ['pending', pendingPlan, 5],
+      ['starting today', createMockPlan('2024-06-15', '2024-06-30'), null],
+      ['started yesterday', createMockPlan('2024-06-14', '2024-06-20'), null],
+    ] as const)('getDaysUntilStart for a %s plan is %s', (_name, plan, expected) => {
+      expect(getDaysUntilStart(plan)).toBe(expected)
     })
   })
 

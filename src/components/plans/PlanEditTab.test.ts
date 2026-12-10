@@ -34,27 +34,7 @@ const renderPlanEditTab = (props: PlanEditTabProps) => {
 }
 
 describe('PlanEditTab', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlanEditTab({
-      form: { name: '', startDate: '', endDate: '' },
-      templateDuration: '',
-      categoryGroups: [],
-      categories: [],
-      totalAmount: 0,
-      currency: 'USD',
-      allExpanded: false,
-      hasDuplicates: false,
-      lastAddedCategoryId: null,
-      setCategoryRef: vi.fn(),
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should emit submit event on form submission', async () => {
+  it('emits submit on form submission', async () => {
     const wrapper = renderPlanEditTab({
       form: { name: 'Test', startDate: '2024-01-01', endDate: '2024-01-31' },
       templateDuration: 'monthly',
@@ -68,31 +48,8 @@ describe('PlanEditTab', () => {
       setCategoryRef: vi.fn(),
     })
 
-    const form = wrapper.find('form')
-    await form.trigger('submit')
+    await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')).toBeTruthy()
-  })
-
-  it('should emit update:form when form changes', () => {
-    const wrapper = renderPlanEditTab({
-      form: { name: '', startDate: '', endDate: '' },
-      templateDuration: '',
-      categoryGroups: [],
-      categories: [],
-      totalAmount: 0,
-      currency: 'USD',
-      allExpanded: false,
-      hasDuplicates: false,
-      lastAddedCategoryId: null,
-      setCategoryRef: vi.fn(),
-    })
-
-    wrapper.vm.$emit('update:form', {
-      name: 'New Name',
-      startDate: '2024-01-01',
-      endDate: '2024-01-31',
-    })
-    expect(wrapper.emitted('update:form')).toBeTruthy()
   })
 })

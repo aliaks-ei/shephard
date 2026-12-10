@@ -134,27 +134,7 @@ describe('PlanItemsTrackingTab', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderPlanItemsTrackingTab({
-      plan: mockPlan,
-      canEdit: true,
-      currency: 'USD',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should display progress bar', () => {
-    const wrapper = renderPlanItemsTrackingTab({
-      plan: mockPlan,
-      canEdit: true,
-      currency: 'USD',
-    })
-
-    const progressBar = wrapper.find('.q-linear-progress')
-    expect(progressBar.exists()).toBe(true)
-  })
-
-  it('should display plan items', () => {
+  it('should display plan items with a progress bar', () => {
     const wrapper = renderPlanItemsTrackingTab({
       plan: mockPlan,
       canEdit: true,
@@ -163,6 +143,7 @@ describe('PlanItemsTrackingTab', () => {
 
     expect(wrapper.text()).toContain('Test Item')
     expect(wrapper.find('.compact-row').exists()).toBe(true)
+    expect(wrapper.find('.q-linear-progress').exists()).toBe(true)
   })
 
   it('should show empty state when no items', () => {
@@ -185,16 +166,5 @@ describe('PlanItemsTrackingTab', () => {
 
     const skeletons = wrapper.findAll('.q-skeleton')
     expect(skeletons.length).toBeGreaterThan(0)
-  })
-
-  it('should emit refresh event', () => {
-    const wrapper = renderPlanItemsTrackingTab({
-      plan: mockPlan,
-      canEdit: true,
-      currency: 'USD',
-    })
-
-    wrapper.vm.$emit('refresh')
-    expect(wrapper.emitted('refresh')).toBeTruthy()
   })
 })

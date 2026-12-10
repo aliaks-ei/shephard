@@ -25,32 +25,16 @@ describe('TemplateBasicInfoSection', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should display template name in readonly mode', () => {
+  it('should show a read-only name and the duration in readonly mode', () => {
     const wrapper = renderComponent({
       modelValue: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
       readonly: true,
     })
-    const nameInput = wrapper.findComponent({ name: 'QInput' })
-    expect(nameInput.exists()).toBe(true)
-    expect(nameInput.props('readonly')).toBe(true)
-  })
-
-  it('should display duration as chip in readonly mode', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
-      readonly: true,
-    })
+    expect(wrapper.findComponent({ name: 'QInput' }).props('readonly')).toBe(true)
     expect(wrapper.text()).toContain('weekly')
   })
 
-  it('should emit update:modelValue when name changes', async () => {
+  it('should emit the new name and clear the name error when the name changes', async () => {
     const wrapper = renderComponent({
       modelValue: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
     })
@@ -62,16 +46,6 @@ describe('TemplateBasicInfoSection', () => {
       duration: string
     }
     expect(emitted.name).toBe('Updated Template')
-  })
-
-  it('should emit clear-name-error when name changes', async () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test Template', duration: 'weekly', currency: 'EUR' },
-      nameError: true,
-      nameErrorMessage: 'Name already exists',
-    })
-    const nameInput = wrapper.findComponent({ name: 'QInput' })
-    await nameInput.vm.$emit('update:modelValue', 'New Name')
     expect(wrapper.emitted('clear-name-error')).toBeTruthy()
   })
 
@@ -89,77 +63,25 @@ describe('TemplateBasicInfoSection', () => {
     expect(emitted.duration).toBe('monthly')
   })
 
-  it('should use default props', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-    })
-    expect(wrapper.props('readonly')).toBe(false)
-    expect(wrapper.props('nameError')).toBe(false)
-    expect(wrapper.props('nameErrorMessage')).toBe('')
-  })
-
-  it('should display name error', () => {
+  it('should show the name error on the name input', () => {
     const wrapper = renderComponent({
       modelValue: { name: '', duration: 'weekly', currency: 'EUR' },
       nameError: true,
       nameErrorMessage: 'Name is required',
     })
-    expect(wrapper.props('nameError')).toBe(true)
-    expect(wrapper.props('nameErrorMessage')).toBe('Name is required')
+    const nameInput = wrapper.findComponent({ name: 'QInput' })
+    expect(nameInput.props('error')).toBe(true)
+    expect(nameInput.props('errorMessage')).toBe('Name is required')
   })
 
-  it('should validate name is required', () => {
+  it('should require a name of at most 100 characters', () => {
     const wrapper = renderComponent({
       modelValue: { name: '', duration: 'weekly', currency: 'EUR' },
     })
     const nameInput = wrapper.findComponent({ name: 'QInput' })
-    const rules = nameInput.props('rules') as Array<(val: string) => boolean | string> | undefined
-    if (rules?.[0]) {
-      expect(rules[0]('')).toBe('Template name is required')
-    }
-  })
-
-  it('should validate name max length', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-    })
-    const nameInput = wrapper.findComponent({ name: 'QInput' })
-    const rules = nameInput.props('rules') as Array<(val: string) => boolean | string> | undefined
-    const longName = 'a'.repeat(101)
-    if (rules?.[0]) {
-      expect(rules[0](longName)).toBe('Template name must be 100 characters or less')
-    }
-  })
-
-  it('should not show rules in readonly mode', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-      readonly: true,
-    })
-    const inputs = wrapper.findAllComponents({ name: 'QInput' })
-    inputs.forEach((input) => {
-      expect(input.props('readonly')).toBe(true)
-    })
-  })
-
-  it('should handle all duration options', () => {
-    const durations = ['weekly', 'monthly', 'yearly']
-    durations.forEach((duration) => {
-      const wrapper = renderComponent({
-        modelValue: { name: 'Test', duration, currency: 'EUR' },
-      })
-      expect(wrapper.props('modelValue').duration).toBe(duration)
-    })
-  })
-
-  it('should not emit update:modelValue in readonly mode', () => {
-    const wrapper = renderComponent({
-      modelValue: { name: 'Test', duration: 'weekly', currency: 'EUR' },
-      readonly: true,
-    })
-    const nameInputs = wrapper.findAllComponents({ name: 'QInput' })
-    nameInputs.forEach((input) => {
-      expect(input.props('readonly')).toBe(true)
-    })
+    const [rule] = nameInput.props('rules') as Array<(val: string) => boolean | string>
+    expect(rule?.('')).toBe('Template name is required')
+    expect(rule?.('a'.repeat(101))).toBe('Template name must be 100 characters or less')
+    expect(rule?.('Groceries')).toBe(true)
   })
 })

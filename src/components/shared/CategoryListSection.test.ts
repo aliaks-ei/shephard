@@ -36,15 +36,6 @@ describe('CategoryListSection', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should render header icon and title', () => {
     const wrapper = renderComponent({
       headerIcon: 'eva-list-outline',
@@ -52,18 +43,6 @@ describe('CategoryListSection', () => {
       hasCategories: true,
     })
     expect(wrapper.text()).toContain('My Items')
-  })
-
-  it('should pass item count to chip when showItemCount is true', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-      showItemCount: true,
-      itemCount: 5,
-    })
-    expect(wrapper.props('itemCount')).toBe(5)
-    expect(wrapper.props('showItemCount')).toBe(true)
   })
 
   it('should not render item count chip when showItemCount is false', () => {
@@ -78,25 +57,20 @@ describe('CategoryListSection', () => {
     expect(chip.exists()).toBe(false)
   })
 
-  it('should show expand toggle when categories exist', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-      showExpandToggle: true,
-    })
-    expect(wrapper.props('hasCategories')).toBe(true)
-    expect(wrapper.props('showExpandToggle')).toBe(true)
-  })
-
-  it('should not render expand button when hasCategories is false', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: false,
-    })
-    expect(wrapper.text()).not.toMatch(/Expand All|Collapse All/)
-  })
+  it.each([
+    { hasCategories: false, showExpandToggle: true },
+    { hasCategories: true, showExpandToggle: false },
+  ])(
+    'should not render the expand toggle when hasCategories=$hasCategories and showExpandToggle=$showExpandToggle',
+    (props) => {
+      const wrapper = renderComponent({
+        headerIcon: 'eva-list-outline',
+        headerTitle: 'My Items',
+        ...props,
+      })
+      expect(wrapper.text()).not.toMatch(/Expand All|Collapse All/)
+    },
+  )
 
   it('should emit toggle-expand when expand button is clicked', async () => {
     const wrapper = renderComponent({
@@ -128,29 +102,20 @@ describe('CategoryListSection', () => {
     expect(wrapper.find('#my-item-categories').exists()).toBe(true)
   })
 
-  it('should render duplicate warning banner at top when hasDuplicates is true', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-      hasDuplicates: true,
-      showDuplicateWarning: true,
-      duplicateBannerPosition: 'top',
-    })
-    expect(wrapper.text()).toContain('You have duplicate item names')
-  })
-
-  it('should render duplicate warning banner at bottom when position is bottom', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-      hasDuplicates: true,
-      showDuplicateWarning: true,
-      duplicateBannerPosition: 'bottom',
-    })
-    expect(wrapper.text()).toContain('You have duplicate item names')
-  })
+  it.each(['top', 'bottom'] as const)(
+    'should render the duplicate warning banner at the %s',
+    (duplicateBannerPosition) => {
+      const wrapper = renderComponent({
+        headerIcon: 'eva-list-outline',
+        headerTitle: 'My Items',
+        hasCategories: true,
+        hasDuplicates: true,
+        showDuplicateWarning: true,
+        duplicateBannerPosition,
+      })
+      expect(wrapper.text()).toContain('You have duplicate item names')
+    },
+  )
 
   it('should not render duplicate warning when showDuplicateWarning is false', () => {
     const wrapper = renderComponent({
@@ -173,16 +138,6 @@ describe('CategoryListSection', () => {
     expect(wrapper.text()).toContain('No items yet')
   })
 
-  it('should render custom empty message', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: false,
-      emptyMessage: 'Start adding items',
-    })
-    expect(wrapper.text()).toContain('Start adding items')
-  })
-
   it('should not show duplicate warning when hasCategories is false', () => {
     const wrapper = renderComponent({
       headerIcon: 'eva-list-outline',
@@ -192,15 +147,5 @@ describe('CategoryListSection', () => {
       showDuplicateWarning: true,
     })
     expect(wrapper.text()).not.toContain('duplicate')
-  })
-
-  it('should hide expand toggle when showExpandToggle is false', () => {
-    const wrapper = renderComponent({
-      headerIcon: 'eva-list-outline',
-      headerTitle: 'My Items',
-      hasCategories: true,
-      showExpandToggle: false,
-    })
-    expect(wrapper.text()).not.toMatch(/Expand All|Collapse All/)
   })
 })

@@ -64,18 +64,6 @@ describe('PlanCategory', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderPlanCategory({
-      categoryId: 'c1',
-      categoryName: 'Food',
-      categoryColor: '#f00',
-      items: mockItems,
-      currency: 'USD',
-      categoryIcon: 'eva-pricetags-outline',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should render header with name, count and subtotal', () => {
     const wrapper = renderPlanCategory({
       categoryId: 'c1',
@@ -89,19 +77,6 @@ describe('PlanCategory', () => {
     expect(wrapper.text()).toContain('Food')
     expect(wrapper.text()).toContain('2')
     expect(wrapper.text()).toContain('USD 150.00')
-  })
-
-  it('should use defaults for optional props', () => {
-    const wrapper = renderPlanCategory({
-      categoryId: 'c1',
-      categoryName: 'Food',
-      categoryColor: '#f00',
-      items: [],
-      currency: 'USD',
-      categoryIcon: 'eva-pricetags-outline',
-    })
-    expect(wrapper.props('readonly')).toBe(false)
-    expect(wrapper.props('defaultExpanded')).toBe(false)
   })
 
   it('should emit add-item with category info and the typed draft', async () => {
@@ -157,20 +132,5 @@ describe('PlanCategory', () => {
 
     await wrapper.find('.rm').trigger('click')
     expect(wrapper.emitted('remove-item')?.[0]).toEqual([mockItems[0]?.id])
-  })
-
-  it('should react to defaultExpanded changes', async () => {
-    const wrapper = renderPlanCategory({
-      categoryId: 'c1',
-      categoryName: 'Food',
-      categoryColor: '#f00',
-      items: mockItems,
-      currency: 'USD',
-      defaultExpanded: false,
-      categoryIcon: 'eva-pricetags-outline',
-    })
-
-    await wrapper.setProps({ defaultExpanded: true })
-    expect(wrapper.props('defaultExpanded')).toBe(true)
   })
 })

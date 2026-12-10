@@ -39,30 +39,14 @@ describe('TemplatesGroup', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should render title', () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-    })
-
-    expect(wrapper.text()).toContain('My Templates')
-  })
-
-  it('should display template count', () => {
+  it('should display the title and template count', () => {
     const templates = [mockTemplate, { ...mockTemplate, id: 'template-2' }]
     const wrapper = renderTemplatesGroup({
       templates,
       title: 'My Templates',
     })
 
+    expect(wrapper.text()).toContain('My Templates')
     expect(wrapper.text()).toContain('2')
   })
 
@@ -76,7 +60,7 @@ describe('TemplatesGroup', () => {
     expect(wrapper.text()).toContain('0')
   })
 
-  it('should emit edit event when child card emits edit', async () => {
+  it('should bubble edit, delete and share events from the template card', async () => {
     const wrapper = renderTemplatesGroup({
       templates: [mockTemplate],
       title: 'My Templates',
@@ -84,50 +68,11 @@ describe('TemplatesGroup', () => {
 
     const templateCard = wrapper.findComponent({ name: 'TemplateCard' })
     await templateCard.vm.$emit('edit', 'template-1')
-    expect(wrapper.emitted('edit')).toBeTruthy()
-    expect(wrapper.emitted('edit')?.[0]).toEqual(['template-1'])
-  })
-
-  it('should emit delete event when child card emits delete', async () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-    })
-
-    const templateCard = wrapper.findComponent({ name: 'TemplateCard' })
     await templateCard.vm.$emit('delete', mockTemplate)
-    expect(wrapper.emitted('delete')).toBeTruthy()
-    expect(wrapper.emitted('delete')?.[0]).toEqual([mockTemplate])
-  })
-
-  it('should emit share event when child card emits share', async () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-    })
-
-    const templateCard = wrapper.findComponent({ name: 'TemplateCard' })
     await templateCard.vm.$emit('share', 'template-1')
-    expect(wrapper.emitted('share')).toBeTruthy()
+
+    expect(wrapper.emitted('edit')?.[0]).toEqual(['template-1'])
+    expect(wrapper.emitted('delete')?.[0]).toEqual([mockTemplate])
     expect(wrapper.emitted('share')?.[0]).toEqual(['template-1'])
-  })
-
-  it('should use default chipColor', () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-    })
-
-    expect(wrapper.props('chipColor')).toBe('primary')
-  })
-
-  it('should use custom chipColor', () => {
-    const wrapper = renderTemplatesGroup({
-      templates: [mockTemplate],
-      title: 'My Templates',
-      chipColor: 'secondary',
-    })
-
-    expect(wrapper.props('chipColor')).toBe('secondary')
   })
 })

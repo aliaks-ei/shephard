@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
 import PlanCardMenu from './PlanCardMenu.vue'
@@ -28,95 +28,32 @@ const renderPlanCardMenu = (props: PlanCardMenuProps) => {
 }
 
 describe('PlanCardMenu', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
+  it.each([
+    { planStatus: 'active', lastAction: 'cancel' },
+    { planStatus: 'pending', lastAction: 'delete' },
+    { planStatus: 'cancelled', lastAction: 'delete' },
+  ] as const)(
+    'offers export, share and $lastAction to the owner of a $planStatus plan',
+    async ({ planStatus, lastAction }) => {
+      const wrapper = renderPlanCardMenu({ canEdit: true, canShare: true, planStatus })
+      const items = wrapper.findAll('.q-item')
+      expect(items).toHaveLength(3)
 
-  it('should mount component properly', () => {
-    const wrapper = renderPlanCardMenu({
-      canEdit: true,
-      canShare: true,
-      planStatus: 'active',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
+      for (const [index, event] of ['export', 'share', lastAction].entries()) {
+        await items[index]?.trigger('click')
+        expect(wrapper.emitted(event)).toBeTruthy()
+      }
+    },
+  )
 
-  it('should have correct props interface', () => {
-    const wrapper = renderPlanCardMenu({
-      canEdit: false,
-      canShare: false,
-      planStatus: 'pending',
-    })
+  it('offers only export when the user cannot edit', () => {
+    const wrapper = renderPlanCardMenu({ canEdit: false, canShare: false, planStatus: 'completed' })
 
-    expect(wrapper.props('canEdit')).toBe(false)
-    expect(wrapper.props('planStatus')).toBe('pending')
-  })
-
-  it('should emit share when share item clicked', async () => {
-    const wrapper = renderPlanCardMenu({ canEdit: true, canShare: true, planStatus: 'active' })
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBeGreaterThan(0)
-    await items[1]?.trigger('click')
-    expect(wrapper.emitted('share')).toBeTruthy()
-  })
-
-  it('should emit export when export item clicked', async () => {
-    const wrapper = renderPlanCardMenu({ canEdit: true, canShare: true, planStatus: 'active' })
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBe(3)
-    await items[0]?.trigger('click')
-    expect(wrapper.emitted('export')).toBeTruthy()
-  })
-
-  it('should show export, share and cancel for owner with active plan', async () => {
-    const wrapper = renderPlanCardMenu({ canEdit: true, canShare: true, planStatus: 'active' })
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBe(3)
-    await items[1]?.trigger('click')
-    expect(wrapper.emitted('share')).toBeTruthy()
-    await items[2]?.trigger('click')
-    expect(wrapper.emitted('cancel')).toBeTruthy()
-  })
-
-  it('should show export, share and delete for owner with pending plan', async () => {
-    const wrapper = renderPlanCardMenu({ canEdit: true, canShare: true, planStatus: 'pending' })
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBe(3)
-    await items[1]?.trigger('click')
-    expect(wrapper.emitted('share')).toBeTruthy()
-    await items[2]?.trigger('click')
-    expect(wrapper.emitted('delete')).toBeTruthy()
-  })
-
-  it('should show export only when canEdit is false', () => {
-    const wrapper = renderPlanCardMenu({
-      canEdit: false,
-      canShare: false,
-      planStatus: 'completed',
-    })
-    expect(wrapper.findAll('.q-item').length).toBe(1)
-  })
-
-  it('should allow delete when plan is cancelled', async () => {
-    const wrapper = renderPlanCardMenu({
-      canEdit: true,
-      canShare: true,
-      planStatus: 'cancelled',
-    })
-    const items = wrapper.findAll('.q-item')
-    expect(items.length).toBe(3)
-    await items[1]?.trigger('click')
-    expect(wrapper.emitted('share')).toBeTruthy()
-    await items[2]?.trigger('click')
-    expect(wrapper.emitted('delete')).toBeTruthy()
+    expect(wrapper.findAll('.q-item')).toHaveLength(1)
   })
 
   it('hides share while retaining edit actions for a collaborator', () => {
-    const wrapper = renderPlanCardMenu({
-      canEdit: true,
-      canShare: false,
-      planStatus: 'active',
-    })
+    const wrapper = renderPlanCardMenu({ canEdit: true, canShare: false, planStatus: 'active' })
 
     expect(wrapper.text()).not.toContain('Share plan')
     expect(wrapper.text()).toContain('Cancel plan')
