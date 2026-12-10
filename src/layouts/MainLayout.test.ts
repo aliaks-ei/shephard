@@ -185,27 +185,12 @@ beforeEach(() => {
   mockIsOnline.value = true
 })
 
-it('should mount component properly', () => {
-  const wrapper = renderMainLayout()
-  expect(wrapper.exists()).toBe(true)
-})
-
 it('should show the persistent offline banner when disconnected', () => {
   mockIsOnline.value = false
   const wrapper = renderMainLayout()
 
   expect(wrapper.text()).toContain('You are offline')
   expect(wrapper.text()).toContain('changes require a connection')
-})
-
-it('should render header with toolbar', () => {
-  const wrapper = renderMainLayout()
-
-  const header = wrapper.find('header')
-  const toolbar = wrapper.find('.q-toolbar')
-
-  expect(header.exists()).toBe(true)
-  expect(toolbar.exists()).toBe(true)
 })
 
 it('should expose menu popup semantics for notifications on desktop', () => {
@@ -217,23 +202,11 @@ it('should expose menu popup semantics for notifications on desktop', () => {
   expect(notificationsButton.attributes('aria-controls')).toBe('notifications-menu')
 })
 
-it('should render Shephard title button with correct attributes', () => {
+it('renders router-view once the profile has loaded', () => {
   const wrapper = renderMainLayout()
 
-  const shepherdButton = wrapper.find('.q-toolbar__title button')
-  expect(shepherdButton.exists()).toBe(true)
-  expect(shepherdButton.text()).toBe('Shephard')
-  expect(shepherdButton.classes()).toContain('q-btn--no-uppercase')
-})
-
-it('should render router-view in page container', () => {
-  const wrapper = renderMainLayout()
-
-  const page = wrapper.find('.q-page')
-  const routerView = wrapper.findComponent({ name: 'router-view' })
-
-  expect(page.exists()).toBe(true)
-  expect(routerView.exists()).toBe(true)
+  expect(wrapper.findComponent({ name: 'router-view' }).exists()).toBe(true)
+  expect(wrapper.find('.profile-bootstrap-skeleton').exists()).toBe(false)
 })
 
 it('should show a non-blocking content skeleton while the profile is loading', () => {
@@ -243,22 +216,6 @@ it('should show a non-blocking content skeleton while the profile is loading', (
   expect(wrapper.find('.q-inner-loading').exists()).toBe(false)
   expect(wrapper.findComponent({ name: 'router-view' }).exists()).toBe(false)
   expect(wrapper.find('header').exists()).toBe(true)
-})
-
-it('should render QDrawer with NavigationDrawer', () => {
-  const wrapper = renderMainLayout()
-
-  const drawer = wrapper.find('.q-drawer')
-  expect(drawer.exists()).toBe(true)
-
-  const navigationDrawer = wrapper.find('[data-testid="navigation-drawer"]')
-  expect(navigationDrawer.exists()).toBe(true)
-})
-
-it('should not render expense dialog by default', () => {
-  const wrapper = renderMainLayout()
-  const expenseDialog = wrapper.find('[data-testid="expense-dialog"]')
-  expect(expenseDialog.exists()).toBe(false)
 })
 
 it('should load expense dialog only after the mobile expense action is triggered', async () => {

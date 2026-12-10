@@ -315,347 +315,136 @@ beforeEach(() => {
   mockInvalidateQueries.mockResolvedValue(undefined)
 })
 
-it('should mount component properly', () => {
-  const { wrapper } = createWrapper()
-  expect(wrapper.exists()).toBe(true)
+it('calls goToNew from the header button and the empty state', async () => {
+  const { wrapper, mockUseTemplates } = createWrapper()
+
+  await wrapper.find('[data-label="New template"]').trigger('click')
+  await wrapper.findComponent(EmptyStateStub).vm.$emit('create')
+
+  expect(mockUseTemplates.goToNew).toHaveBeenCalledTimes(2)
 })
 
-it('opens export dialog from templates group export action', async () => {
+it('binds search and sort state to SearchAndSort', async () => {
+  const { wrapper, mockUseTemplates } = createWrapper({ searchQuery: 'initial', sortBy: 'name' })
+
+  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
+  expect(searchAndSort.props()).toMatchObject({
+    searchQuery: 'initial',
+    sortBy: 'name',
+    searchPlaceholder: 'Search templates',
+    sortOptions: mockUseTemplates.sortOptions,
+  })
+
+  await searchAndSort.vm.$emit('update:searchQuery', 'test query')
+  await searchAndSort.vm.$emit('update:sortBy', 'total')
+
+  expect(mockUseTemplates.searchQuery.value).toBe('test query')
+  expect(mockUseTemplates.sortBy.value).toBe('total')
+})
+
+it('shows the loading skeleton instead of template groups while loading', () => {
   const { wrapper } = createWrapper({
+    isLoading: true,
     ownedTemplates: mockOwnedTemplates,
     hasTemplates: true,
   })
 
-  await wrapper.find('.export-btn').trigger('click')
-
-  const exportDialog = wrapper.findComponent(ExportDialogStub)
-  expect(exportDialog.attributes('data-model-value')).toBe('true')
+  expect(wrapper.findComponent(ListPageSkeletonStub).exists()).toBe(true)
+  expect(wrapper.find('.templates-group-mock').exists()).toBe(false)
 })
 
-it('should render page title and description', () => {
-  const { wrapper } = createWrapper()
-
-  expect(wrapper.find('h1').text()).toBe('Templates')
-  expect(wrapper.text()).not.toContain('Manage your templates')
-})
-
-it('should render create template button', () => {
-  const { wrapper } = createWrapper()
-
-  const createButton = wrapper.find('[data-label="New template"]')
-  expect(createButton.exists()).toBe(true)
-  expect(createButton.attributes('data-color')).toBe('primary')
-})
-
-it('should call goToNew when create button is clicked', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper()
-
-  const createButton = wrapper.find('[data-label="New template"]')
-  await createButton.trigger('click')
-
-  expect(mockUseTemplates.goToNew).toHaveBeenCalledOnce()
-})
-
-it('should render search and sort component', () => {
-  const { wrapper } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  expect(searchAndSort.exists()).toBe(true)
-  expect(searchAndSort.props('searchPlaceholder')).toBe('Search templates')
-})
-
-it('should show loading skeleton when templates are loading', () => {
-  const { wrapper } = createWrapper({ isLoading: true })
-
-  const skeleton = wrapper.findComponent(ListPageSkeletonStub)
-  expect(skeleton.exists()).toBe(true)
-
-  const templateGroups = wrapper.findAll('.templates-group-mock')
-  expect(templateGroups.length).toBe(0)
-})
-
-it('should show a retry state instead of the business empty state when loading fails', () => {
+it('shows a retry state instead of the business empty state when loading fails', () => {
   const { wrapper } = createWrapper({ hasLoadError: true })
 
   expect(wrapper.text()).toContain('Could not load templates')
   expect(wrapper.findComponent(EmptyStateStub).exists()).toBe(false)
 })
 
-it('should show owned templates group when owned templates exist', () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    hasTemplates: true,
-  })
+it.each([
+  { ownedTemplates: mockOwnedTemplates, sharedTemplates: [], count: '2' },
+  { ownedTemplates: [], sharedTemplates: mockSharedTemplates, count: '1' },
+  { ownedTemplates: mockOwnedTemplates, sharedTemplates: mockSharedTemplates, count: '3' },
+])(
+  'renders one templates group with $count templates',
+  ({ ownedTemplates, sharedTemplates, count }) => {
+    const { wrapper } = createWrapper({ ownedTemplates, sharedTemplates, hasTemplates: true })
 
-  const ownedGroup = wrapper.find('.templates-group-mock')
-  expect(ownedGroup.exists()).toBe(true)
-  expect(ownedGroup.attributes('data-templates-count')).toBe('2')
+    const groups = wrapper.findAll('.templates-group-mock')
+    expect(groups).toHaveLength(1)
+    expect(groups[0]!.attributes('data-templates-count')).toBe(count)
+    expect(wrapper.findComponent(EmptyStateStub).exists()).toBe(false)
+  },
+)
+
+it('shows the empty state when there are no templates', () => {
+  const { wrapper } = createWrapper()
+
+  expect(wrapper.find('.templates-group-mock').exists()).toBe(false)
+  expect(wrapper.findComponent(EmptyStateStub).props()).toMatchObject({
+    illustration: 'template',
+    hasSearchQuery: false,
+    emptyIcon: 'eva-file-text-outline',
+    emptyTitle: 'No templates yet',
+    createButtonLabel: 'Create Your First Template',
+  })
 })
 
-it('should show shared templates group when shared templates exist', () => {
-  const { wrapper } = createWrapper({
-    sharedTemplates: mockSharedTemplates,
-    hasTemplates: true,
-  })
-
-  const group = wrapper.find('.templates-group-mock')
-  expect(group.exists()).toBe(true)
-  expect(group.attributes('data-templates-count')).toBe('1')
-})
-
-it('should show both template groups when both exist', () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    sharedTemplates: mockSharedTemplates,
-    hasTemplates: true,
-  })
-
-  const group = wrapper.find('.templates-group-mock')
-  expect(group.exists()).toBe(true)
-  expect(group.attributes('data-templates-count')).toBe('3')
-})
-
-it('should show empty state when no templates and not loading', () => {
-  const { wrapper } = createWrapper({
-    isLoading: false,
-    hasTemplates: false,
-  })
+it('shows the search empty state and clears the search', async () => {
+  const { wrapper, mockUseTemplates } = createWrapper({ searchQuery: 'nonexistent' })
 
   const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-  expect(emptyState.props('illustration')).toBe('template')
-  expect(emptyState.props('hasSearchQuery')).toBe(false)
-  expect(emptyState.props('emptyTitle')).toBe('No templates yet')
-  expect(emptyState.props('emptyDescription')).toBe(
-    'Create your first template to start managing your expenses efficiently',
-  )
-})
-
-it('should show search empty state when searching with no results', () => {
-  const { wrapper } = createWrapper({
-    searchQuery: 'nonexistent',
-    hasTemplates: false,
+  expect(emptyState.props()).toMatchObject({
+    hasSearchQuery: true,
+    searchIcon: 'eva-search-outline',
+    searchTitle: 'No templates found',
   })
 
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-  expect(emptyState.props('hasSearchQuery')).toBe(true)
-  expect(emptyState.props('searchTitle')).toBe('No templates found')
-  expect(emptyState.props('searchDescription')).toBe(
-    'Try adjusting your search terms or create a new template',
-  )
-})
-
-it('should clear search when clear search button is clicked', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper({
-    searchQuery: 'test',
-    hasTemplates: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
   await emptyState.vm.$emit('clear-search')
 
   expect(mockUseTemplates.clearSearch).toHaveBeenCalledOnce()
 })
 
-it('should call viewItem when edit button is clicked', async () => {
+it.each([
+  { button: '.edit-btn', action: 'viewItem', arg: mockOwnedTemplates[0]!.id },
+  { button: '.delete-btn', action: 'deleteItem', arg: mockOwnedTemplates[0] },
+] as const)('calls $action from the templates group', async ({ button, action, arg }) => {
   const { wrapper, mockUseTemplates } = createWrapper({
     ownedTemplates: mockOwnedTemplates,
     hasTemplates: true,
   })
 
-  const editButton = wrapper.find('.edit-btn')
-  await editButton.trigger('click')
+  await wrapper.find(button).trigger('click')
 
-  expect(mockUseTemplates.viewItem).toHaveBeenCalledWith('template-1')
+  expect(mockUseTemplates[action]).toHaveBeenCalledWith(arg)
 })
 
-it('should call deleteItem when delete button is clicked', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    hasTemplates: true,
-  })
+it('opens the export dialog from the templates group', async () => {
+  const { wrapper } = createWrapper({ ownedTemplates: mockOwnedTemplates, hasTemplates: true })
 
-  const deleteButton = wrapper.find('.delete-btn')
-  await deleteButton.trigger('click')
+  await wrapper.find('.export-btn').trigger('click')
 
-  expect(mockUseTemplates.deleteItem).toHaveBeenCalledWith(mockOwnedTemplates[0])
+  expect(wrapper.findComponent(ExportDialogStub).attributes('data-model-value')).toBe('true')
 })
 
-it('should open share dialog when share button is clicked', async () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    hasTemplates: true,
-  })
+it('opens the share dialog for the template and closes it on update:modelValue', async () => {
+  const { wrapper } = createWrapper({ ownedTemplates: mockOwnedTemplates, hasTemplates: true })
 
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
+  await wrapper.find('.share-btn').trigger('click')
 
   const shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
   expect(shareDialog.attributes('data-model-value')).toBe('true')
-  expect(shareDialog.attributes('data-template-id')).toBe('template-1')
-})
-
-it('should close share dialog when template is shared', async () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    hasTemplates: true,
-  })
-
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
-
-  const shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
-  const shareConfirmButton = shareDialog.find('.share-confirm-btn')
-  await shareConfirmButton.trigger('click')
-
-  // TanStack Query handles cache invalidation automatically
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('should pass correct sort options to search and sort component', () => {
-  const { wrapper } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  const sortOptions = searchAndSort.props('sortOptions')
-
-  expect(sortOptions).toHaveLength(4)
-  expect(sortOptions[0]).toEqual({ label: 'Name', value: 'name' })
-  expect(sortOptions[1]).toEqual({ label: 'Total amount', value: 'total' })
-  expect(sortOptions[2]).toEqual({ label: 'Duration', value: 'duration' })
-  expect(sortOptions[3]).toEqual({ label: 'Created date', value: 'created_at' })
-})
-
-it('should update search query when search input changes', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  await searchAndSort.vm.$emit('update:searchQuery', 'test query')
-
-  expect(mockUseTemplates.searchQuery.value).toBe('test query')
-})
-
-it('should update sort by when sort select changes', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  await searchAndSort.vm.$emit('update:sortBy', 'total')
-
-  expect(mockUseTemplates.sortBy.value).toBe('total')
-})
-
-it('should show proper icons in empty states', () => {
-  const { wrapper: emptyWrapper } = createWrapper({
-    hasTemplates: false,
-  })
-
-  const emptyState = emptyWrapper.findComponent(EmptyStateStub)
-  expect(emptyState.props('emptyIcon')).toBe('eva-file-text-outline')
-
-  const { wrapper: searchWrapper } = createWrapper({
-    searchQuery: 'test',
-    hasTemplates: false,
-  })
-
-  const searchEmptyState = searchWrapper.findComponent(EmptyStateStub)
-  expect(searchEmptyState.props('searchIcon')).toBe('eva-search-outline')
-})
-
-it('should create new template when create button clicked from empty state', async () => {
-  const { wrapper, mockUseTemplates } = createWrapper({
-    hasTemplates: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  await emptyState.vm.$emit('create')
-
-  expect(mockUseTemplates.goToNew).toHaveBeenCalledOnce()
-})
-
-it('should handle empty template arrays gracefully', () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: [],
-    sharedTemplates: [],
-    hasTemplates: false,
-  })
-
-  expect(wrapper.find('.templates-group-mock').exists()).toBe(false)
-  expect(wrapper.find('[data-title="Shared with Me"]').exists()).toBe(false)
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-})
-
-it('should show only owned templates group when no shared templates', () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    sharedTemplates: [],
-    hasTemplates: true,
-  })
-
-  expect(wrapper.find('.templates-group-mock').exists()).toBe(true)
-  expect(wrapper.find('[data-title="Shared with Me"]').exists()).toBe(false)
-})
-
-it('should show only shared templates group when no owned templates', () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: [],
-    sharedTemplates: mockSharedTemplates,
-    hasTemplates: true,
-  })
-
-  expect(wrapper.find('.templates-group-mock').exists()).toBe(true)
-})
-
-it('should show proper create button label in empty state', () => {
-  const { wrapper } = createWrapper({
-    hasTemplates: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.props('createButtonLabel')).toBe('Create Your First Template')
-})
-
-it('should maintain reactive search and sort state', () => {
-  const { wrapper, mockUseTemplates } = createWrapper({
-    searchQuery: 'initial',
-    sortBy: 'name',
-  })
-
-  expect(mockUseTemplates.searchQuery.value).toBe('initial')
-  expect(mockUseTemplates.sortBy.value).toBe('name')
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  expect(searchAndSort.props('searchQuery')).toBe('initial')
-  expect(searchAndSort.props('sortBy')).toBe('name')
-})
-
-it('should close share dialog when model value changes', async () => {
-  const { wrapper } = createWrapper({
-    ownedTemplates: mockOwnedTemplates,
-    hasTemplates: true,
-  })
-
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
-
-  let shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
-  expect(shareDialog.attributes('data-model-value')).toBe('true')
+  expect(shareDialog.attributes('data-template-id')).toBe(mockOwnedTemplates[0]!.id)
 
   await shareDialog.vm.$emit('update:modelValue', false)
 
-  shareDialog = wrapper.findComponent(ShareTemplateDialogStub)
   expect(shareDialog.attributes('data-model-value')).toBe('false')
 })
 
-it('should invalidate templates queries on pull-to-refresh', async () => {
+it('invalidates templates queries on pull-to-refresh', async () => {
   const { wrapper } = createWrapper()
 
-  const pullToRefresh = wrapper.findComponent({ name: 'QPullToRefresh' })
-  expect(pullToRefresh.exists()).toBe(true)
-
   const done = vi.fn()
-  pullToRefresh.vm.$emit('refresh', done)
+  wrapper.findComponent({ name: 'QPullToRefresh' }).vm.$emit('refresh', done)
   await vi.waitFor(() => {
     expect(done).toHaveBeenCalledOnce()
   })

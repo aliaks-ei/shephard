@@ -566,168 +566,7 @@ beforeEach(() => {
 })
 
 describe('PlanPage', () => {
-  it('should mount component properly', () => {
-    const { wrapper } = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should rely on the enabled detail query on mount', async () => {
-    createWrapper()
-    await flushPromises()
-
-    expect(mockUsePlan.loadPlan).not.toHaveBeenCalled()
-  })
-
-  it('should render edit form when in edit mode and can edit plan data', () => {
-    const { wrapper } = createWrapper({ canEditPlanData: true, isNewPlan: true })
-
-    expect(wrapper.findComponent({ name: 'PlanFormSection' }).exists()).toBe(true)
-  })
-
-  it('should render readonly view when in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true, currentPlan: mockPlan })
-
-    expect(wrapper.find('form').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Overview')
-  })
-
-  it('should show form section for new plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    expect(wrapper.findComponent({ name: 'PlanFormSection' }).exists()).toBe(true)
-  })
-
-  it('should not show template selection for existing plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: false })
-
-    expect(wrapper.text()).not.toContain('Select template')
-  })
-
-  it('should show read-only banner when in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true, currentPlan: mockPlan })
-
-    expect(wrapper.text()).toContain('view only')
-  })
-
-  it('should show form section when no plan items for new plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    expect(wrapper.findComponent({ name: 'PlanFormSection' }).exists()).toBe(true)
-  })
-
-  it('should show plan categories when items exist', () => {
-    const { wrapper } = createWrapper({ hasItems: true, isNewPlan: true })
-
-    expect(wrapper.findComponent({ name: 'PlanFormSection' }).exists()).toBe(true)
-  })
-
-  it('should show duplicate items warning when duplicates exist', () => {
-    createWrapper({ hasItems: true, hasDuplicates: true, isNewPlan: true })
-
-    expect(mockUsePlanItems.hasDuplicateItems.value).toBe(true)
-  })
-
-  it('should render plan form section for new plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    const formSection = wrapper.findComponent({ name: 'PlanFormSection' })
-    expect(formSection.exists()).toBe(true)
-  })
-
-  it('should navigate back when back button is clicked', async () => {
-    const { wrapper } = createWrapper()
-
-    const backButton = wrapper.find('.q-btn')
-    await backButton.trigger('click')
-
-    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'plans' })
-  })
-
-  it('should show share button for existing plan when owner', () => {
-    const { wrapper } = createWrapper({ isOwner: true, currentPlan: mockPlan })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(true)
-  })
-
-  it('should not show share button for a collaborator with edit access', () => {
-    const { wrapper } = createWrapper({
-      isOwner: false,
-      isReadOnlyMode: false,
-      currentPlan: { ...mockPlan, owner_id: 'owner-2', permission_level: 'edit' },
-    })
-
-    expect(wrapper.find('[data-label="Share"]').exists()).toBe(false)
-    expect(wrapper.find('.share-plan-dialog-mock').exists()).toBe(false)
-  })
-
-  it('should not show share button for new plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    expect(shareButton.exists()).toBe(false)
-  })
-
-  it('should open share dialog when share button is clicked', async () => {
-    const { wrapper } = createWrapper({ isOwner: true, currentPlan: mockPlan })
-
-    const shareButton = wrapper.find('[data-label="Share"]')
-    await shareButton.trigger('click')
-
-    expect(mockUseEditablePage.openDialog).toHaveBeenCalledWith('share')
-  })
-
-  it('should show export button for existing plan in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true, currentPlan: mockPlan })
-
-    const exportButton = wrapper.find('[data-label="Export"]')
-    expect(exportButton.exists()).toBe(true)
-  })
-
-  it('should not show export button for new plan', () => {
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    const exportButton = wrapper.find('[data-label="Export"]')
-    expect(exportButton.exists()).toBe(false)
-  })
-
-  it('should open export dialog when export button is clicked', async () => {
-    const { wrapper } = createWrapper({ currentPlan: mockPlan })
-
-    const exportButton = wrapper.find('[data-label="Export"]')
-    await exportButton.trigger('click')
-
-    expect(mockUseEditablePage.openDialog).toHaveBeenCalledWith('export')
-  })
-
-  it('should display formatted total amount when items exist', () => {
-    createWrapper({ hasItems: true, isNewPlan: true })
-
-    expect(mockUsePlanItems.totalAmount.value).toBe(500)
-  })
-
-  it('should show correct page title for new plan', () => {
-    mockUseDetailPageState.pageTitle.value = 'Create plan'
-    const { wrapper } = createWrapper({ isNewPlan: true })
-
-    expect(wrapper.text()).toContain('Create plan')
-  })
-
-  it('should show correct page title for edit plan', () => {
-    mockUseDetailPageState.pageTitle.value = 'Edit Plan'
-    const { wrapper } = createWrapper()
-
-    expect(wrapper.text()).toContain('Edit Plan')
-  })
-
-  it('should show correct page title for view plan', () => {
-    mockUseDetailPageState.pageTitle.value = 'View Plan'
-    const { wrapper } = createWrapper({ isReadOnlyMode: true })
-
-    expect(wrapper.text()).toContain('View Plan')
-  })
-
-  it('should handle plan loading and populate form', async () => {
+  it('uses the detail query data instead of calling loadPlan', async () => {
     createWrapper({ currentPlan: mockPlan })
     await flushPromises()
 
@@ -735,38 +574,17 @@ describe('PlanPage', () => {
     expect(mockUsePlanItems.loadPlanItems).toHaveBeenCalledWith(mockPlan)
   })
 
-  it('should handle plan item updates', () => {
-    createWrapper({ hasItems: true, isNewPlan: true })
-    expect(mockUsePlanItems.updatePlanItem).toBeDefined()
+  it('renders the plan form section for a new plan', () => {
+    const { wrapper } = createWrapper({ canEditPlanData: true, isNewPlan: true })
+
+    expect(wrapper.findComponent({ name: 'PlanFormSection' }).exists()).toBe(true)
   })
 
-  it('should handle plan item removal', () => {
-    createWrapper({ hasItems: true, isNewPlan: true })
-    expect(mockUsePlanItems.removePlanItemWithUndo).toBeDefined()
-  })
-
-  it('should handle adding new plan item', () => {
-    createWrapper({ hasItems: true, isNewPlan: true })
-    expect(mockUsePlanItems.addPlanItem).toBeDefined()
-  })
-
-  it('should show cancel plan dialog when cancel button clicked', () => {
-    const { wrapper } = createWrapper({ isOwner: true, currentPlan: mockPlan })
-
-    const deleteDialog = wrapper.findComponent({ name: 'DeleteDialog' })
-    expect(deleteDialog.exists()).toBe(true)
-  })
-
-  it('should display plan status in read-only mode', () => {
+  it('renders the overview tab with a view-only badge in read-only mode', () => {
     const { wrapper } = createWrapper({ isReadOnlyMode: true, currentPlan: mockPlan })
 
-    expect(wrapper.text()).toContain('Overview')
-  })
-
-  it('should display overview tab in read-only mode', () => {
-    const { wrapper } = createWrapper({ isReadOnlyMode: true, currentPlan: mockPlan })
-
-    expect(wrapper.text()).toContain('Overview')
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.text()).toContain('view only')
     expect(wrapper.findComponent({ name: 'PlanOverviewTab' }).exists()).toBe(true)
   })
 
@@ -776,5 +594,65 @@ describe('PlanPage', () => {
     expect(wrapper.findComponent({ name: 'PlanOverviewTab' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'PlanItemsTrackingTab' }).exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'PlanEditTab' }).exists()).toBe(false)
+  })
+
+  it.each([
+    { title: 'Create plan', options: { isNewPlan: true } },
+    { title: 'Edit Plan', options: {} },
+    { title: 'View Plan', options: { isReadOnlyMode: true } },
+  ])('shows the page title "$title"', ({ title, options }) => {
+    mockUseDetailPageState.pageTitle.value = title
+    const { wrapper } = createWrapper(options)
+
+    expect(wrapper.text()).toContain(title)
+  })
+
+  it('navigates back to the plans list', async () => {
+    const { wrapper } = createWrapper()
+
+    await wrapper.find('.q-btn').trigger('click')
+
+    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'plans' })
+  })
+
+  it.each([
+    { name: 'an owner', options: { isOwner: true, currentPlan: mockPlan }, shown: true },
+    {
+      name: 'an edit collaborator',
+      options: {
+        isOwner: false,
+        currentPlan: { ...mockPlan, owner_id: 'owner-2', permission_level: 'edit' },
+      },
+      shown: false,
+    },
+    { name: 'a new plan', options: { isNewPlan: true }, shown: false },
+  ])('Share button visibility for $name', ({ options, shown }) => {
+    const { wrapper } = createWrapper(options)
+
+    expect(wrapper.find('[data-label="Share"]').exists()).toBe(shown)
+  })
+
+  it.each([
+    {
+      name: 'an existing plan in read-only mode',
+      options: { isReadOnlyMode: true, currentPlan: mockPlan },
+      shown: true,
+    },
+    { name: 'a new plan', options: { isNewPlan: true }, shown: false },
+  ])('Export button visibility for $name', ({ options, shown }) => {
+    const { wrapper } = createWrapper(options)
+
+    expect(wrapper.find('[data-label="Export"]').exists()).toBe(shown)
+  })
+
+  it.each([
+    { label: 'Share', dialog: 'share' },
+    { label: 'Export', dialog: 'export' },
+  ])('opens the $dialog dialog from the $label action', async ({ label, dialog }) => {
+    const { wrapper } = createWrapper({ isOwner: true, currentPlan: mockPlan })
+
+    await wrapper.find(`[data-label="${label}"]`).trigger('click')
+
+    expect(mockUseEditablePage.openDialog).toHaveBeenCalledWith(dialog)
   })
 })

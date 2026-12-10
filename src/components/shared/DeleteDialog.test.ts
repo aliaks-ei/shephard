@@ -52,21 +52,18 @@ const defaultProps = {
   confirmationMessage: 'Are you sure you want to delete this item?',
 }
 
-it('should render dialog when modelValue is true', () => {
+it('should render the dialog with default labels only when modelValue is true', () => {
   const wrapper = renderComponent(defaultProps)
 
   expect(wrapper.text()).toContain('Delete Item')
   expect(wrapper.text()).toContain('This action cannot be undone.')
   expect(wrapper.text()).toContain('Are you sure you want to delete this item?')
-})
+  expect(wrapper.text()).toContain('Cancel')
+  expect(wrapper.text()).toContain('Delete')
 
-it('should not render dialog when modelValue is false', () => {
-  const wrapper = renderComponent({
-    ...defaultProps,
-    modelValue: false,
-  })
-
-  expect(wrapper.text()).not.toContain('Delete Item')
+  expect(renderComponent({ ...defaultProps, modelValue: false }).text()).not.toContain(
+    'Delete Item',
+  )
 })
 
 it('should render custom button labels', () => {
@@ -107,23 +104,4 @@ it('should disable cancel button when isDeleting is true', () => {
 
   const cancelButton = wrapper.find('button:first-of-type')
   expect(cancelButton.attributes('disabled')).toBeDefined()
-})
-
-it('should pass loading prop to confirm button when isDeleting is true', () => {
-  const wrapper = renderComponent({
-    ...defaultProps,
-    isDeleting: true,
-  })
-
-  // Verify the component renders correctly with loading state
-  expect(wrapper.exists()).toBe(true)
-  // The loading prop is handled by the Quasar stub, so we just verify the component renders
-  expect(wrapper.text()).toContain('Delete')
-})
-
-it('should use default button labels when not provided', () => {
-  const wrapper = renderComponent(defaultProps)
-
-  expect(wrapper.text()).toContain('Cancel')
-  expect(wrapper.text()).toContain('Delete')
 })

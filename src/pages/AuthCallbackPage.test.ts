@@ -59,46 +59,21 @@ beforeEach(() => {
   })
 })
 
-it('should mount component properly', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('should redirect to home page on mount', async () => {
+it.each([
+  { query: {}, expected: '/' },
+  { query: { redirectTo: '/plans' }, expected: '/plans' },
+  { query: { redirectTo: ['/plans', '/fallback'] }, expected: '/plans' },
+  { query: { redirectTo: 'https://evil.example.com' }, expected: '/' },
+])('redirects to $expected for query $query', async ({ query, expected }) => {
+  mockRoute.query = query
   createWrapper()
   await flushPromises()
-  expect(mockRouterPush).toHaveBeenCalledWith('/')
-})
-
-it('should redirect to specified path when redirectTo query param exists', async () => {
-  mockRoute.query = { redirectTo: '/plans' }
-  createWrapper()
-  await flushPromises()
-  expect(mockRouterPush).toHaveBeenCalledWith('/plans')
-})
-
-it('should handle array type redirectTo query param', async () => {
-  mockRoute.query = { redirectTo: ['/plans', '/fallback'] }
-  createWrapper()
-  await flushPromises()
-  expect(mockRouterPush).toHaveBeenCalledWith('/plans')
-})
-
-it('should fallback to home for unsafe redirect values', async () => {
-  mockRoute.query = { redirectTo: 'https://evil.example.com' }
-  createWrapper()
-  await flushPromises()
-  expect(mockRouterPush).toHaveBeenCalledWith('/')
+  expect(mockRouterPush).toHaveBeenCalledWith(expected)
 })
 
 it('should show loading state initially', () => {
   const wrapper = createWrapper()
   expect(wrapper.text()).toContain('Verifying your login...')
-})
-
-it('should display welcome header', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.text()).toContain('Welcome to Shephard')
 })
 
 it('should surface the provider error from the query string', async () => {

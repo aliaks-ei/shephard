@@ -33,32 +33,7 @@ const renderPlanFormSection = (props: PlanFormSectionProps) => {
 }
 
 describe('PlanFormSection', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlanFormSection({
-      form: { name: '', startDate: '', endDate: '' },
-      selectedTemplate: null,
-      selectedTemplateOption: null,
-      templateOptions: [],
-      templatesLoading: false,
-      templateError: false,
-      templateErrorMessage: '',
-      categoryGroups: [],
-      categories: [],
-      totalAmount: 0,
-      currency: 'USD',
-      allExpanded: false,
-      hasDuplicates: false,
-      lastAddedCategoryId: null,
-      setCategoryRef: vi.fn(),
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should emit submit on form submission', async () => {
+  it('emits submit on form submission', async () => {
     const wrapper = renderPlanFormSection({
       form: { name: 'Test', startDate: '2024-01-01', endDate: '2024-01-31' },
       selectedTemplate: null,
@@ -77,8 +52,7 @@ describe('PlanFormSection', () => {
       setCategoryRef: vi.fn(),
     })
 
-    const form = wrapper.find('form')
-    await form.trigger('submit')
+    await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('submit')).toBeTruthy()
   })

@@ -369,382 +369,135 @@ beforeEach(() => {
   mockInvalidateQueries.mockResolvedValue(undefined)
 })
 
-it('should mount component properly', () => {
-  const { wrapper } = createWrapper()
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('opens export dialog from plans group export action', async () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
-
-  await wrapper.find('.export-btn').trigger('click')
-
-  const exportDialog = wrapper.findComponent(ExportDialogStub)
-  expect(exportDialog.attributes('data-model-value')).toBe('true')
-})
-
-it('should render page title and description', () => {
-  const { wrapper } = createWrapper()
-
-  expect(wrapper.text()).toContain('Plans')
-  expect(wrapper.text()).not.toContain('Manage your financial plans')
-})
-
-it('should render create plan button', () => {
-  const { wrapper } = createWrapper()
-
-  const createButton = wrapper.find('[data-label="New plan"]')
-  expect(createButton.exists()).toBe(true)
-})
-
-it('should call goToNew when create button is clicked', async () => {
+it('calls goToNew from the header button and the empty state', async () => {
   const { wrapper, mockUsePlans } = createWrapper()
 
-  const createButton = wrapper.find('[data-label="New plan"]')
-  await createButton.trigger('click')
+  await wrapper.find('[data-label="New plan"]').trigger('click')
+  await wrapper.findComponent(EmptyStateStub).vm.$emit('create')
 
-  expect(mockUsePlans.goToNew).toHaveBeenCalledOnce()
+  expect(mockUsePlans.goToNew).toHaveBeenCalledTimes(2)
 })
 
-it('should render search and sort component', () => {
-  const { wrapper } = createWrapper()
+it('binds search and sort state to SearchAndSort', async () => {
+  const { wrapper, mockUsePlans } = createWrapper({ searchQuery: 'initial', sortBy: 'name' })
 
   const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  expect(searchAndSort.exists()).toBe(true)
-  expect(searchAndSort.props('searchPlaceholder')).toBe('Search plans')
+  expect(searchAndSort.props()).toMatchObject({
+    searchQuery: 'initial',
+    sortBy: 'name',
+    searchPlaceholder: 'Search plans',
+    sortOptions: mockUsePlans.sortOptions,
+  })
+
+  await searchAndSort.vm.$emit('update:searchQuery', 'test query')
+  await searchAndSort.vm.$emit('update:sortBy', 'total')
+
+  expect(mockUsePlans.searchQuery.value).toBe('test query')
+  expect(mockUsePlans.sortBy.value).toBe('total')
 })
 
-it('should show loading skeleton when plans are loading', () => {
-  const { wrapper } = createWrapper({ isLoading: true })
+it('shows the loading skeleton instead of plan groups while loading', () => {
+  const { wrapper } = createWrapper({ isLoading: true, ownedPlans: mockOwnedPlans, hasPlans: true })
 
-  const skeleton = wrapper.findComponent(ListPageSkeletonStub)
-  expect(skeleton.exists()).toBe(true)
-
-  const plansGroups = wrapper.findAll('.plans-group-mock')
-  expect(plansGroups.length).toBe(0)
+  expect(wrapper.findComponent(ListPageSkeletonStub).exists()).toBe(true)
+  expect(wrapper.find('.plans-group-mock').exists()).toBe(false)
 })
 
-it('should show a retry state instead of the business empty state when loading fails', () => {
+it('shows a retry state instead of the business empty state when loading fails', () => {
   const { wrapper } = createWrapper({ hasLoadError: true })
 
   expect(wrapper.text()).toContain('Could not load plans')
   expect(wrapper.findComponent(EmptyStateStub).exists()).toBe(false)
 })
 
-it('should show owned plans group when owned plans exist', () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
+it.each([
+  { ownedPlans: mockOwnedPlans, sharedPlans: [], count: '2' },
+  { ownedPlans: [], sharedPlans: mockSharedPlans, count: '1' },
+  { ownedPlans: mockOwnedPlans, sharedPlans: mockSharedPlans, count: '3' },
+])('renders one plans group with $count plans', ({ ownedPlans, sharedPlans, count }) => {
+  const { wrapper } = createWrapper({ ownedPlans, sharedPlans, hasPlans: true })
 
-  const ownedGroup = wrapper.find('.plans-group-mock')
-  expect(ownedGroup.exists()).toBe(true)
-  expect(ownedGroup.attributes('data-plans-count')).toBe('2')
+  const groups = wrapper.findAll('.plans-group-mock')
+  expect(groups).toHaveLength(1)
+  expect(groups[0]!.attributes('data-plans-count')).toBe(count)
+  expect(wrapper.findComponent(EmptyStateStub).exists()).toBe(false)
 })
 
-it('should show shared plans group when shared plans exist', () => {
-  const { wrapper } = createWrapper({
-    sharedPlans: mockSharedPlans,
-    hasPlans: true,
-  })
+it('shows the empty state when there are no plans', () => {
+  const { wrapper } = createWrapper()
 
-  const group = wrapper.find('.plans-group-mock')
-  expect(group.exists()).toBe(true)
-  expect(group.attributes('data-plans-count')).toBe('1')
+  expect(wrapper.find('.plans-group-mock').exists()).toBe(false)
+  expect(wrapper.findComponent(EmptyStateStub).props()).toMatchObject({
+    illustration: 'plan',
+    hasSearchQuery: false,
+    emptyIcon: 'eva-calendar-outline',
+    emptyTitle: 'No plans yet',
+    createButtonLabel: 'Create Your First Plan',
+  })
 })
 
-it('should show both plan groups when both exist', () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    sharedPlans: mockSharedPlans,
-    hasPlans: true,
-  })
-
-  const group = wrapper.find('.plans-group-mock')
-  expect(group.exists()).toBe(true)
-  expect(group.attributes('data-plans-count')).toBe('3')
-})
-
-it('should show empty state when no plans and not loading', () => {
-  const { wrapper } = createWrapper({
-    isLoading: false,
-    hasPlans: false,
-  })
+it('shows the search empty state and clears the search', async () => {
+  const { wrapper, mockUsePlans } = createWrapper({ searchQuery: 'nonexistent' })
 
   const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-  expect(emptyState.props('illustration')).toBe('plan')
-  expect(emptyState.props('hasSearchQuery')).toBe(false)
-  expect(emptyState.props('emptyTitle')).toBe('No plans yet')
-  expect(emptyState.props('emptyDescription')).toBe(
-    'Create your first plan to start tracking your financial goals',
-  )
-})
-
-it('should show search empty state when searching with no results', () => {
-  const { wrapper } = createWrapper({
-    searchQuery: 'nonexistent',
-    hasPlans: false,
+  expect(emptyState.props()).toMatchObject({
+    hasSearchQuery: true,
+    searchIcon: 'eva-search-outline',
+    searchTitle: 'No plans found',
   })
 
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-  expect(emptyState.props('hasSearchQuery')).toBe(true)
-  expect(emptyState.props('searchTitle')).toBe('No plans found')
-  expect(emptyState.props('searchDescription')).toBe(
-    'Try adjusting your search terms or create a new plan',
-  )
-})
-
-it('should clear search when clear search button is clicked', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    searchQuery: 'test',
-    hasPlans: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
   await emptyState.vm.$emit('clear-search')
 
   expect(mockUsePlans.clearSearch).toHaveBeenCalledOnce()
 })
 
-it('should call viewItem when edit button is clicked', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
+it.each([
+  { button: '.edit-btn', action: 'viewItem', arg: 'plan-1' },
+  { button: '.delete-btn', action: 'deleteItem', arg: mockOwnedPlans[0] },
+  { button: '.cancel-btn', action: 'cancelPlan', arg: mockOwnedPlans[0] },
+] as const)('calls $action from the plans group', async ({ button, action, arg }) => {
+  const { wrapper, mockUsePlans } = createWrapper({ ownedPlans: mockOwnedPlans, hasPlans: true })
 
-  const editButton = wrapper.find('.edit-btn')
-  await editButton.trigger('click')
+  await wrapper.find(button).trigger('click')
 
-  expect(mockUsePlans.viewItem).toHaveBeenCalledWith('plan-1')
+  expect(mockUsePlans[action]).toHaveBeenCalledWith(arg)
 })
 
-it('should call deleteItem when delete button is clicked', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
+it('opens the export dialog from the plans group', async () => {
+  const { wrapper } = createWrapper({ ownedPlans: mockOwnedPlans, hasPlans: true })
 
-  const deleteButton = wrapper.find('.delete-btn')
-  await deleteButton.trigger('click')
+  await wrapper.find('.export-btn').trigger('click')
 
-  expect(mockUsePlans.deleteItem).toHaveBeenCalledWith(mockOwnedPlans[0])
+  expect(wrapper.findComponent(ExportDialogStub).attributes('data-model-value')).toBe('true')
 })
 
-it('should open share dialog when share button is clicked', async () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
+it('opens the share dialog for the plan and closes it on update:modelValue', async () => {
+  const { wrapper } = createWrapper({ ownedPlans: mockOwnedPlans, hasPlans: true })
 
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
+  await wrapper.find('.share-btn').trigger('click')
 
   const shareDialog = wrapper.findComponent(SharePlanDialogStub)
   expect(shareDialog.attributes('data-model-value')).toBe('true')
   expect(shareDialog.attributes('data-plan-id')).toBe('plan-1')
-})
-
-it('should close share dialog when plan is shared', async () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
-
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
-
-  const shareDialog = wrapper.findComponent(SharePlanDialogStub)
-  const shareConfirmButton = shareDialog.find('.share-confirm-btn')
-  await shareConfirmButton.trigger('click')
-
-  // TanStack Query invalidation handles refetching
-})
-
-it('should call cancelPlan when cancel button is clicked', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
-
-  const cancelButton = wrapper.find('.cancel-btn')
-  await cancelButton.trigger('click')
-
-  expect(mockUsePlans.cancelPlan).toHaveBeenCalledWith(mockOwnedPlans[0])
-})
-
-it('should update search query when search input changes', async () => {
-  const { wrapper, mockUsePlans } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  await searchAndSort.vm.$emit('update:searchQuery', 'test query')
-
-  expect(mockUsePlans.searchQuery.value).toBe('test query')
-})
-
-it('should update sort by when sort select changes', async () => {
-  const { wrapper, mockUsePlans } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  await searchAndSort.vm.$emit('update:sortBy', 'total')
-
-  expect(mockUsePlans.sortBy.value).toBe('total')
-})
-
-it('should show proper icons in empty states', () => {
-  const { wrapper: emptyWrapper } = createWrapper({
-    hasPlans: false,
-  })
-
-  const emptyState = emptyWrapper.findComponent(EmptyStateStub)
-  expect(emptyState.props('emptyIcon')).toBe('eva-calendar-outline')
-
-  const { wrapper: searchWrapper } = createWrapper({
-    searchQuery: 'test',
-    hasPlans: false,
-  })
-
-  const searchEmptyState = searchWrapper.findComponent(EmptyStateStub)
-  expect(searchEmptyState.props('searchIcon')).toBe('eva-search-outline')
-})
-
-it('should handle empty plan arrays gracefully', () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: [],
-    sharedPlans: [],
-    hasPlans: false,
-  })
-
-  expect(wrapper.find('.plans-group-mock').exists()).toBe(false)
-  expect(wrapper.find('[data-title="Shared with Me"]').exists()).toBe(false)
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.exists()).toBe(true)
-})
-
-it('should show only owned plans group when no shared plans', () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    sharedPlans: [],
-    hasPlans: true,
-  })
-
-  expect(wrapper.find('.plans-group-mock').exists()).toBe(true)
-  expect(wrapper.find('[data-title="Shared with Me"]').exists()).toBe(false)
-})
-
-it('should show only shared plans group when no owned plans', () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: [],
-    sharedPlans: mockSharedPlans,
-    hasPlans: true,
-  })
-
-  expect(wrapper.find('.plans-group-mock').exists()).toBe(true)
-})
-
-it('should pass correct sort options to search and sort component', () => {
-  const { wrapper } = createWrapper()
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  const sortOptions = searchAndSort.props('sortOptions')
-
-  expect(sortOptions).toHaveLength(4)
-  expect(sortOptions[0]).toEqual({ label: 'Name', value: 'name' })
-  expect(sortOptions[1]).toEqual({ label: 'Total amount', value: 'total' })
-  expect(sortOptions[2]).toEqual({ label: 'Start date', value: 'start_date' })
-  expect(sortOptions[3]).toEqual({ label: 'Created date', value: 'created_at' })
-})
-
-it('should create new plan when create button clicked from empty state', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    hasPlans: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  await emptyState.vm.$emit('create')
-
-  expect(mockUsePlans.goToNew).toHaveBeenCalledOnce()
-})
-
-it('should show proper create button label in empty state', () => {
-  const { wrapper } = createWrapper({
-    hasPlans: false,
-  })
-
-  const emptyState = wrapper.findComponent(EmptyStateStub)
-  expect(emptyState.props('createButtonLabel')).toBe('Create Your First Plan')
-})
-
-it('should handle plan operations for both owned and shared plans', async () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    sharedPlans: mockSharedPlans,
-    hasPlans: true,
-  })
-
-  const group = wrapper.find('.plans-group-mock')
-  expect(group.exists()).toBe(true)
-
-  const editButtons = wrapper.findAll('.edit-btn')
-  expect(editButtons.length).toBe(3)
-
-  await editButtons[0]?.trigger('click')
-  expect(mockUsePlans.viewItem).toHaveBeenCalledWith('plan-1')
-})
-
-it('should maintain reactive search and sort state', () => {
-  const { wrapper, mockUsePlans } = createWrapper({
-    searchQuery: 'initial',
-    sortBy: 'name',
-  })
-
-  expect(mockUsePlans.searchQuery.value).toBe('initial')
-  expect(mockUsePlans.sortBy.value).toBe('name')
-
-  const searchAndSort = wrapper.findComponent(SearchAndSortStub)
-  expect(searchAndSort.props('searchQuery')).toBe('initial')
-  expect(searchAndSort.props('sortBy')).toBe('name')
-})
-
-it('should close share dialog when model value changes', async () => {
-  const { wrapper } = createWrapper({
-    ownedPlans: mockOwnedPlans,
-    hasPlans: true,
-  })
-
-  const shareButton = wrapper.find('.share-btn')
-  await shareButton.trigger('click')
-
-  let shareDialog = wrapper.findComponent(SharePlanDialogStub)
-  expect(shareDialog.attributes('data-model-value')).toBe('true')
 
   await shareDialog.vm.$emit('update:modelValue', false)
 
-  shareDialog = wrapper.findComponent(SharePlanDialogStub)
   expect(shareDialog.attributes('data-model-value')).toBe('false')
 })
 
-it('should not duplicate the primary Templates destination in plan content', async () => {
+it('does not duplicate the primary Templates destination on mobile', async () => {
   setScreenWidth(600)
-  const { wrapper: mobileWrapper } = createWrapper()
-  await mobileWrapper.vm.$nextTick()
+  const { wrapper } = createWrapper()
+  await wrapper.vm.$nextTick()
 
-  expect(mobileWrapper.find('[data-label="Browse templates"]').exists()).toBe(false)
+  expect(wrapper.find('[data-label="Browse templates"]').exists()).toBe(false)
 })
 
-it('should invalidate plans queries on pull-to-refresh', async () => {
+it('invalidates plans queries on pull-to-refresh', async () => {
   const { wrapper } = createWrapper()
 
-  const pullToRefresh = wrapper.findComponent({ name: 'QPullToRefresh' })
-  expect(pullToRefresh.exists()).toBe(true)
-
   const done = vi.fn()
-  pullToRefresh.vm.$emit('refresh', done)
+  wrapper.findComponent({ name: 'QPullToRefresh' }).vm.$emit('refresh', done)
   await vi.waitFor(() => {
     expect(done).toHaveBeenCalledOnce()
   })

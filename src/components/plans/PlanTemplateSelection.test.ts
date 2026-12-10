@@ -55,49 +55,19 @@ const renderPlanTemplateSelection = (props: PlanTemplateSelectionProps) => {
 }
 
 describe('PlanTemplateSelection', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlanTemplateSelection({
+  it('shows the template card only when a template is selected', () => {
+    const empty = renderPlanTemplateSelection({
       modelValue: null,
       templateOptions: [],
       selectedTemplate: null,
     })
-    expect(wrapper.exists()).toBe(true)
-  })
+    expect(empty.find('.template-card').exists()).toBe(false)
 
-  it('should display selected template', () => {
-    const wrapper = renderPlanTemplateSelection({
+    const selected = renderPlanTemplateSelection({
       modelValue: 'template-1',
       templateOptions: [],
       selectedTemplate: mockTemplate,
     })
-
-    const card = wrapper.find('.template-card')
-    expect(card.exists()).toBe(true)
-  })
-
-  it('should emit update when template selected', () => {
-    const wrapper = renderPlanTemplateSelection({
-      modelValue: null,
-      templateOptions: [],
-      selectedTemplate: null,
-    })
-
-    wrapper.vm.$emit('update:modelValue', 'template-1')
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-  })
-
-  it('should emit template-selected event', () => {
-    const wrapper = renderPlanTemplateSelection({
-      modelValue: null,
-      templateOptions: [],
-      selectedTemplate: null,
-    })
-
-    wrapper.vm.$emit('template-selected', 'template-1')
-    expect(wrapper.emitted('template-selected')).toBeTruthy()
+    expect(selected.find('.template-card').exists()).toBe(true)
   })
 })

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ShareEntityDialog from './ShareEntityDialog.vue'
 
+const mutateShare = vi.fn()
 const mutateUnshare = vi.fn()
 const emitNotificationEvent = vi.fn()
 
@@ -13,7 +14,7 @@ vi.mock('src/queries/sharing', () => ({
     isFetching: ref(false),
   }),
   useShareEntityMutation: () => ({
-    mutateAsync: vi.fn(),
+    mutateAsync: mutateShare,
     isPending: ref(false),
   }),
   useUnshareEntityMutation: () => ({
@@ -52,9 +53,11 @@ function createWrapper() {
     global: {
       stubs: {
         ShareDialog: {
-          template:
-            "<button class=\"remove-access\" @click=\"$emit('remove-user-access', 'plan-1', 'user-2')\" />",
-          emits: ['remove-user-access'],
+          template: `<div>
+            <button class="share" @click="$emit('share-with-user', 'plan-1', 'user-2', 'user2@example.com', 'edit')" />
+            <button class="remove-access" @click="$emit('remove-user-access', 'plan-1', 'user-2')" />
+          </div>`,
+          emits: ['share-with-user', 'remove-user-access'],
         },
       },
     },
@@ -64,8 +67,27 @@ function createWrapper() {
 describe('ShareEntityDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mutateShare.mockResolvedValue(undefined)
     mutateUnshare.mockResolvedValue(undefined)
     emitNotificationEvent.mockResolvedValue(undefined)
+  })
+
+  it('shares, notifies the new member and then emits shared', async () => {
+    const wrapper = createWrapper()
+
+    await wrapper.find('.share').trigger('click')
+    await vi.waitFor(() => {
+      expect(wrapper.emitted('shared')).toHaveLength(1)
+    })
+
+    expect(mutateShare).toHaveBeenCalledWith({
+      entityId: 'plan-1',
+      userEmail: 'user2@example.com',
+      permission: 'edit',
+    })
+    expect(emitNotificationEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'plan_shared', targetUserId: 'user-2' }),
+    )
   })
 
   it('revokes access before emitting the removal notification', async () => {

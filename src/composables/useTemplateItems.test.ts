@@ -186,245 +186,108 @@ describe('useTemplateItems', () => {
     })
   })
 
+  const withItems = async (items: Array<{ categoryId: string } & Partial<TemplateItemUI>>) => {
+    const composable = useTemplateItems()
+    items.forEach(({ categoryId }) => composable.addTemplateItem(categoryId, '#FF5722'))
+    items.forEach(({ categoryId: _categoryId, ...updates }, index) => {
+      composable.updateTemplateItem(composable.templateItems.value[index]!.id, updates)
+    })
+    await nextTick()
+    return composable
+  }
+
   describe('hasValidItems', () => {
-    it('should return false for empty items', () => {
-      const composable = useTemplateItems()
-      expect(composable.hasValidItems.value).toBe(false)
-    })
+    it.each([
+      { name: 'empty name', item: { categoryId: 'cat1', name: '', amount: 10 }, valid: false },
+      {
+        name: 'whitespace name',
+        item: { categoryId: 'cat1', name: '   ', amount: 10 },
+        valid: false,
+      },
+      {
+        name: 'missing category',
+        item: { categoryId: '', name: 'Test', amount: 10 },
+        valid: false,
+      },
+      { name: 'zero amount', item: { categoryId: 'cat1', name: 'Test', amount: 0 }, valid: false },
+      {
+        name: 'negative amount',
+        item: { categoryId: 'cat1', name: 'Test', amount: -5 },
+        valid: false,
+      },
+      {
+        name: 'valid item',
+        item: { categoryId: 'cat1', name: 'Lunch', amount: 15.5 },
+        valid: true,
+      },
+    ])('is $valid for $name', async ({ item, valid }) => {
+      const composable = await withItems([item])
 
-    it('should return false for items with empty names', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      const itemId = composable.templateItems.value[0]?.id
-
-      if (!itemId) throw new Error('Item ID not found')
-
-      composable.updateTemplateItem(itemId, {
-        name: '',
-        amount: 10,
-      })
-
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(false)
-    })
-
-    it('should return false for items with whitespace-only names', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      const itemId = composable.templateItems.value[0]?.id
-
-      if (!itemId) throw new Error('Item ID not found')
-
-      composable.updateTemplateItem(itemId, {
-        name: '   ',
-        amount: 10,
-      })
-
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(false)
-    })
-
-    it('should return false for items without categoryId', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      const itemId = composable.templateItems.value[0]?.id
-
-      if (!itemId) throw new Error('Item ID not found')
-
-      composable.updateTemplateItem(itemId, {
-        name: 'Test',
-        categoryId: '',
-        amount: 10,
-      })
-
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(false)
-    })
-
-    it('should return false for items with zero or negative amounts', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      const itemId = composable.templateItems.value[0]?.id
-
-      if (!itemId) throw new Error('Item ID not found')
-
-      composable.updateTemplateItem(itemId, {
-        name: 'Test',
-        amount: 0,
-      })
-
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(false)
-
-      composable.updateTemplateItem(itemId, { amount: -5 })
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(false)
-    })
-
-    it('should return true for valid items', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      const itemId = composable.templateItems.value[0]?.id
-
-      if (!itemId) throw new Error('Item ID not found')
-
-      composable.updateTemplateItem(itemId, {
-        name: 'Lunch',
-        amount: 15.5,
-      })
-
-      await nextTick()
-      expect(composable.hasValidItems.value).toBe(true)
+      expect(composable.hasValidItems.value).toBe(valid)
     })
   })
 
   describe('hasDuplicateItems', () => {
-    it('should return false for empty items', () => {
-      const composable = useTemplateItems()
-      expect(composable.hasDuplicateItems.value).toBe(false)
-    })
+    it.each([
+      {
+        name: 'unique items',
+        names: ['Lunch', 'Bus ticket'],
+        categories: ['cat1', 'cat2'],
+        duplicate: false,
+      },
+      {
+        name: 'same name and category',
+        names: ['Lunch', 'Lunch'],
+        categories: ['cat1', 'cat1'],
+        duplicate: true,
+      },
+      {
+        name: 'different case',
+        names: ['Lunch', 'LUNCH'],
+        categories: ['cat1', 'cat1'],
+        duplicate: true,
+      },
+      {
+        name: 'surrounding whitespace',
+        names: ['Lunch', '  Lunch  '],
+        categories: ['cat1', 'cat1'],
+        duplicate: true,
+      },
+      {
+        name: 'same name in different categories',
+        names: ['Ticket', 'Ticket'],
+        categories: ['cat1', 'cat2'],
+        duplicate: false,
+      },
+      { name: 'empty names', names: ['', ''], categories: ['cat1', 'cat1'], duplicate: false },
+    ])('is $duplicate for $name', async ({ names, categories, duplicate }) => {
+      const composable = await withItems(
+        names.map((name, index) => ({ categoryId: categories[index]!, name })),
+      )
 
-    it('should return false for unique items', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat2', '#2196F3')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch' })
-      composable.updateTemplateItem(itemId2, { name: 'Bus ticket' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(false)
-    })
-
-    it('should return true for duplicate name+category combinations', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat1', '#FF5722')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch' })
-      composable.updateTemplateItem(itemId2, { name: 'Lunch' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(true)
-    })
-
-    it('should be case insensitive for duplicate detection', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat1', '#FF5722')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch' })
-      composable.updateTemplateItem(itemId2, { name: 'LUNCH' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(true)
-    })
-
-    it('should ignore whitespace in duplicate detection', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat1', '#FF5722')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch' })
-      composable.updateTemplateItem(itemId2, { name: '  Lunch  ' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(true)
-    })
-
-    it('should allow same name in different categories', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat2', '#2196F3')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Ticket' })
-      composable.updateTemplateItem(itemId2, { name: 'Ticket' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(false)
-    })
-
-    it('should ignore items with empty names or categories', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat1', '#FF5722')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: '' })
-      composable.updateTemplateItem(itemId2, { name: '' })
-
-      await nextTick()
-      expect(composable.hasDuplicateItems.value).toBe(false)
+      expect(composable.hasDuplicateItems.value).toBe(duplicate)
     })
   })
 
   describe('isValidForSave', () => {
-    it('should return false when items are not valid', () => {
-      const composable = useTemplateItems()
-      expect(composable.isValidForSave.value).toBe(false)
-    })
+    it.each([
+      {
+        name: 'duplicates',
+        second: { categoryId: 'cat1', name: 'Lunch', amount: 15 },
+        valid: false,
+      },
+      {
+        name: 'valid unique items',
+        second: { categoryId: 'cat2', name: 'Bus ticket', amount: 3.5 },
+        valid: true,
+      },
+    ])('is $valid with $name', async ({ second, valid }) => {
+      const composable = await withItems([
+        { categoryId: 'cat1', name: 'Lunch', amount: 10 },
+        second,
+      ])
 
-    it('should return false when there are duplicates', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat1', '#FF5722')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch', amount: 10 })
-      composable.updateTemplateItem(itemId2, { name: 'Lunch', amount: 15 })
-
-      await nextTick()
-      expect(composable.isValidForSave.value).toBe(false)
-    })
-
-    it('should return true when items are valid and no duplicates', async () => {
-      const composable = useTemplateItems()
-      composable.addTemplateItem('cat1', '#FF5722')
-      composable.addTemplateItem('cat2', '#2196F3')
-
-      const itemId1 = composable.templateItems.value[0]?.id
-      const itemId2 = composable.templateItems.value[1]?.id
-
-      if (!itemId1 || !itemId2) throw new Error('Item IDs not found')
-
-      composable.updateTemplateItem(itemId1, { name: 'Lunch', amount: 10 })
-      composable.updateTemplateItem(itemId2, { name: 'Bus ticket', amount: 3.5 })
-
-      await nextTick()
-      expect(composable.isValidForSave.value).toBe(true)
+      expect(composable.isValidForSave.value).toBe(valid)
     })
   })
 

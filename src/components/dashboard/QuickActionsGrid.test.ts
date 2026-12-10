@@ -53,40 +53,16 @@ describe('QuickActionsGrid', () => {
     })
   }
 
-  it('renders the component', () => {
+  it('renders the four quick actions with their destinations', () => {
     const wrapper = createWrapper()
-    expect(wrapper.exists()).toBe(true)
-  })
 
-  it('displays the Quick actions title', () => {
-    const wrapper = createWrapper()
     expect(wrapper.text()).toContain('Quick actions')
-  })
-
-  it('renders all four action cards', () => {
-    const wrapper = createWrapper()
-    const cards = wrapper.findAllComponents({ name: 'QCard' })
-    expect(cards.length).toBe(4)
-  })
-
-  it('displays Add Expense action', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.text()).toContain('Add expense')
-  })
-
-  it('displays New Plan action', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.text()).toContain('New plan')
-  })
-
-  it('displays New Template action', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.text()).toContain('New template')
-  })
-
-  it('displays Settings action', () => {
-    const wrapper = createWrapper()
-    expect(wrapper.text()).toContain('Settings')
+    expect(wrapper.findAllComponents({ name: 'QCard' })).toHaveLength(4)
+    for (const label of ['Add expense', 'New plan', 'New template', 'Settings']) {
+      expect(wrapper.text()).toContain(label)
+    }
+    const links = wrapper.findAllComponents({ name: 'QItem' }).map((item) => item.props('to'))
+    expect(links.slice(1)).toEqual(['/plans/new', '/templates/new', '/settings'])
   })
 
   it('emits add-expense event when Add Expense is clicked', async () => {
@@ -103,30 +79,5 @@ describe('QuickActionsGrid', () => {
     expect(items[0]?.props('disable')).toBe(true)
     await items[0]?.trigger('click')
     expect(wrapper.emitted('add-expense')).toBeUndefined()
-  })
-
-  it('navigates to /plans/new when New Plan is clicked', () => {
-    const wrapper = createWrapper()
-    const items = wrapper.findAllComponents({ name: 'QItem' })
-    expect(items[1]?.props('to')).toBe('/plans/new')
-  })
-
-  it('navigates to /templates/new when New Template is clicked', () => {
-    const wrapper = createWrapper()
-    const items = wrapper.findAllComponents({ name: 'QItem' })
-    expect(items[2]?.props('to')).toBe('/templates/new')
-  })
-
-  it('navigates to /settings when Settings is clicked', () => {
-    const wrapper = createWrapper()
-    const items = wrapper.findAllComponents({ name: 'QItem' })
-    expect(items[3]?.props('to')).toBe('/settings')
-  })
-
-  it('renders grid with responsive gutter classes', () => {
-    const wrapper = createWrapper()
-    const grids = wrapper.findAll('.row')
-    const actionGrid = grids.find((g) => g.classes().some((c) => c.startsWith('q-col-gutter')))
-    expect(actionGrid).toBeDefined()
   })
 })

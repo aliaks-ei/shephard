@@ -37,28 +37,11 @@ function createWrapper() {
   })
 }
 
-it('should mount component properly', () => {
+it('renders the email form, separator and Google sign-in inside the login card', () => {
   const wrapper = createWrapper()
-  expect(wrapper.exists()).toBe(true)
-})
+  const card = wrapper.find('.auth-login-card')
 
-it('should render AuthLoginCard', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.find('.auth-login-card').exists()).toBe(true)
-})
-
-it('should render EmailOtpForm component', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.findComponent({ name: 'EmailOtpForm' }).exists()).toBe(true)
-})
-
-it('should render GoogleAuthButton component', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.findComponent({ name: 'GoogleAuthButton' }).exists()).toBe(true)
-})
-
-it('should render separator between auth methods', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.find('.q-separator').exists()).toBe(true)
-  expect(wrapper.text()).toContain('or continue with')
+  expect(card.find('[data-test="email-otp-form"]').exists()).toBe(true)
+  expect(card.find('[data-test="google-auth-button"]').exists()).toBe(true)
+  expect(card.text()).toContain('or continue with')
 })

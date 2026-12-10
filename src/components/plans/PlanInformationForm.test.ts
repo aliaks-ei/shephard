@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { vi, describe, it, expect } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
 import PlanInformationForm from './PlanInformationForm.vue'
@@ -49,86 +49,41 @@ const renderPlanInformationForm = (props: PlanInformationFormProps) => {
 }
 
 describe('PlanInformationForm', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlanInformationForm({
-      modelValue: { name: '', startDate: '', endDate: '' },
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should display current form values', () => {
+  it('displays the current form values', () => {
     const wrapper = renderPlanInformationForm({
       modelValue: { name: 'Test Plan', startDate: '2024-01-01', endDate: '2024-01-31' },
     })
 
-    const inputs = wrapper.findAll('.q-input input')
-    expect((inputs[0]?.element as HTMLInputElement).value).toBe('Test Plan')
-    expect((inputs[1]?.element as HTMLInputElement).value).toBe('2024-01-01')
-    expect((inputs[2]?.element as HTMLInputElement).value).toBe('2024-01-31')
+    const values = wrapper
+      .findAll('.q-input input')
+      .map((input) => (input.element as HTMLInputElement).value)
+    expect(values).toEqual(['Test Plan', '2024-01-01', '2024-01-31'])
   })
 
-  it('should emit update when name changes', async () => {
+  it('emits the updated form when the name changes', async () => {
     const wrapper = renderPlanInformationForm({
       modelValue: { name: '', startDate: '', endDate: '' },
     })
 
-    const inputs = wrapper.findAll('.q-input input')
-    await inputs[0]?.setValue('New Plan')
+    await wrapper.findAll('.q-input input')[0]?.setValue('New Plan')
 
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-    const emitted = wrapper.emitted('update:modelValue') as unknown[][]
-    expect(emitted[0]?.[0]).toEqual({ name: 'New Plan', startDate: '', endDate: '' })
-  })
-
-  it('should emit update when start date changes', async () => {
-    const wrapper = renderPlanInformationForm({
-      modelValue: { name: 'Test', startDate: '', endDate: '' },
+    expect(wrapper.emitted('update:modelValue')?.[0]?.[0]).toEqual({
+      name: 'New Plan',
+      startDate: '',
+      endDate: '',
     })
-
-    const inputs = wrapper.findAll('.q-input input')
-    await inputs[1]?.setValue('2024-01-01')
-
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
   })
 
-  it('should auto-calculate end date when template duration provided', async () => {
+  it('auto-calculates the end date from the template duration', async () => {
     const wrapper = renderPlanInformationForm({
       modelValue: { name: 'Test', startDate: '', endDate: '' },
       templateDuration: 'monthly',
     })
 
-    const inputs = wrapper.findAll('.q-input input')
-    await inputs[1]?.setValue('2024-01-01')
+    await wrapper.findAll('.q-input input')[1]?.setValue('2024-01-01')
 
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
     const emitted = wrapper.emitted('update:modelValue') as unknown[][]
-    const lastEmit = emitted[emitted.length - 1]?.[0] as {
-      name: string
-      startDate: string
-      endDate: string
-    }
+    const lastEmit = emitted.at(-1)?.[0] as { endDate: string }
     expect(lastEmit.endDate).toBeTruthy()
-  })
-
-  it('should use default props', () => {
-    const wrapper = renderPlanInformationForm({
-      modelValue: { name: '', startDate: '', endDate: '' },
-    })
-
-    expect(wrapper.props('templateDuration')).toBe('')
-    expect(wrapper.props('readonly')).toBe(false)
-  })
-
-  it('should respect readonly prop', () => {
-    const wrapper = renderPlanInformationForm({
-      modelValue: { name: 'Test', startDate: '2024-01-01', endDate: '2024-01-31' },
-      readonly: true,
-    })
-
-    expect(wrapper.props('readonly')).toBe(true)
   })
 })

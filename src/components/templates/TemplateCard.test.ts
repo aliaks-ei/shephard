@@ -61,47 +61,14 @@ describe('TemplateCard', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderTemplateCard({
-      template: mockTemplate,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should have correct props', () => {
-    const wrapper = renderTemplateCard({
-      template: mockTemplate,
-    })
-
-    expect(wrapper.props('template')).toEqual(mockTemplate)
-  })
-
   it('should emit edit event when card is clicked', async () => {
     const wrapper = renderTemplateCard({
       template: mockTemplate,
     })
 
-    const clickableItem = wrapper.find('.q-item')
-    if (clickableItem.exists()) {
-      await clickableItem.trigger('click')
-      expect(wrapper.emitted('edit')).toBeTruthy()
-      expect(wrapper.emitted('edit')?.[0]).toEqual([mockTemplate.id])
-    } else {
-      // Fallback: directly emit the event for testing
-      wrapper.vm.$emit('edit', mockTemplate.id)
-      expect(wrapper.emitted('edit')).toBeTruthy()
-    }
-  })
+    await wrapper.find('.q-item').trigger('click')
 
-  it('should emit share event when menu emits share', () => {
-    const wrapper = renderTemplateCard({
-      template: mockTemplate,
-    })
-
-    // Since the menu is stubbed, we test the forwarding behavior directly
-    wrapper.vm.$emit('share', mockTemplate.id)
-    expect(wrapper.emitted('share')).toBeTruthy()
-    expect(wrapper.emitted('share')?.[0]).toEqual([mockTemplate.id])
+    expect(wrapper.emitted('edit')?.[0]).toEqual([mockTemplate.id])
   })
 
   it('should not allow a collaborator to share from the card menu', async () => {
@@ -120,91 +87,14 @@ describe('TemplateCard', () => {
     expect(menu.props('canShare')).toBe(false)
   })
 
-  it('should emit export event when menu emits export', () => {
-    const wrapper = renderTemplateCard({
-      template: mockTemplate,
-    })
+  it.each([
+    [false, 'formatCurrency', 'formatCurrencyPrivate'],
+    [true, 'formatCurrencyPrivate', 'formatCurrency'],
+  ] as const)('with privacy mode %s formats amounts with %s', (privacy, used, unused) => {
+    renderTemplateCard({ template: mockTemplate }, privacy)
 
-    wrapper.vm.$emit('export', mockTemplate.id)
-    expect(wrapper.emitted('export')).toBeTruthy()
-    expect(wrapper.emitted('export')?.[0]).toEqual([mockTemplate.id])
-  })
-
-  it('should emit delete event when menu emits delete', () => {
-    const wrapper = renderTemplateCard({
-      template: mockTemplate,
-    })
-
-    // Since the menu is stubbed, we test the forwarding behavior directly
-    wrapper.vm.$emit('delete', mockTemplate)
-    expect(wrapper.emitted('delete')).toBeTruthy()
-    expect(wrapper.emitted('delete')?.[0]).toEqual([mockTemplate])
-  })
-
-  it('should handle template without permission level', () => {
-    const templateWithoutPermission = { ...mockTemplate }
-    delete templateWithoutPermission.permission_level
-
-    const wrapper = renderTemplateCard({
-      template: templateWithoutPermission,
-    })
-
-    expect(wrapper.props('template')).toEqual(templateWithoutPermission)
-  })
-
-  it('should handle template that is not shared', () => {
-    const notSharedTemplate = { ...mockTemplate, is_shared: false }
-
-    const wrapper = renderTemplateCard({
-      template: notSharedTemplate,
-    })
-
-    expect(wrapper.props('template')).toEqual(notSharedTemplate)
-  })
-
-  it('should handle different template properties', () => {
-    const differentTemplate = {
-      ...mockTemplate,
-      id: 'template-2',
-      name: 'Different Template',
-      currency: 'EUR',
-      total: 200,
-      duration: '2 hours',
-    }
-
-    const wrapper = renderTemplateCard({
-      template: differentTemplate,
-    })
-
-    expect(wrapper.props('template')).toEqual(differentTemplate)
-  })
-
-  it('should display real amount when privacy mode is disabled', () => {
-    vi.clearAllMocks()
-
-    renderTemplateCard(
-      {
-        template: mockTemplate,
-      },
-      false,
-    )
-
-    expect(vi.mocked(currencyUtils.formatCurrency)).toHaveBeenCalled()
-    expect(vi.mocked(currencyUtils.formatCurrencyPrivate)).not.toHaveBeenCalled()
-  })
-
-  it('should display masked amount when privacy mode is enabled', () => {
-    vi.clearAllMocks()
-
-    renderTemplateCard(
-      {
-        template: mockTemplate,
-      },
-      true,
-    )
-
-    expect(vi.mocked(currencyUtils.formatCurrencyPrivate)).toHaveBeenCalled()
-    expect(vi.mocked(currencyUtils.formatCurrency)).not.toHaveBeenCalled()
+    expect(vi.mocked(currencyUtils[used])).toHaveBeenCalled()
+    expect(vi.mocked(currencyUtils[unused])).not.toHaveBeenCalled()
   })
 
   it('shows the duration and item count instead of a Total amount caption', () => {
@@ -215,13 +105,8 @@ describe('TemplateCard', () => {
 
     expect(wrapper.text()).toContain('1 hour, 3 items')
     expect(wrapper.text()).not.toContain('Total amount')
-    expect(wrapper.findAll('.template-card__segment')).toHaveLength(1)
-  })
-
-  it('has no Start plan action', () => {
-    const wrapper = renderTemplateCard({ template: mockTemplate })
-
     expect(wrapper.text()).not.toContain('Start plan')
+    expect(wrapper.findAll('.template-card__segment')).toHaveLength(1)
   })
 
   it('renders a pressable card with the actions button when editable', () => {

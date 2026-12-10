@@ -87,294 +87,102 @@ beforeEach(() => {
   mockTemplateDetailQuery.data.value = null
 })
 
-describe('computed properties', () => {
-  it('identifies new template correctly', () => {
-    mockRoute.value = { name: 'new-template', params: {} }
-
-    const { isNewTemplate } = useTemplate()
-
-    expect(isNewTemplate.value).toBe(true)
-  })
-
-  it('identifies existing template correctly', () => {
-    mockRoute.value = { name: 'template', params: { id: 'template-123' } }
-
-    const { isNewTemplate } = useTemplate()
-
-    expect(isNewTemplate.value).toBe(false)
-  })
-
-  it('extracts route template ID correctly', () => {
-    mockRoute.value = { name: 'template', params: { id: 'template-456' } }
-
-    const { routeTemplateId } = useTemplate()
-
-    expect(routeTemplateId.value).toBe('template-456')
-  })
-
-  it('handles non-string route ID', () => {
-    mockRoute.value = { name: 'template', params: { id: ['array-id'] } }
-
-    const { routeTemplateId } = useTemplate()
-
-    expect(routeTemplateId.value).toBeNull()
-  })
-
-  it('handles missing route ID', () => {
-    mockRoute.value = { name: 'template', params: {} }
-
-    const { routeTemplateId } = useTemplate()
-
-    expect(routeTemplateId.value).toBeNull()
-  })
+const createTemplateData = (overrides: Record<string, unknown> = {}) => ({
+  id: 'template-1',
+  owner_id: 'user-123',
+  name: 'Test Template',
+  duration: 'monthly',
+  total: 1000,
+  currency: 'USD',
+  created_at: '2024-01-01',
+  updated_at: '2024-01-01',
+  template_items: [],
+  ...overrides,
 })
 
-describe('ownership and permissions', () => {
-  it('identifies owner correctly', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
+describe('route state', () => {
+  it.each([
+    { route: { name: 'new-template', params: {} }, isNew: true, id: null },
+    {
+      route: { name: 'template', params: { id: 'template-456' } },
+      isNew: false,
+      id: 'template-456',
+    },
+    { route: { name: 'template', params: { id: ['array-id'] } }, isNew: false, id: null },
+    { route: { name: 'template', params: {} }, isNew: false, id: null },
+  ])(
+    'derives isNewTemplate=$isNew and routeTemplateId=$id from $route.params',
+    ({ route, isNew, id }) => {
+      mockRoute.value = route
 
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
+      const { isNewTemplate, routeTemplateId } = useTemplate()
 
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(true)
-  })
-
-  it('identifies non-owner correctly', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
-
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(false)
-  })
-
-  it('handles missing user profile', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = null
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
-
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(false)
-  })
-
-  it('handles missing current template', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = null
-
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(false)
-  })
+      expect(isNewTemplate.value).toBe(isNew)
+      expect(routeTemplateId.value).toBe(id)
+    },
+  )
 })
 
-describe('read-only mode detection', () => {
-  it('allows editing for template owners', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
+describe('ownership and edit mode', () => {
+  it.each([
+    { name: 'owner', profileId: 'user-123', data: {}, isOwner: true, isEditMode: true },
+    {
+      name: 'edit collaborator',
+      profileId: 'user-123',
+      data: { owner_id: 'user-456', permission_level: 'edit' },
+      isOwner: false,
+      isEditMode: true,
+    },
+    {
+      name: 'view collaborator',
+      profileId: 'user-123',
+      data: { owner_id: 'user-456', permission_level: 'view' },
+      isOwner: false,
+      isEditMode: false,
+    },
+    {
+      name: 'missing user profile',
+      profileId: null,
+      data: { owner_id: 'user-456' },
+      isOwner: false,
+      isEditMode: false,
+    },
+    {
+      name: 'missing template',
+      profileId: 'user-123',
+      data: null,
+      isOwner: false,
+      isEditMode: false,
+    },
+  ])('derives permissions for $name', ({ profileId, data, isOwner, isEditMode }) => {
+    vi.mocked(useUserStore()).userProfile = profileId ? createMockUserProfile(profileId) : null
+    mockTemplateDetailQuery.data.value = data ? createTemplateData(data) : null
 
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
+    const composable = useTemplate()
 
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
+    expect(composable.isOwner.value).toBe(isOwner)
+    expect(composable.isEditMode.value).toBe(isEditMode)
   })
 
-  it('enforces read-only for view permission', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'view',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(false)
-  })
-
-  it('allows editing for edit permission', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'edit',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
-  })
-})
-
-describe('edit mode detection', () => {
   it('enables edit mode for new templates', () => {
     mockRoute.value = { name: 'new-template', params: {} }
 
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
-  })
-
-  it('enables edit mode for template owners', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
-  })
-
-  it('enables edit mode for edit permission', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'edit',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
-  })
-
-  it('disables edit mode for view permission', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'view',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(false)
+    expect(useTemplate().isEditMode.value).toBe(true)
   })
 })
 
 describe('template currency', () => {
   it('uses user preference currency for new templates', () => {
     mockRoute.value = { name: 'new-template', params: {} }
-    const userStore = useUserStore()
+    vi.mocked(useUserStore()).preferences.preferences = createMockPreferences('EUR')
 
-    vi.mocked(userStore).preferences.preferences = createMockPreferences('EUR')
-
-    const { templateCurrency } = useTemplate()
-
-    expect(templateCurrency.value).toBe('EUR')
+    expect(useTemplate().templateCurrency.value).toBe('EUR')
   })
 
   it('uses template currency for existing templates', () => {
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'GBP',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
+    mockTemplateDetailQuery.data.value = createTemplateData({ currency: 'GBP' })
 
-    const { templateCurrency } = useTemplate()
-
-    expect(templateCurrency.value).toBe('GBP')
+    expect(useTemplate().templateCurrency.value).toBe('GBP')
   })
 })
 
@@ -683,106 +491,6 @@ describe('loadTemplate', () => {
   })
 })
 
-describe('reactivity', () => {
-  it('derives owner and currency from current template', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'GBP',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
-
-    const { isOwner, templateCurrency } = useTemplate()
-
-    expect(isOwner.value).toBe(true)
-    expect(templateCurrency.value).toBe('GBP')
-  })
-
-  it('derives owner as false when no template data', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = null
-
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(false)
-  })
-
-  it('derives edit mode from permission level view', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'view',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(false)
-  })
-
-  it('derives edit mode from permission level edit', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-456',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'edit',
-    }
-
-    const { isEditMode } = useTemplate()
-
-    expect(isEditMode.value).toBe(true)
-  })
-
-  it('derives owner from template data', () => {
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    mockTemplateDetailQuery.data.value = {
-      id: 'template-1',
-      owner_id: 'user-123',
-      name: 'Test Template',
-      duration: 'monthly',
-      total: 1000,
-      currency: 'USD',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-    }
-
-    const { isOwner } = useTemplate()
-
-    expect(isOwner.value).toBe(true)
-  })
-})
-
 describe('integration scenarios', () => {
   it('handles complete new template creation workflow', async () => {
     mockRoute.value = { name: 'new-template', params: {} }
@@ -899,38 +607,5 @@ describe('integration scenarios', () => {
       },
       items: newItems,
     })
-  })
-
-  it('handles shared template with view permission', async () => {
-    mockRoute.value = { name: 'template', params: { id: 'shared-template' } }
-
-    const userStore = useUserStore()
-    vi.mocked(userStore).userProfile = createMockUserProfile('user-123')
-
-    const sharedTemplate = {
-      id: 'shared-template',
-      owner_id: 'user-456',
-      name: 'Shared Budget',
-      duration: 'monthly',
-      total: 2000,
-      currency: 'GBP',
-      created_at: '2024-01-01',
-      updated_at: '2024-01-01',
-      template_items: [],
-      permission_level: 'view',
-    } as TemplateWithItems & { permission_level: string }
-
-    mockTemplateDetailQuery.refetch.mockImplementation(() => {
-      mockTemplateDetailQuery.data.value = sharedTemplate
-      return Promise.resolve({ data: sharedTemplate })
-    })
-
-    const { isOwner, isEditMode, templateCurrency, loadTemplate } = useTemplate()
-
-    const loadResult = await loadTemplate()
-    expect(loadResult).toEqual(sharedTemplate)
-    expect(isOwner.value).toBe(false)
-    expect(isEditMode.value).toBe(false)
-    expect(templateCurrency.value).toBe('GBP')
   })
 })

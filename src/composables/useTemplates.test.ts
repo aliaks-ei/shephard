@@ -154,26 +154,6 @@ describe('useTemplates', () => {
     })
   })
 
-  describe('search and filter functionality', () => {
-    it('should update filtered templates when search query changes', async () => {
-      const composable = useTemplates()
-
-      composable.searchQuery.value = 'grocery'
-      await nextTick()
-
-      expect(composable.allFilteredAndSortedItems.value).toBeDefined()
-    })
-
-    it('should update filtered templates when sort option changes', async () => {
-      const composable = useTemplates()
-
-      composable.sortBy.value = 'created_at'
-      await nextTick()
-
-      expect(composable.allFilteredAndSortedItems.value).toBeDefined()
-    })
-  })
-
   describe('navigation functions', () => {
     it('should navigate to new template page', () => {
       const composable = useTemplates()

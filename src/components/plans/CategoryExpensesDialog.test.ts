@@ -180,17 +180,6 @@ describe('CategoryExpensesDialog', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderCategoryExpensesDialog({
-      modelValue: true,
-      category: mockCategory,
-      expenses: [],
-      currency: 'USD',
-      canEdit: false,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should not render when modelValue is false', () => {
     const wrapper = renderCategoryExpensesDialog({
       modelValue: false,
@@ -204,7 +193,7 @@ describe('CategoryExpensesDialog', () => {
     expect(html).not.toContain('Food')
   })
 
-  it('should display category name', () => {
+  it('should display category name and budget summary', () => {
     const wrapper = renderCategoryExpensesDialog({
       modelValue: true,
       category: mockCategory,
@@ -214,17 +203,6 @@ describe('CategoryExpensesDialog', () => {
     })
 
     expect(wrapper.text()).toContain('Food')
-  })
-
-  it('should display budget summary', () => {
-    const wrapper = renderCategoryExpensesDialog({
-      modelValue: true,
-      category: mockCategory,
-      expenses: [],
-      currency: 'USD',
-      canEdit: false,
-    })
-
     expect(wrapper.text()).toContain('Budget')
     expect(wrapper.text()).toContain('Spent')
     expect(wrapper.text()).toContain('USD 500.00')
@@ -266,32 +244,6 @@ describe('CategoryExpensesDialog', () => {
 
     await wrapper.setProps({ hasMoreExpenses: false })
     expect(wrapper.text()).not.toContain('Load more')
-  })
-
-  it('should emit update:modelValue when closed', () => {
-    const wrapper = renderCategoryExpensesDialog({
-      modelValue: true,
-      category: mockCategory,
-      expenses: [],
-      currency: 'USD',
-      canEdit: false,
-    })
-
-    wrapper.vm.$emit('update:modelValue', false)
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-  })
-
-  it('should emit refresh event', () => {
-    const wrapper = renderCategoryExpensesDialog({
-      modelValue: true,
-      category: mockCategory,
-      expenses: [],
-      currency: 'USD',
-      canEdit: false,
-    })
-
-    wrapper.vm.$emit('refresh')
-    expect(wrapper.emitted('refresh')).toBeTruthy()
   })
 
   it('should delete with undo on mobile swipe in expenses tab', async () => {

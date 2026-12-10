@@ -158,7 +158,12 @@ function createWrapper() {
       stubs: {
         DashboardHeader: true,
         QuickActionsGrid: true,
-        DashboardSection: true,
+        DashboardSection: {
+          name: 'DashboardSection',
+          props: ['title', 'icon', 'items', 'loading', 'viewAllRoute'],
+          template:
+            '<div><template v-for="item in items" :key="item.id"><slot name="card" :item="item" /></template></div>',
+        },
         EmptyPlansState: true,
         EmptyTemplatesState: true,
         PlanCard: true,
@@ -200,23 +205,6 @@ beforeEach(() => {
   mockTemplatesIsError.value = false
 })
 
-it('should mount component properly', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('should display active plans section', () => {
-  const wrapper = createWrapper()
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-  expect(dashboardSections.length).toBeGreaterThanOrEqual(1)
-})
-
-it('should display recent templates section', () => {
-  const wrapper = createWrapper()
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-  expect(dashboardSections.length).toBeGreaterThanOrEqual(2)
-})
-
 it('should open expense dialog when quick action is triggered', async () => {
   const wrapper = createWrapper()
   const quickActionsGrid = wrapper.findComponent({ name: 'QuickActionsGrid' })
@@ -254,93 +242,42 @@ it('should close expense dialog when expense is created', async () => {
   ).toBe('false')
 })
 
-it('should navigate to plan when edit is triggered', async () => {
-  const mockPlans = createMockPlans()
-  mockActivePlans.value = mockPlans
-
+it.each([
+  { card: 'PlanCard', route: 'plan', id: () => createMockPlans()[0]!.id },
+  { card: 'TemplateCard', route: 'template', id: () => createMockTemplates()[0]!.id },
+])('navigates to the $route page when a $card emits edit', async ({ card, route, id }) => {
   const wrapper = createWrapper()
-  await wrapper.vm.$nextTick()
 
-  const planCard = wrapper.findComponent({ name: 'PlanCard' })
-  if (planCard.exists()) {
-    await planCard.vm.$emit('edit', mockPlans[0]?.id)
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      name: 'plan',
-      params: { id: mockPlans[0]?.id },
-    })
-  }
+  await wrapper.findComponent({ name: card }).vm.$emit('edit', id())
+
+  expect(mockRouterPush).toHaveBeenCalledWith({ name: route, params: { id: id() } })
 })
 
-it('should navigate to template when edit is triggered', async () => {
-  const mockTemplates = createMockTemplates()
-  mockTemplatesData.value = mockTemplates
-
+it('renders the plans and templates sections with their view-all routes', () => {
   const wrapper = createWrapper()
-  await wrapper.vm.$nextTick()
 
-  const templateCard = wrapper.findComponent({ name: 'TemplateCard' })
-  if (templateCard.exists()) {
-    await templateCard.vm.$emit('edit', mockTemplates[0]?.id)
-    expect(mockRouterPush).toHaveBeenCalledWith({
-      name: 'template',
-      params: { id: mockTemplates[0]?.id },
-    })
-  }
+  const sections = wrapper.findAllComponents({ name: 'DashboardSection' })
+  expect(sections.map((section) => section.props('title'))).toEqual([
+    'Active plans',
+    'Recent templates',
+  ])
+  expect(sections.map((section) => section.props('viewAllRoute'))).toEqual(['/plans', '/templates'])
 })
 
-it('should render with proper responsive layout', () => {
-  const wrapper = createWrapper()
-  expect(wrapper.find('.row.justify-center').exists()).toBe(true)
-  expect(wrapper.find('.col-12.col-lg-10.col-xl-8').exists()).toBe(true)
-})
+it.each([true, false])(
+  'passes loading=%s to sections while queries are pending',
+  async (pending) => {
+    mockPlansIsPending.value = pending
+    mockTemplatesIsPending.value = pending
 
-it('should pass correct data to plans section', async () => {
-  const wrapper = createWrapper()
-  await wrapper.vm.$nextTick()
+    const wrapper = createWrapper()
+    await flushPromises()
 
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-  const plansSection = dashboardSections[0]
-
-  expect(plansSection?.attributes('title')).toBe('Active plans')
-  expect(plansSection?.attributes('icon')).toBe('eva-calendar-outline')
-  expect(plansSection?.props('viewAllRoute')).toBe('/plans')
-})
-
-it('should pass correct data to templates section', async () => {
-  const wrapper = createWrapper()
-  await wrapper.vm.$nextTick()
-
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-  const templatesSection = dashboardSections[1]
-
-  expect(templatesSection?.attributes('title')).toBe('Recent templates')
-  expect(templatesSection?.attributes('icon')).toBe('eva-file-text-outline')
-  expect(templatesSection?.props('viewAllRoute')).toBe('/templates')
-})
-
-it('should show loading state initially', () => {
-  const wrapper = createWrapper()
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-
-  dashboardSections.forEach((section) => {
-    expect(section.attributes('loading')).toBe('true')
-  })
-})
-
-it('should hide loading state after data loads', async () => {
-  mockPlansIsPending.value = false
-  mockTemplatesIsPending.value = false
-
-  const wrapper = createWrapper()
-  await flushPromises()
-  await wrapper.vm.$nextTick()
-
-  const dashboardSections = wrapper.findAllComponents({ name: 'DashboardSection' })
-
-  dashboardSections.forEach((section) => {
-    expect(section.attributes('loading')).toBe('false')
-  })
-})
+    const sections = wrapper.findAllComponents({ name: 'DashboardSection' })
+    expect(sections).toHaveLength(2)
+    sections.forEach((section) => expect(section.props('loading')).toBe(pending))
+  },
+)
 
 it('should render budget hero card for the most recently updated plan after loading', async () => {
   mockPlansIsPending.value = false

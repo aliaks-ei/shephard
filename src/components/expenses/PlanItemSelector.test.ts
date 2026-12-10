@@ -36,14 +36,6 @@ describe('PlanItemSelector', () => {
     isLoading: false,
   }
 
-  it('should mount component properly', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should display loading skeleton when isLoading is true', () => {
     const wrapper = mount(PlanItemSelector, {
       props: {
@@ -66,70 +58,20 @@ describe('PlanItemSelector', () => {
     expect(wrapper.text()).toContain('No items available in this plan for expense registration')
   })
 
-  it('should group items by category', () => {
+  it('should group items by category with counts, amounts and a checkbox per item', () => {
     const wrapper = mount(PlanItemSelector, {
       props: defaultProps,
     })
 
-    const expansionItems = wrapper.findAllComponents({ name: 'QExpansionItem' })
-    expect(expansionItems.length).toBe(2)
-  })
-
-  it('should display category information in headers', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
+    expect(wrapper.findAllComponents({ name: 'QExpansionItem' })).toHaveLength(2)
+    expect(wrapper.findAllComponents({ name: 'QCheckbox' })).toHaveLength(3)
     expect(wrapper.text()).toContain('Food')
     expect(wrapper.text()).toContain('Transport')
-  })
-
-  it('should display item count for each category', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
     expect(wrapper.text()).toContain('2 items available')
     expect(wrapper.text()).toContain('1 item available')
-  })
-
-  it('should emit item-selected and selection-changed when item is clicked', async () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
-    const checkboxes = wrapper.findAllComponents({ name: 'QCheckbox' })
-    if (checkboxes.length > 0) {
-      await checkboxes[0]?.vm.$emit('update:modelValue', true)
-
-      expect(wrapper.emitted('item-selected') || wrapper.emitted('selection-changed')).toBeTruthy()
-    }
-  })
-
-  it('should format currency correctly', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
     expect(wrapper.text()).toContain('$5.99')
     expect(wrapper.text()).toContain('$3.50')
     expect(wrapper.text()).toContain('$50.00')
-  })
-
-  it('should expose clearSelection method', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
-    expect(typeof wrapper.vm.clearSelection).toBe('function')
-  })
-
-  it('should expose deselectItem method', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
-
-    expect(typeof wrapper.vm.deselectItem).toBe('function')
   })
 
   it('should sort categories with selectedCategoryId first', () => {
@@ -141,25 +83,24 @@ describe('PlanItemSelector', () => {
     })
 
     const expansionItems = wrapper.findAllComponents({ name: 'QExpansionItem' })
-    const firstExpansionText = expansionItems[0]?.text()
-    expect(firstExpansionText).toContain('Transport')
+    expect(expansionItems[0]?.text()).toContain('Transport')
   })
 
-  it('should display CategoryIcon components', () => {
+  it('emits the selection on check and an empty selection after deselectItem or clearSelection', async () => {
     const wrapper = mount(PlanItemSelector, {
       props: defaultProps,
     })
+    const [milk] = defaultProps.planItems
 
-    const icons = wrapper.findAllComponents({ name: 'CategoryIcon' })
-    expect(icons.length).toBeGreaterThan(0)
-  })
+    await wrapper.findAllComponents({ name: 'QCheckbox' })[0]?.vm.$emit('update:modelValue', true)
+    expect(wrapper.emitted('item-selected')?.at(-1)).toEqual([[milk]])
+    expect(wrapper.emitted('selection-changed')?.at(-1)).toEqual([[milk]])
 
-  it('should have checkboxes for each item', () => {
-    const wrapper = mount(PlanItemSelector, {
-      props: defaultProps,
-    })
+    wrapper.vm.deselectItem('item-1')
+    expect(wrapper.emitted('selection-changed')?.at(-1)).toEqual([[]])
 
-    const checkboxes = wrapper.findAllComponents({ name: 'QCheckbox' })
-    expect(checkboxes.length).toBe(3)
+    await wrapper.findAllComponents({ name: 'QCheckbox' })[0]?.vm.$emit('update:modelValue', true)
+    wrapper.vm.clearSelection()
+    expect(wrapper.emitted('selection-changed')?.at(-1)).toEqual([[]])
   })
 })

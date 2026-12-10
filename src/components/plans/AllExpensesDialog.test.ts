@@ -132,16 +132,6 @@ describe('AllExpensesDialog', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderAllExpensesDialog({
-      modelValue: true,
-      expenses: [],
-      currency: 'USD',
-      canEdit: false,
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should not render when modelValue is false', () => {
     const wrapper = renderAllExpensesDialog({
       modelValue: false,
@@ -202,16 +192,18 @@ describe('AllExpensesDialog', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
   })
 
-  it('should show delete buttons when canEdit is true', () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('with canEdit %s shows %i delete buttons', (canEdit, count) => {
     const wrapper = renderAllExpensesDialog({
       modelValue: true,
       expenses: mockExpenses,
       currency: 'USD',
-      canEdit: true,
+      canEdit,
     })
 
-    const deleteButtons = wrapper.findAll('button[data-icon="eva-trash-2-outline"]')
-    expect(deleteButtons.length).toBe(1)
+    expect(wrapper.findAll('button[data-icon="eva-trash-2-outline"]')).toHaveLength(count)
   })
 
   it('should show slide item on mobile when canEdit is true', () => {
@@ -245,17 +237,5 @@ describe('AllExpensesDialog', () => {
     expect(mockDeleteExpenseWithUndo).toHaveBeenCalledWith(mockExpenses[0], expect.any(Function))
     expect(mockDeleteExpense).not.toHaveBeenCalled()
     expect(wrapper.emitted('refresh')).toBeUndefined()
-  })
-
-  it('should not show delete buttons when canEdit is false', () => {
-    const wrapper = renderAllExpensesDialog({
-      modelValue: true,
-      expenses: mockExpenses,
-      currency: 'USD',
-      canEdit: false,
-    })
-
-    const html = wrapper.html()
-    expect(html).toContain('Groceries')
   })
 })

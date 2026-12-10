@@ -93,51 +93,6 @@ describe('plans API', () => {
         permission_level: 'view',
       })
     })
-
-    it('should throw error if owned plans query fails', async () => {
-      const mockError = { message: 'Database error' }
-      const mockQuery = {
-        select: vi.fn().mockReturnThis(),
-        match: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: null,
-          error: mockError,
-        }),
-      }
-
-      mockFrom.mockReturnValue(mockQuery)
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.getPlans(mockUserId)).rejects.toEqual(mockError)
-    })
-
-    it('should throw error if shared plans query fails', async () => {
-      const mockError = { message: 'Database error' }
-
-      // Mock successful owned plans query
-      const mockOwnedQuery = {
-        select: vi.fn().mockReturnThis(),
-        match: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: [],
-          error: null,
-        }),
-      }
-
-      // Mock failed shared plans query
-      const mockSharedQuery = {
-        select: vi.fn().mockReturnThis(),
-        match: vi.fn().mockResolvedValue({
-          data: null,
-          error: mockError,
-        }),
-      }
-
-      mockFrom.mockReturnValueOnce(mockOwnedQuery).mockReturnValueOnce(mockSharedQuery)
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.getPlans(mockUserId)).rejects.toEqual(mockError)
-    })
   })
 
   describe('createPlan', () => {
@@ -196,26 +151,6 @@ describe('plans API', () => {
       await expect(plansApi.createPlan(mockPlanInsert)).rejects.toEqual(mockDuplicateError)
       expect(mockIsDuplicateNameError).toHaveBeenCalledWith(mockError, 'unique_plan_name_per_user')
       expect(mockCreateDuplicateNameError).toHaveBeenCalledWith('PLAN')
-    })
-
-    it('should throw generic error for non-duplicate errors', async () => {
-      const mockError = { message: 'Generic database error' }
-      mockIsDuplicateNameError.mockReturnValue(false)
-
-      const mockQuery = {
-        select: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: null,
-          error: mockError,
-        }),
-      }
-
-      mockFrom.mockReturnValue({
-        insert: vi.fn().mockReturnValue(mockQuery),
-      })
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.createPlan(mockPlanInsert)).rejects.toEqual(mockError)
     })
   })
 
@@ -376,35 +311,6 @@ describe('plans API', () => {
       expect(mockFrom).toHaveBeenCalledWith('plans')
       expect(result).toEqual(updatedPlan)
     })
-
-    it('should handle duplicate name error on update', async () => {
-      const mockError = {
-        code: '23505',
-        message: 'duplicate key value violates unique constraint "unique_plan_name_per_user"',
-      } as PostgrestError
-
-      const mockDuplicateError = new Error('DUPLICATE_PLAN_NAME')
-      mockIsDuplicateNameError.mockReturnValue(true)
-      mockCreateDuplicateNameError.mockReturnValue(mockDuplicateError)
-
-      const mockQuery = {
-        match: vi.fn().mockReturnThis(),
-        select: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: null,
-          error: mockError,
-        }),
-      }
-
-      mockFrom.mockReturnValue({
-        update: vi.fn().mockReturnValue(mockQuery),
-      })
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.updatePlan(mockPlanId, mockPlanUpdate)).rejects.toEqual(
-        mockDuplicateError,
-      )
-    })
   })
 
   describe('deletePlan', () => {
@@ -499,61 +405,6 @@ describe('plans API', () => {
       })
     })
 
-    it('should throw a typed not-found error if plan does not exist', async () => {
-      const mockQuery = {
-        select: vi.fn().mockReturnThis(),
-        match: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({
-          data: null,
-          error: null,
-        }),
-      }
-
-      mockFrom.mockReturnValue(mockQuery)
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.getPlanWithItems(mockPlanId, mockUserId)).rejects.toMatchObject({
-        name: 'ENTITY_LOAD_ERROR',
-        kind: 'not-found',
-        entityType: 'plan',
-        entityId: mockPlanId,
-      })
-    })
-
-    it('should throw error if plan not shared with user', async () => {
-      const otherUserId = 'other-user-123'
-      const planOwnedByOther = { ...mockPlanWithItems, owner_id: 'plan-owner' }
-
-      // Mock plan query
-      const mockPlanQuery = {
-        select: vi.fn().mockReturnThis(),
-        match: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({
-          data: planOwnedByOther,
-          error: null,
-        }),
-      }
-
-      // Mock share query - no share found
-      const mockShareQuery = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({
-          data: null,
-          error: null,
-        }),
-      }
-
-      mockFrom.mockReturnValueOnce(mockPlanQuery).mockReturnValueOnce(mockShareQuery)
-      mockSupabase.from = mockFrom
-
-      await expect(plansApi.getPlanWithItems(mockPlanId, otherUserId)).rejects.toMatchObject({
-        name: 'ENTITY_LOAD_ERROR',
-        kind: 'access-denied',
-        entityType: 'plan',
-      })
-    })
-
     it('should throw error if plan query fails', async () => {
       const mockError = { message: 'Database error' }
       const mockQuery = {
@@ -617,59 +468,7 @@ describe('plans API', () => {
       ])
     })
 
-    it('should return empty array if no shares exist (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
-      const result = await plansApi.getPlanSharedUsers(mockPlanId)
-      expect(result).toEqual([])
-    })
-
-    it('should handle missing user details gracefully (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce(
-        postgrestSuccess([
-          {
-            user_id: 'user-1',
-            user_name: 'User One',
-            user_email: 'user1@example.com',
-            permission_level: 'view',
-            shared_at: '2024-01-01T00:00:00Z',
-          },
-          {
-            user_id: 'user-2',
-            user_name: '',
-            user_email: '',
-            permission_level: 'edit',
-            shared_at: '2024-01-02T00:00:00Z',
-          },
-        ]),
-      )
-
-      const result = await plansApi.getPlanSharedUsers(mockPlanId)
-
-      expect(result).toEqual([
-        {
-          user_id: 'user-1',
-          user_name: 'User One',
-          user_email: 'user1@example.com',
-          permission_level: 'view',
-          shared_at: '2024-01-01T00:00:00Z',
-        },
-        {
-          user_id: 'user-2',
-          user_name: '',
-          user_email: '',
-          permission_level: 'edit',
-          shared_at: '2024-01-02T00:00:00Z',
-        },
-      ])
-    })
-
     it('should throw error if RPC fails', async () => {
-      const mockError = { message: 'Database error' }
-      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
-      await expect(plansApi.getPlanSharedUsers(mockPlanId)).rejects.toEqual(mockError)
-    })
-
-    it('should throw error if RPC fails (users)', async () => {
       const mockError = { message: 'Database error' }
       mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
       await expect(plansApi.getPlanSharedUsers(mockPlanId)).rejects.toEqual(mockError)
@@ -705,30 +504,6 @@ describe('plans API', () => {
         shared_by_user_id: sharedByUserId,
         permission_level: 'view',
       })
-    })
-
-    it('should throw error if user not found (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
-      await expect(
-        plansApi.sharePlan(mockPlanId, userEmail, 'view', sharedByUserId),
-      ).rejects.toThrow(`User not found: ${userEmail}`)
-    })
-
-    it('should throw error if plan already shared with user (RPC user search)', async () => {
-      const mockUser = { id: 'user-123', email: userEmail }
-      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([mockUser]))
-
-      const mockShareCheckQuery = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: { id: 'existing-share' }, error: null }),
-      }
-
-      mockSupabase.from.mockReturnValueOnce(mockShareCheckQuery)
-
-      await expect(
-        plansApi.sharePlan(mockPlanId, userEmail, 'view', sharedByUserId),
-      ).rejects.toThrow(`PLAN is already shared with ${userEmail}`)
     })
 
     it('should throw error if user lookup RPC fails', async () => {

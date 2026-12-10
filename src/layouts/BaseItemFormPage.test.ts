@@ -1,45 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, it, expect, beforeEach } from 'vitest'
-import type { ComponentProps } from 'vue-component-type-helpers'
+import { it, expect } from 'vitest'
 
 import BaseItemFormPage from './BaseItemFormPage.vue'
 
 installQuasarPlugin()
 
-type BaseItemFormPageProps = ComponentProps<typeof BaseItemFormPage>
-
-const renderBaseItemFormPage = (props: Partial<BaseItemFormPageProps> = {}) => {
-  const defaultProps: BaseItemFormPageProps = {
-    pageTitle: 'Test Form',
-  }
-
-  return mount(BaseItemFormPage, {
-    props: { ...defaultProps, ...props },
-    global: {
-      stubs: {
-        DetailPageLayout: true,
-      },
-    },
-  })
-}
-
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
-it('should mount component properly', () => {
-  const wrapper = renderBaseItemFormPage()
-  expect(wrapper.exists()).toBe(true)
-})
-
-it('should render DetailPageLayout', () => {
-  const wrapper = renderBaseItemFormPage()
-  const detailLayout = wrapper.findComponent({ name: 'DetailPageLayout' })
-  expect(detailLayout.exists()).toBe(true)
-})
-
-it('should emit back event when DetailPageLayout emits back', async () => {
+it('forwards back and action-clicked events from DetailPageLayout', async () => {
   const wrapper = mount(BaseItemFormPage, {
     props: {
       pageTitle: 'Test Form',
@@ -47,79 +14,38 @@ it('should emit back event when DetailPageLayout emits back', async () => {
     global: {
       stubs: {
         DetailPageLayout: {
-          template: '<div><button @click="$emit(\'back\')">Back</button></div>',
+          template:
+            '<div><button class="back" @click="$emit(\'back\')" /><button class="save" @click="$emit(\'action-clicked\', \'save\')" /></div>',
         },
       },
     },
   })
 
-  const backButton = wrapper.find('button')
-  await backButton.trigger('click')
+  await wrapper.find('.back').trigger('click')
+  await wrapper.find('.save').trigger('click')
 
   expect(wrapper.emitted('back')).toHaveLength(1)
+  expect(wrapper.emitted('action-clicked')).toEqual([['save']])
 })
 
-it('should emit action-clicked event when DetailPageLayout emits it', async () => {
-  const wrapper = mount(BaseItemFormPage, {
-    props: {
-      pageTitle: 'Test Form',
-    },
-    global: {
-      stubs: {
-        DetailPageLayout: {
-          template: "<div><button @click=\"$emit('action-clicked', 'save')\">Action</button></div>",
-        },
-      },
-    },
-  })
-
-  const actionButton = wrapper.find('button')
-  await actionButton.trigger('click')
-
-  expect(wrapper.emitted('action-clicked')).toHaveLength(1)
-  expect(wrapper.emitted('action-clicked')?.[0]).toEqual(['save'])
-})
-
-it('should render default slot content', () => {
+it('renders the default and dialogs slots inside DetailPageLayout', () => {
   const wrapper = mount(BaseItemFormPage, {
     props: {
       pageTitle: 'Test Form',
     },
     slots: {
       default: '<div data-testid="form-content">Form fields here</div>',
-    },
-    global: {
-      stubs: {
-        DetailPageLayout: {
-          template: '<div><slot /></div>',
-        },
-      },
-    },
-  })
-
-  const formContent = wrapper.find('[data-testid="form-content"]')
-  expect(formContent.exists()).toBe(true)
-  expect(formContent.text()).toBe('Form fields here')
-})
-
-it('should render dialogs slot content', () => {
-  const wrapper = mount(BaseItemFormPage, {
-    props: {
-      pageTitle: 'Test Form',
-    },
-    slots: {
       dialogs: '<div data-testid="dialog-content">Dialog here</div>',
     },
     global: {
       stubs: {
         DetailPageLayout: {
-          template: '<div><slot name="dialogs" /></div>',
+          template: '<div><slot /><slot name="dialogs" /></div>',
         },
       },
     },
   })
 
-  const dialogContent = wrapper.find('[data-testid="dialog-content"]')
-  expect(dialogContent.exists()).toBe(true)
-  expect(dialogContent.text()).toBe('Dialog here')
+  expect(wrapper.find('[data-testid="form-content"]').text()).toBe('Form fields here')
+  expect(wrapper.find('[data-testid="dialog-content"]').text()).toBe('Dialog here')
 })

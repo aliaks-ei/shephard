@@ -80,7 +80,7 @@ describe('useCategoryRefs', () => {
       }
 
       setCategoryRef(mockElement, 'cat-1')
-      focusLastItemInCategory('cat-1')
+      expect(() => focusLastItemInCategory('cat-1')).not.toThrow()
     })
   })
 
@@ -105,7 +105,7 @@ describe('useCategoryRefs', () => {
     it('does nothing when category ref does not exist', () => {
       const { focusLastItemInCategory } = useCategoryRefs(items as Ref<BaseItemUI[]>)
 
-      focusLastItemInCategory('non-existent')
+      expect(() => focusLastItemInCategory('non-existent')).not.toThrow()
     })
   })
 
@@ -201,7 +201,7 @@ describe('useCategoryRefs', () => {
         },
       ]
 
-      await scrollToFirstInvalidField()
+      await expect(scrollToFirstInvalidField()).resolves.toBeUndefined()
     })
 
     it('does nothing when category ref does not exist', async () => {
@@ -218,7 +218,7 @@ describe('useCategoryRefs', () => {
         },
       ]
 
-      await scrollToFirstInvalidField()
+      await expect(scrollToFirstInvalidField()).resolves.toBeUndefined()
     })
   })
 

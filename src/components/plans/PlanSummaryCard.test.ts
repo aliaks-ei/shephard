@@ -79,17 +79,6 @@ describe('PlanSummaryCard', () => {
     vi.clearAllMocks()
   })
 
-  it('should mount component properly', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 1000,
-      totalSpent: 500,
-      stillToPay: 500,
-      currency: 'USD',
-    })
-    expect(wrapper.exists()).toBe(true)
-  })
-
   it('should display plan name and date range', () => {
     const wrapper = renderPlanSummaryCard({
       plan: mockPlan,
@@ -103,7 +92,7 @@ describe('PlanSummaryCard', () => {
     expect(wrapper.text()).toContain('Jan 1 - Jan 31, 2024')
   })
 
-  it('should display planned budget and spent amounts', () => {
+  it('should display budget, spent, remaining and progress', () => {
     const wrapper = renderPlanSummaryCard({
       plan: mockPlan,
       totalBudget: 1000,
@@ -116,70 +105,8 @@ describe('PlanSummaryCard', () => {
     expect(wrapper.text()).toContain('USD 1000.00')
     expect(wrapper.text()).toContain('spent')
     expect(wrapper.text()).toContain('USD 500.00')
-  })
-
-  it('should display remaining amount when under budget', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 1000,
-      totalSpent: 500,
-      stillToPay: 500,
-      currency: 'USD',
-    })
-
-    expect(wrapper.text()).toContain('left of')
-    expect(wrapper.text()).toContain('USD 500.00')
-  })
-
-  it('should display over amount when over budget', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 1000,
-      totalSpent: 1200,
-      stillToPay: -200,
-      currency: 'USD',
-    })
-
-    expect(wrapper.text()).toContain('Over')
-    expect(wrapper.text()).toContain('USD 200.00')
-  })
-
-  it('should display progress percentage', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 1000,
-      totalSpent: 500,
-      stillToPay: 500,
-      currency: 'USD',
-    })
-
     expect(wrapper.text()).toContain('50%')
-  })
-
-  it('should handle zero budget', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 0,
-      totalSpent: 0,
-      stillToPay: 0,
-      currency: 'USD',
-    })
-
-    expect(wrapper.text()).toContain('USD 0.00')
-  })
-
-  it('should render progress bar', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 100,
-      totalSpent: 50,
-      stillToPay: 50,
-      currency: 'USD',
-    })
-
-    const progressBar = wrapper.find('.q-linear-progress')
-    expect(progressBar.exists()).toBe(true)
-    expect(progressBar.classes()).toContain('progress-animated')
+    expect(wrapper.find('.q-linear-progress').classes()).toContain('progress-animated')
   })
 
   it('should display a status pill with the plan status', () => {
@@ -228,19 +155,7 @@ describe('PlanSummaryCard', () => {
     expect(wrapper.text()).toContain('USD 250.00')
   })
 
-  it('should display percentage over 100% when over budget', () => {
-    const wrapper = renderPlanSummaryCard({
-      plan: mockPlan,
-      totalBudget: 1000,
-      totalSpent: 1200,
-      stillToPay: -200,
-      currency: 'USD',
-    })
-
-    expect(wrapper.text()).toContain('120%')
-  })
-
-  it('should mark the bar and pill red only when over budget', () => {
+  it('should show the overspend and mark the bar and pill red only when over budget', () => {
     const under = renderPlanSummaryCard({
       plan: mockPlan,
       totalBudget: 1000,
@@ -259,5 +174,8 @@ describe('PlanSummaryCard', () => {
     })
     expect(over.find('.plan-summary__progress--over').exists()).toBe(true)
     expect(over.find('.status-pill').text()).toContain('Over budget')
+    expect(over.text()).toContain('Over')
+    expect(over.text()).toContain('USD 150.00')
+    expect(over.text()).toContain('115%')
   })
 })

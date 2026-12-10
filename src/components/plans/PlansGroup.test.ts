@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { installQuasarPlugin } from '@quasar/quasar-app-extension-testing-unit-vitest'
-import { vi, describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import type { ComponentProps } from 'vue-component-type-helpers'
 
 import PlansGroup from './PlansGroup.vue'
@@ -46,36 +46,7 @@ const renderPlansGroup = (props: PlansGroupProps) => {
 }
 
 describe('PlansGroup', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('should mount component properly', () => {
-    const wrapper = renderPlansGroup({ plans: [mockPlan], title: 'Plans' })
-    expect(wrapper.exists()).toBe(true)
-  })
-
-  it('should pass items and title to ItemsGroup', () => {
-    const wrapper = renderPlansGroup({ plans: [mockPlan], title: 'My Plans' })
-    expect(wrapper.text()).toContain('')
-    expect(wrapper.props('title')).toBe('My Plans')
-  })
-
-  it('should provide default props', () => {
-    const wrapper = renderPlansGroup({ plans: [mockPlan], title: 'Plans' })
-    expect(wrapper.props('chipColor')).toBe('primary')
-  })
-
-  it('should allow overriding optional props', () => {
-    const wrapper = renderPlansGroup({
-      plans: [mockPlan],
-      title: 'Plans',
-      chipColor: 'secondary',
-    })
-    expect(wrapper.props('chipColor')).toBe('secondary')
-  })
-
-  it('should bubble edit/share/delete/cancel events from PlanCard', async () => {
+  it('bubbles edit/share/delete/cancel events from PlanCard', async () => {
     const wrapper = renderPlansGroup({ plans: [mockPlan], title: 'Plans' })
     const card = wrapper.find('.plan-card')
     await card.find('.e').trigger('click')
@@ -83,9 +54,9 @@ describe('PlansGroup', () => {
     await card.find('.d').trigger('click')
     await card.find('.c').trigger('click')
 
-    expect(wrapper.emitted('edit')).toBeTruthy()
-    expect(wrapper.emitted('share')).toBeTruthy()
-    expect(wrapper.emitted('delete')).toBeTruthy()
-    expect(wrapper.emitted('cancel')).toBeTruthy()
+    expect(wrapper.emitted('edit')?.[0]).toEqual([mockPlan.id])
+    expect(wrapper.emitted('share')?.[0]).toEqual([mockPlan.id])
+    expect(wrapper.emitted('delete')?.[0]).toEqual([mockPlan])
+    expect(wrapper.emitted('cancel')?.[0]).toEqual([mockPlan])
   })
 })
