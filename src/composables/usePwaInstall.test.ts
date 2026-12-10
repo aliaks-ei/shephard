@@ -100,9 +100,11 @@ describe('usePwaInstall', () => {
   describe('beforeinstallprompt event', () => {
     it('stores the prompt and blocks the mini-infobar', async () => {
       const wrapper = await mountComposable()
-      const event = await firePrompt()
+      const event = createPromptEvent()
+      const preventDefault = vi.spyOn(event, 'preventDefault')
+      await firePrompt(event)
 
-      expect(event.preventDefault).toHaveBeenCalled()
+      expect(preventDefault).toHaveBeenCalled()
       expect(wrapper.vm.isInstallable).toBe(true)
     })
 

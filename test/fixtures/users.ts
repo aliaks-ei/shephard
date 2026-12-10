@@ -45,21 +45,6 @@ export const createMockAuthError = (
   }) as AuthError
 
 /**
- * Creates a mock user store data
- */
-export const createMockUserStoreData = () => ({
-  userProfile: {
-    id: 'user-1',
-    email: 'test@example.com',
-    name: 'Test User',
-  },
-  preferences: {
-    currency: 'USD',
-    theme: 'auto' as const,
-  },
-})
-
-/**
  * Creates a mock user search result
  */
 export const createMockUserSearchResult = (

@@ -131,11 +131,11 @@ export async function getPlanWithItems(
 }
 
 export async function getPlanSharedUsers(planId: string): Promise<PlanSharedUser[]> {
-  return planService.getSharedUsers(planId) as Promise<PlanSharedUser[]>
+  return planService.getSharedUsers(planId)
 }
 
 export async function createPlanItems(items: PlanItemInsert[]): Promise<PlanItem[]> {
-  return planService.createItems(items as Record<string, unknown>[]) as Promise<PlanItem[]>
+  return planService.createItems(items) as Promise<PlanItem[]>
 }
 
 export async function deletePlanItems(ids: string[]): Promise<void> {

@@ -367,7 +367,7 @@ export class BaseAPIService<
       .from(this.config.shareTableName)
       .delete()
       .eq(entityIdColumn as never, entityId as never)
-      .eq('shared_with_user_id' as never, userId as never)
+      .eq('shared_with_user_id' as never, userId)
 
     if (error) throw error
   }
@@ -387,7 +387,7 @@ export class BaseAPIService<
       .from(this.config.shareTableName)
       .update({ permission_level: permission })
       .eq(entityIdColumn as never, entityId as never)
-      .eq('shared_with_user_id' as never, userId as never)
+      .eq('shared_with_user_id' as never, userId)
 
     if (error) throw error
   }

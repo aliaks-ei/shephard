@@ -1,6 +1,9 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 
-export function isDuplicateNameError(error: PostgrestError, constraintName?: string): boolean {
+export function isDuplicateNameError(
+  error: Pick<PostgrestError, 'code' | 'message' | 'details'>,
+  constraintName?: string,
+): boolean {
   const isGenericDuplicateKey =
     error.code === '23505' ||
     error.message.includes('duplicate key value violates unique constraint')

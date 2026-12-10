@@ -154,11 +154,11 @@ export async function getTemplateWithItems(
 }
 
 export async function getTemplateSharedUsers(templateId: string): Promise<TemplateSharedUser[]> {
-  return templateService.getSharedUsers(templateId) as Promise<TemplateSharedUser[]>
+  return templateService.getSharedUsers(templateId)
 }
 
 export async function createTemplateItems(items: TemplateItemInsert[]): Promise<TemplateItem[]> {
-  return templateService.createItems(items as Record<string, unknown>[]) as Promise<TemplateItem[]>
+  return templateService.createItems(items) as Promise<TemplateItem[]>
 }
 
 export async function deleteTemplateItems(ids: string[]): Promise<void> {

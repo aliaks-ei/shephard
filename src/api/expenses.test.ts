@@ -1,4 +1,5 @@
 import { vi, beforeEach, it, expect, describe } from 'vitest'
+import { postgrestFailure, postgrestSuccess } from 'test/helpers/supabase-mocks'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from 'src/lib/supabase/client'
 import {
@@ -158,7 +159,7 @@ describe('bounded expense reads', () => {
     const eq = vi.fn().mockReturnValue({ order: order1 })
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnValue({ eq }),
-    } as never)
+    })
 
     const result = await getExpensesByPlanPage('plan-1', { offset: 40, limit: 40 })
 
@@ -193,7 +194,7 @@ describe('bounded expense reads', () => {
     const eq = vi.fn().mockReturnValue({ order: order1 })
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnValue({ eq }),
-    } as never)
+    })
 
     await getRecentExpensesForPlan('plan-1', 10)
 
@@ -212,7 +213,7 @@ describe('bounded expense reads', () => {
     const planEq = vi.fn().mockReturnValue({ eq: categoryEq })
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnValue({ eq: planEq }),
-    } as never)
+    })
 
     await getExpensesByCategoryPage('plan-1', 'category-1', {
       offset: 0,
@@ -257,7 +258,7 @@ describe('bounded expense reads', () => {
     const planEq = vi.fn().mockReturnValue({ eq: itemEq })
     mockSupabase.from.mockReturnValue({
       select: vi.fn().mockReturnValue({ eq: planEq }),
-    } as never)
+    })
 
     const ids = await getExpenseIdsForPlanItem('plan-1', 'item-1')
 
@@ -279,10 +280,9 @@ describe('createExpense', () => {
       currency: 'USD',
     }
 
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: { expense: { ...mockExpense, ...newExpense }, outbox_id: 'event-1' },
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess({ expense: { ...mockExpense, ...newExpense }, outbox_id: 'event-1' }),
+    )
 
     const result = await createExpense(newExpense)
 
@@ -304,10 +304,9 @@ describe('createExpense', () => {
       currency: 'USD',
     }
 
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: { expense: { ...mockExpense, ...newExpense }, outbox_id: 'event-1' },
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess({ expense: { ...mockExpense, ...newExpense }, outbox_id: 'event-1' }),
+    )
 
     const result = await createExpense(newExpense, true)
 
@@ -330,7 +329,7 @@ describe('createExpense', () => {
     }
 
     const mockError = createPostgrestError('Failed to create expense')
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError))
 
     await expect(createExpense(newExpense)).rejects.toThrow('Failed to create expense')
   })
@@ -381,7 +380,7 @@ describe('updateExpense', () => {
 
 describe('deleteExpense', () => {
   it('deletes an expense and reconciles its plan item atomically', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: 1, error: null })
+    mockSupabase.rpc.mockResolvedValue(postgrestSuccess(1))
 
     await deleteExpense('expense-1')
 
@@ -394,7 +393,7 @@ describe('deleteExpense', () => {
   })
 
   it('deletes an expense batch in the same reconciliation transaction', async () => {
-    mockSupabase.rpc.mockResolvedValue({ data: 2, error: null })
+    mockSupabase.rpc.mockResolvedValue(postgrestSuccess(2))
 
     await deleteExpenses(['expense-1', 'expense-2'])
 
@@ -408,7 +407,7 @@ describe('deleteExpense', () => {
 
   it('should throw error when deletion fails', async () => {
     const mockError = createPostgrestError('Failed to delete expense')
-    mockSupabase.rpc.mockResolvedValue({ data: null, error: mockError })
+    mockSupabase.rpc.mockResolvedValue(postgrestFailure(mockError))
 
     await expect(deleteExpense('expense-1')).rejects.toThrow('Failed to delete expense')
   })
@@ -427,10 +426,7 @@ describe('getPlanExpenseSummary', () => {
     ]
 
     const rpcSpy = vi.spyOn(mockSupabase, 'rpc')
-    rpcSpy.mockResolvedValue({
-      data: summary,
-      error: null,
-    })
+    rpcSpy.mockResolvedValue(postgrestSuccess(summary))
 
     const result = await getPlanExpenseSummary('plan-1')
 
@@ -441,10 +437,7 @@ describe('getPlanExpenseSummary', () => {
   })
 
   it('should return empty array when no summary data found', async () => {
-    mockSupabase.rpc.mockResolvedValue({
-      data: [],
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValue(postgrestSuccess([]))
 
     const result = await getPlanExpenseSummary('plan-1')
 
@@ -453,10 +446,7 @@ describe('getPlanExpenseSummary', () => {
 
   it('should throw error when RPC call fails', async () => {
     const mockError = createPostgrestError('Failed to get expense summary')
-    mockSupabase.rpc.mockResolvedValue({
-      data: null,
-      error: mockError,
-    })
+    mockSupabase.rpc.mockResolvedValue(postgrestFailure(mockError))
 
     await expect(getPlanExpenseSummary('plan-1')).rejects.toThrow('Failed to get expense summary')
   })

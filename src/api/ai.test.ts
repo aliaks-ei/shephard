@@ -34,7 +34,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       const result = await suggestExpenseCategory('Grocery shopping', 'plan-1')
 
@@ -63,7 +63,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       const result = await suggestExpenseCategory('Random expense')
 
@@ -87,7 +87,7 @@ describe('AI API', () => {
           data: null,
         },
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(suggestExpenseCategory('Unknown merchant', 'plan-1')).resolves.toEqual({
         status: 'unavailable',
@@ -106,7 +106,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: { success: true, data: suggestion },
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(suggestExpenseCategory('Unknown merchant')).resolves.toEqual({
         status: 'suggested',
@@ -118,7 +118,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: null,
         error: { message: 'Network error' },
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(suggestExpenseCategory('Test', 'plan-1')).rejects.toThrow(
         'Failed to categorize expense: Network error',
@@ -129,7 +129,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: { success: false, error: 'Invalid expense name' },
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(suggestExpenseCategory('', 'plan-1')).rejects.toThrow('Invalid expense name')
     })
@@ -152,7 +152,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       const result = await analyzeExpensePhoto(
         'data:image/jpeg;base64,base64-image-data',
@@ -186,7 +186,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await analyzeExpensePhoto('data:image/png;base64,base64-image-data', 'plan-1')
 
@@ -215,7 +215,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       const result = await analyzeExpensePhoto(
         'data:image/webp;base64,base64-image-data',
@@ -237,7 +237,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: null,
         error: { message: 'Network error' },
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(analyzeExpensePhoto('data:image/jpeg;base64,base64', 'plan-1')).rejects.toThrow(
         'Failed to analyze photo: Network error',
@@ -248,7 +248,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: { success: false, error: 'Invalid image format' },
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       await expect(
         analyzeExpensePhoto('data:image/jpeg;base64,invalid-base64', 'plan-1', 'EUR'),
@@ -271,7 +271,7 @@ describe('AI API', () => {
       mockInvoke.mockResolvedValue({
         data: mockResponse,
         error: null,
-      } as unknown as Awaited<ReturnType<typeof mockInvoke>>)
+      })
 
       const result = await analyzeExpensePhoto(
         'data:image/jpeg;base64,blurry-image-base64',

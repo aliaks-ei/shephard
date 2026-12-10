@@ -2,7 +2,6 @@ import { vi } from 'vitest'
 import { ref } from 'vue'
 import { setActivePinia } from 'pinia'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
-import { createMockUserStoreData } from '../fixtures'
 
 /**
  * Creates and configures a testing Pinia instance
@@ -19,22 +18,6 @@ export const setupTestingPinia = (
   })
   setActivePinia(pinia)
   return pinia
-}
-
-/**
- * Sets up a mock user store with predefined data
- */
-export const setupMockUserStore = (userData = createMockUserStoreData()) => {
-  const mockUserStore = {
-    userProfile: userData.userProfile,
-    preferences: userData.preferences,
-  }
-
-  vi.mock('src/stores/user', () => ({
-    useUserStore: vi.fn(() => mockUserStore),
-  }))
-
-  return mockUserStore
 }
 
 /**

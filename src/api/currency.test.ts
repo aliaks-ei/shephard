@@ -79,7 +79,7 @@ describe('currency API', () => {
       mockInvoke.mockResolvedValue({
         data: { success: false },
         error: null,
-      } as unknown as { data: unknown; error: null })
+      })
 
       await expect(convertCurrency('JPY', 'EUR', 1000)).rejects.toThrow(
         'Invalid response from currency conversion service',

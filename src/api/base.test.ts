@@ -1,4 +1,5 @@
 import { vi, beforeEach, it, expect, describe } from 'vitest'
+import { postgrestSuccess } from 'test/helpers/supabase-mocks'
 import { BaseAPIService } from './base'
 import type { EntityConfig } from './base'
 import type { Tables, TablesInsert, TablesUpdate } from 'src/lib/supabase/types'
@@ -68,7 +69,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       insert: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     const result = await service.create(mockEntityInsert)
 
@@ -89,7 +90,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       insert: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(service.create(mockEntityInsert)).rejects.toThrow('DUPLICATE_TEMPLATE_NAME')
     expect(mockIsDuplicateNameError).toHaveBeenCalledWith(
@@ -110,7 +111,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       insert: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(service.create(mockEntityInsert)).rejects.toThrow()
   })
@@ -124,7 +125,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       update: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     const result = await service.update('template-1', mockEntityUpdate)
 
@@ -147,7 +148,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       update: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(service.update('template-1', mockEntityUpdate)).rejects.toThrow(
       'DUPLICATE_TEMPLATE_NAME',
@@ -164,7 +165,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       delete: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await service.delete('template-1')
 
@@ -179,7 +180,7 @@ describe('BaseAPIService - CRUD Operations', () => {
     }
     mockFrom.mockReturnValue({
       delete: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(service.delete('template-1')).rejects.toThrow()
   })
@@ -190,7 +191,7 @@ describe('BaseAPIService - CRUD Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: mockEntity, error: null }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     const result = await service.findById('template-1')
 
@@ -206,7 +207,7 @@ describe('BaseAPIService - CRUD Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     const result = await service.findById('nonexistent-id')
 
@@ -220,7 +221,7 @@ describe('BaseAPIService - CRUD Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: mockError }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     await expect(service.findById('template-1')).rejects.toThrow()
   })
@@ -260,8 +261,8 @@ describe('BaseAPIService - Permission-based Operations', () => {
     }
 
     mockFrom
-      .mockReturnValueOnce(ownedQuery as never) // First call for owned entities
-      .mockReturnValueOnce(sharedQuery as never) // Second call for shared entities
+      .mockReturnValueOnce(ownedQuery) // First call for owned entities
+      .mockReturnValueOnce(sharedQuery) // Second call for shared entities
 
     const result = await service.getEntitiesWithPermissions('user-1')
 
@@ -284,7 +285,7 @@ describe('BaseAPIService - Permission-based Operations', () => {
       match: vi.fn().mockResolvedValue({ data: [], error: null }),
     }
 
-    mockFrom.mockReturnValueOnce(ownedQuery as never).mockReturnValueOnce(sharedQuery as never)
+    mockFrom.mockReturnValueOnce(ownedQuery).mockReturnValueOnce(sharedQuery)
 
     const result = await service.getEntitiesWithPermissions('user-1')
 
@@ -300,7 +301,7 @@ describe('BaseAPIService - Permission-based Operations', () => {
       order: vi.fn().mockResolvedValue({ data: null, error: mockError }),
     }
 
-    mockFrom.mockReturnValueOnce(ownedQuery as never)
+    mockFrom.mockReturnValueOnce(ownedQuery)
 
     await expect(service.getEntitiesWithPermissions('user-1')).rejects.toThrow()
   })
@@ -318,7 +319,7 @@ describe('BaseAPIService - Permission-based Operations', () => {
       match: vi.fn().mockResolvedValue({ data: null, error: mockError }),
     }
 
-    mockFrom.mockReturnValueOnce(ownedQuery as never).mockReturnValueOnce(sharedQuery as never)
+    mockFrom.mockReturnValueOnce(ownedQuery).mockReturnValueOnce(sharedQuery)
 
     await expect(service.getEntitiesWithPermissions('user-1')).rejects.toThrow()
   })
@@ -335,7 +336,7 @@ describe('BaseAPIService - Permission-based Operations', () => {
       match: vi.fn().mockResolvedValue({ data: [], error: null }),
     }
 
-    mockFrom.mockReturnValueOnce(ownedQuery as never).mockReturnValueOnce(sharedQuery as never)
+    mockFrom.mockReturnValueOnce(ownedQuery).mockReturnValueOnce(sharedQuery)
 
     await service.getEntitiesWithPermissions('user-1', 'custom_column')
 
@@ -351,7 +352,7 @@ describe('BaseAPIService - Entity with Items Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: entityWithItems, error: null }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     const result = await service.getEntityWithItems('template-1', 'user-1', 'template_items')
 
@@ -366,7 +367,7 @@ describe('BaseAPIService - Entity with Items Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     await expect(
       service.getEntityWithItems('nonexistent-id', 'user-1', 'template_items'),
@@ -395,8 +396,8 @@ describe('BaseAPIService - Entity with Items Operations', () => {
     }
 
     mockFrom
-      .mockReturnValueOnce(entityQuery as never) // First call for entity
-      .mockReturnValueOnce(shareQuery as never) // Second call for share check
+      .mockReturnValueOnce(entityQuery) // First call for entity
+      .mockReturnValueOnce(shareQuery) // Second call for share check
 
     const result = await service.getEntityWithItems('template-1', 'user-1', 'template_items')
 
@@ -416,7 +417,7 @@ describe('BaseAPIService - Entity with Items Operations', () => {
       match: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({ data: entityWithItems, error: null }),
     }
-    mockFrom.mockReturnValue(mockQuery as never)
+    mockFrom.mockReturnValue(mockQuery)
 
     await expect(
       serviceWithoutSharing.getEntityWithItems('template-1', 'user-1', 'template_items'),
@@ -438,7 +439,7 @@ describe('BaseAPIService - Entity with Items Operations', () => {
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
     }
 
-    mockFrom.mockReturnValueOnce(entityQuery as never).mockReturnValueOnce(shareQuery as never)
+    mockFrom.mockReturnValueOnce(entityQuery).mockReturnValueOnce(shareQuery)
 
     await expect(
       service.getEntityWithItems('template-1', 'user-1', 'template_items'),
@@ -466,7 +467,7 @@ describe('BaseAPIService - Entity with Items Operations', () => {
       maybeSingle: vi.fn().mockResolvedValue({ data: null, error: mockError }),
     }
 
-    mockFrom.mockReturnValueOnce(entityQuery as never).mockReturnValueOnce(shareQuery as never)
+    mockFrom.mockReturnValueOnce(entityQuery).mockReturnValueOnce(shareQuery)
 
     await expect(
       service.getEntityWithItems('template-1', 'user-1', 'template_items'),
@@ -489,7 +490,7 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('getSharedUsers should return empty array when no shares exist (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
 
     const result = await service.getSharedUsers('template-1')
 
@@ -497,8 +498,8 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('getSharedUsers should return shared users with details (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: [
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess([
         {
           user_id: 'user-2',
           user_name: 'Shared User',
@@ -506,9 +507,8 @@ describe('BaseAPIService - Sharing Operations', () => {
           permission_level: 'view',
           shared_at: '2024-01-01T00:00:00Z',
         },
-      ],
-      error: null,
-    })
+      ]),
+    )
 
     const result = await service.getSharedUsers('template-1')
 
@@ -524,8 +524,8 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('getSharedUsers should handle RPC returning incomplete user details', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: [
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess([
         {
           user_id: 'user-2',
           user_name: '',
@@ -533,9 +533,8 @@ describe('BaseAPIService - Sharing Operations', () => {
           permission_level: 'view',
           shared_at: '2024-01-01T00:00:00Z',
         },
-      ],
-      error: null,
-    })
+      ]),
+    )
 
     const result = await service.getSharedUsers('template-1')
 
@@ -563,7 +562,7 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('shareEntity should throw error when user not found (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
 
     await expect(
       service.shareEntity('template-1', 'nonexistent@example.com', 'view', 'owner-id'),
@@ -571,10 +570,9 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('shareEntity should throw error when entity already shared with user', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: [{ id: 'user-2', email: 'shared@example.com', name: 'Shared User' }],
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess([{ id: 'user-2', email: 'shared@example.com', name: 'Shared User' }]),
+    )
 
     const shareCheckQuery = {
       select: vi.fn().mockReturnThis(),
@@ -588,7 +586,7 @@ describe('BaseAPIService - Sharing Operations', () => {
       }),
     })
 
-    mockFrom.mockReturnValueOnce(shareCheckQuery as never)
+    mockFrom.mockReturnValueOnce(shareCheckQuery)
 
     await expect(
       service.shareEntity('template-1', 'shared@example.com', 'view', 'owner-id'),
@@ -596,10 +594,9 @@ describe('BaseAPIService - Sharing Operations', () => {
   })
 
   it('shareEntity should successfully create share', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: [{ id: 'user-2', email: 'shared@example.com', name: 'Shared User' }],
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess([{ id: 'user-2', email: 'shared@example.com', name: 'Shared User' }]),
+    )
 
     const shareCheckQuery = {
       select: vi.fn().mockReturnThis(),
@@ -617,7 +614,7 @@ describe('BaseAPIService - Sharing Operations', () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
     }
 
-    mockFrom.mockReturnValueOnce(shareCheckQuery as never).mockReturnValueOnce(insertQuery as never)
+    mockFrom.mockReturnValueOnce(shareCheckQuery).mockReturnValueOnce(insertQuery)
 
     await service.shareEntity('template-1', 'shared@example.com', 'edit', 'owner-id')
 
@@ -659,7 +656,7 @@ describe('BaseAPIService - Sharing Operations', () => {
         eq: vi.fn().mockResolvedValue({ error: null }),
       }),
     })
-    mockFrom.mockReturnValue(deleteQuery as never)
+    mockFrom.mockReturnValue(deleteQuery)
 
     await service.unshareEntity('template-1', 'user-2')
 
@@ -688,7 +685,7 @@ describe('BaseAPIService - Sharing Operations', () => {
         eq: vi.fn().mockResolvedValue({ error: null }),
       }),
     })
-    mockFrom.mockReturnValue(updateQuery as never)
+    mockFrom.mockReturnValue(updateQuery)
 
     await service.updateSharePermission('template-1', 'user-2', 'edit')
 
@@ -727,7 +724,7 @@ describe('BaseAPIService - Items Operations', () => {
     insertQuery.insert.mockReturnValue({
       select: vi.fn().mockResolvedValue({ data: mockCreatedItems, error: null }),
     })
-    mockFrom.mockReturnValue(insertQuery as never)
+    mockFrom.mockReturnValue(insertQuery)
 
     const result = await service.createItems(mockItems)
 
@@ -741,7 +738,7 @@ describe('BaseAPIService - Items Operations', () => {
       insert: vi.fn().mockReturnThis(),
       select: vi.fn().mockResolvedValue({ data: null, error: mockError }),
     }
-    mockFrom.mockReturnValue(insertQuery as never)
+    mockFrom.mockReturnValue(insertQuery)
 
     await expect(service.createItems(mockItems)).rejects.toThrow()
   })
@@ -766,7 +763,7 @@ describe('BaseAPIService - Items Operations', () => {
     deleteQuery.delete.mockReturnValue({
       in: vi.fn().mockResolvedValue({ error: null }),
     })
-    mockFrom.mockReturnValue(deleteQuery as never)
+    mockFrom.mockReturnValue(deleteQuery)
 
     await service.deleteItems(['item-1', 'item-2'])
 
@@ -779,7 +776,7 @@ describe('BaseAPIService - Items Operations', () => {
       delete: vi.fn().mockReturnThis(),
       in: vi.fn().mockResolvedValue({ error: mockError }),
     }
-    mockFrom.mockReturnValue(deleteQuery as never)
+    mockFrom.mockReturnValue(deleteQuery)
 
     await expect(service.deleteItems(['item-1', 'item-2'])).rejects.toThrow()
   })

@@ -25,9 +25,7 @@ Other important roots:
 
 - `test/`: shared fixtures and helpers for co-located tests.
 - `src-pwa/`: PWA manifest and service worker files.
-- `src-capacitor/`: mobile wrapper artifacts and config, not the main source of app logic.
 - `supabase/`: local backend config and edge functions.
-- `services/shephard-mcp/`: MCP server that exposes Shephard data to AI clients through the `mcp_*` Supabase RPCs.
 - `scripts/`: build helpers (Lucide icon sprite).
 
 ## Domain Model
@@ -119,4 +117,4 @@ See:
 - Keep detail-page editability derived from ownership and permission state, not hardcoded UI flags.
 - Treat expenses as an embedded workflow within plans/dashboard unless there is a strong reason to introduce a new route.
 - Prefer extending existing list/detail page patterns before inventing a new page shell.
-- Treat `src-capacitor/` and generated outputs as secondary; edit runtime behavior in `src/`, `src-pwa/`, `supabase/`, or config files.
+- Treat generated outputs (`.quasar/`, `dist/`) as secondary; edit runtime behavior in `src/`, `src-pwa/`, `supabase/`, or config files.

@@ -119,9 +119,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const { handleFileAdded, analysisResult } = usePhotoExpenseAnalysis()
 
@@ -195,9 +196,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,optimizedbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const { handleFileAdded } = usePhotoExpenseAnalysis()
 
@@ -260,9 +262,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const { handleFileAdded, isAnalyzing } = usePhotoExpenseAnalysis()
 
@@ -301,9 +304,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const planId = ref('plan-123')
       const currency = ref('USD')
@@ -343,9 +347,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const planId = ref('plan-123')
       const { handleFileAdded } = usePhotoExpenseAnalysis(planId)
@@ -383,9 +388,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const { handleFileAdded, hasError, errorMessage, analysisResult } = usePhotoExpenseAnalysis()
 
@@ -417,9 +423,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const { handleFileAdded, hasError, errorMessage, analysisResult } = usePhotoExpenseAnalysis()
 
@@ -461,9 +468,10 @@ describe('usePhotoExpenseAnalysis', () => {
         onerror: null as unknown as (() => void) | null,
         result: 'data:image/jpeg;base64,mockbase64data',
       }
-      vi.spyOn(global, 'FileReader').mockImplementation(
-        () => mockFileReader as unknown as FileReader,
-      )
+      // FileReader is constructed with `new`, so the mock must be a `function`, not an arrow.
+      vi.spyOn(global, 'FileReader').mockImplementation(function () {
+        return mockFileReader as unknown as FileReader
+      })
 
       const {
         handleFileAdded,

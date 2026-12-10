@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { PostgrestError, PostgrestSingleResponse } from '@supabase/supabase-js'
 import { createMockSession, createMockUser, createMockAuthError } from '../fixtures'
 
 /**
@@ -108,14 +109,29 @@ export const setupAuthErrorMocks = (
 }
 
 /**
- * Helper function to mock Supabase client module
+ * A complete PostgREST success response, as supabase-js resolves `rpc()` and query builders.
  */
-export const mockSupabaseModule = () => {
-  const mockSupabase = createMockSupabaseClient()
+export const postgrestSuccess = <T>(
+  data: T,
+): Extract<PostgrestSingleResponse<T>, { success: true }> => ({
+  data,
+  error: null,
+  count: null,
+  status: 200,
+  statusText: 'OK',
+  success: true,
+})
 
-  vi.mock('src/lib/supabase/client', () => ({
-    supabase: mockSupabase,
-  }))
-
-  return mockSupabase
-}
+/**
+ * A complete PostgREST failure response, as supabase-js resolves `rpc()` and query builders.
+ */
+export const postgrestFailure = (
+  error: PostgrestError,
+): Extract<PostgrestSingleResponse<never>, { success: false }> => ({
+  data: null,
+  error,
+  count: null,
+  status: 400,
+  statusText: 'Bad Request',
+  success: false,
+})

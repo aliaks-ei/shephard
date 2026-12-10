@@ -20,11 +20,7 @@ import {
 } from 'src/utils/push'
 
 export type PushAvailabilityReason =
-  | 'checking'
-  | 'ready'
-  | 'unsupported'
-  | 'ios_requires_install'
-  | 'not_configured'
+  'checking' | 'ready' | 'unsupported' | 'ios_requires_install' | 'not_configured'
 
 const resyncedPushUserIds = new Set<string>()
 

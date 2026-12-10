@@ -26,7 +26,7 @@ No measurements have been recorded by this document.
 
 ## Bundle Baseline
 
-1. Run `npm run build:analyze`.
+1. Run `npm run build:analyze` and open `dist/stats.html`.
 2. Record raw, gzip, and served transfer sizes for:
    - initial JavaScript and CSS
    - Vue, Query, Supabase, VueUse, and Quasar-containing chunks

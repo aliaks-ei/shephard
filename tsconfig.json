@@ -1,14 +1,3 @@
 {
-  "extends": "./.quasar/tsconfig.json",
-  "compilerOptions": {
-    "paths": {
-      "src": ["./src"],
-      "src/*": ["./src/*"],
-      "test": ["./test"],
-      "test/*": ["./test/*"],
-      "#q-app": ["./node_modules/@quasar/app-vite/types/index.d.ts"],
-      "#q-app/wrappers": ["./node_modules/@quasar/app-vite/types/app-wrappers.d.ts"]
-    }
-  },
-  "exclude": ["supabase/functions/**/*"]
+  "extends": "./.quasar/tsconfig.json"
 }

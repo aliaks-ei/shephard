@@ -190,7 +190,7 @@ export async function subscribeToNotifications(
   userId: string,
   onChange: () => void,
 ): Promise<() => void> {
-  if (import.meta.env.VITE_MSW_ENABLED === 'true') {
+  if (import.meta.env.VITE_MSW_ENABLED === true) {
     const { subscribeToNotificationMutations } = await import('src/mocks/data/db')
 
     return subscribeToNotificationMutations((event) => {

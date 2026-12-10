@@ -100,13 +100,7 @@ export default defineConfigWithVueTs(
 
       globals: {
         ...globals.browser,
-        ...globals.node, // SSR, Electron, config files
-        process: 'readonly', // process.env.*
-        ga: 'readonly', // Google Analytics
-        cordova: 'readonly',
-        Capacitor: 'readonly',
-        chrome: 'readonly', // BEX related
-        browser: 'readonly', // BEX related
+        ...globals.node, // config files
       },
     },
 
@@ -123,7 +117,7 @@ export default defineConfigWithVueTs(
   },
 
   {
-    files: ['src-pwa/custom-service-worker.ts'],
+    files: ['src-pwa/sw/**/*.ts'],
     languageOptions: {
       globals: {
         ...globals.serviceworker,
