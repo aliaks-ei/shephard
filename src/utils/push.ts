@@ -6,7 +6,7 @@ const MOCK_SUBSCRIPTION_KEY = 'mock-push-subscription'
 export type PushPermissionState = NotificationPermission | 'unsupported'
 
 function isMockMode(): boolean {
-  return import.meta.env.VITE_MSW_ENABLED === 'true'
+  return import.meta.env.VITE_MSW_ENABLED === true
 }
 
 function createMockSubscription(): BrowserPushSubscription {
@@ -100,12 +100,17 @@ export async function getCurrentBrowserPushSubscription(): Promise<BrowserPushSu
   return normalizeBrowserPushSubscription(subscription?.toJSON() ?? null)
 }
 
-function urlBase64ToUint8Array(value: string): Uint8Array {
+function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (value.length % 4)) % 4)
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
   const rawData = atob(base64)
+  const bytes = new Uint8Array(rawData.length)
 
-  return Uint8Array.from(rawData, (char) => char.charCodeAt(0))
+  for (let index = 0; index < rawData.length; index += 1) {
+    bytes[index] = rawData.charCodeAt(index)
+  }
+
+  return bytes
 }
 
 function normalizeBrowserPushSubscription(

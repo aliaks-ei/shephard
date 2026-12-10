@@ -43,16 +43,20 @@ const {
   mockUpdatePlanMutation,
   mockUpdatePlanWithItemsMutation,
   mockPlanDetailQuery,
-} = vi.hoisted(() => ({
-  mockCreatePlanWithItemsMutation: { mutateAsync: vi.fn() },
-  mockUpdatePlanMutation: { mutateAsync: vi.fn() },
-  mockUpdatePlanWithItemsMutation: { mutateAsync: vi.fn() },
-  mockPlanDetailQuery: { data: { value: null }, refetch: vi.fn(), isPending: { value: false } } as {
+} = vi.hoisted(() => {
+  const mockPlanDetailQuery: {
     data: { value: unknown }
     refetch: ReturnType<typeof vi.fn>
     isPending: { value: boolean }
-  },
-}))
+  } = { data: { value: null }, refetch: vi.fn(), isPending: { value: false } }
+
+  return {
+    mockCreatePlanWithItemsMutation: { mutateAsync: vi.fn() },
+    mockUpdatePlanMutation: { mutateAsync: vi.fn() },
+    mockUpdatePlanWithItemsMutation: { mutateAsync: vi.fn() },
+    mockPlanDetailQuery,
+  }
+})
 
 vi.mock('src/queries/plans', () => ({
   usePlanDetailQuery: () => mockPlanDetailQuery,

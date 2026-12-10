@@ -348,9 +348,9 @@ const currencyOptions = [
 const shouldShowConversion = computed(() => {
   return Boolean(
     props.selectedPlan &&
-      props.amount !== null &&
-      props.amount > 0 &&
-      selectedCurrency.value !== (props.selectedPlan.currency as CurrencyCode),
+    props.amount !== null &&
+    props.amount > 0 &&
+    selectedCurrency.value !== (props.selectedPlan.currency as CurrencyCode),
   )
 })
 

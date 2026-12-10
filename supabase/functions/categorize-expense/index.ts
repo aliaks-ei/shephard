@@ -106,16 +106,9 @@ type ExpenseMemoryRow = {
 }
 
 type SuggestionSource =
-  | 'plan_item'
-  | 'previous_choice'
-  | 'category_name'
-  | 'semantic_match'
-  | 'model'
+  'plan_item' | 'previous_choice' | 'category_name' | 'semantic_match' | 'model'
 type UnavailableReason =
-  | 'model_timeout'
-  | 'model_error'
-  | 'invalid_model_response'
-  | 'no_matching_category'
+  'model_timeout' | 'model_error' | 'invalid_model_response' | 'no_matching_category'
 type FallbackReason = 'jev_error' | 'jev_timeout' | 'jev_low_confidence'
 
 const isTimeoutError = (error: unknown): boolean =>

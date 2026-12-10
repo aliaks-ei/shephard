@@ -65,7 +65,7 @@ beforeEach(() => {
     mockAuthStore as unknown as ReturnType<typeof useAuthStore>,
   )
   vi.mocked(useNonce).mockReturnValue(mockNonceComposable as unknown as ReturnType<typeof useNonce>)
-  vi.mocked(useError).mockReturnValue(mockErrorComposable as unknown as ReturnType<typeof useError>)
+  vi.mocked(useError).mockReturnValue(mockErrorComposable)
 
   vi.clearAllMocks()
   mockRoute.query = {}

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { postgrestFailure, postgrestSuccess } from 'test/helpers/supabase-mocks'
 import type { PostgrestError } from '@supabase/supabase-js'
 import * as plansApi from './plans'
 import { supabase } from 'src/lib/supabase/client'
@@ -160,7 +161,7 @@ describe('plans API', () => {
 
       mockFrom.mockReturnValue({
         insert: vi.fn().mockReturnValue(mockQuery),
-      } as never)
+      })
       mockSupabase.from = mockFrom
 
       const result = await plansApi.createPlan(mockPlanInsert)
@@ -189,7 +190,7 @@ describe('plans API', () => {
 
       mockFrom.mockReturnValue({
         insert: vi.fn().mockReturnValue(mockQuery),
-      } as never)
+      })
       mockSupabase.from = mockFrom
 
       await expect(plansApi.createPlan(mockPlanInsert)).rejects.toEqual(mockDuplicateError)
@@ -211,7 +212,7 @@ describe('plans API', () => {
 
       mockFrom.mockReturnValue({
         insert: vi.fn().mockReturnValue(mockQuery),
-      } as never)
+      })
       mockSupabase.from = mockFrom
 
       await expect(plansApi.createPlan(mockPlanInsert)).rejects.toEqual(mockError)
@@ -224,7 +225,7 @@ describe('plans API', () => {
         ...mockPlan,
         plan_items: [],
       }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: createdPlan, error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess(createdPlan))
 
       const result = await plansApi.createPlanWithItems(
         {
@@ -274,7 +275,7 @@ describe('plans API', () => {
         name: 'Updated Plan',
         plan_items: [],
       }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: updatedPlan, error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess(updatedPlan))
 
       await plansApi.updatePlanWithItems(mockPlanId, { name: 'Updated Plan' }, [
         {
@@ -314,7 +315,7 @@ describe('plans API', () => {
       const duplicateError = new Error('DUPLICATE_PLAN_NAME')
       mockIsDuplicateNameError.mockReturnValue(true)
       mockCreateDuplicateNameError.mockReturnValue(duplicateError)
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: rpcError })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(rpcError))
 
       await expect(
         plansApi.createPlanWithItems(
@@ -341,7 +342,7 @@ describe('plans API', () => {
         hint: '',
       } as PostgrestError
       mockIsDuplicateNameError.mockReturnValue(false)
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: rpcError })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(rpcError))
 
       await expect(
         plansApi.updatePlanWithItems(mockPlanId, { name: 'Updated Plan' }, []),
@@ -367,7 +368,7 @@ describe('plans API', () => {
 
       mockFrom.mockReturnValue({
         update: vi.fn().mockReturnValue(mockQuery),
-      } as never)
+      })
       mockSupabase.from = mockFrom
 
       const result = await plansApi.updatePlan(mockPlanId, mockPlanUpdate)
@@ -397,7 +398,7 @@ describe('plans API', () => {
 
       mockFrom.mockReturnValue({
         update: vi.fn().mockReturnValue(mockQuery),
-      } as never)
+      })
       mockSupabase.from = mockFrom
 
       await expect(plansApi.updatePlan(mockPlanId, mockPlanUpdate)).rejects.toEqual(
@@ -408,7 +409,7 @@ describe('plans API', () => {
 
   describe('deletePlan', () => {
     it('should delete a plan successfully', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce({ data: { outbox_id: 'event-1' }, error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess({ outbox_id: 'event-1' }))
 
       await plansApi.deletePlan(mockPlanId)
 
@@ -420,7 +421,7 @@ describe('plans API', () => {
 
     it('should throw error if delete fails', async () => {
       const mockError = { message: 'Delete failed' }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError as never })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
 
       await expect(plansApi.deletePlan(mockPlanId)).rejects.toEqual(mockError)
     })
@@ -577,8 +578,8 @@ describe('plans API', () => {
 
   describe('getPlanSharedUsers', () => {
     it('should return shared users with details (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce({
-        data: [
+      mockSupabase.rpc.mockResolvedValueOnce(
+        postgrestSuccess([
           {
             user_id: 'user-1',
             user_name: 'User One',
@@ -593,9 +594,8 @@ describe('plans API', () => {
             permission_level: 'edit',
             shared_at: '2024-01-02T00:00:00Z',
           },
-        ],
-        error: null,
-      })
+        ]),
+      )
 
       const result = await plansApi.getPlanSharedUsers(mockPlanId)
 
@@ -618,14 +618,14 @@ describe('plans API', () => {
     })
 
     it('should return empty array if no shares exist (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
       const result = await plansApi.getPlanSharedUsers(mockPlanId)
       expect(result).toEqual([])
     })
 
     it('should handle missing user details gracefully (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce({
-        data: [
+      mockSupabase.rpc.mockResolvedValueOnce(
+        postgrestSuccess([
           {
             user_id: 'user-1',
             user_name: 'User One',
@@ -640,9 +640,8 @@ describe('plans API', () => {
             permission_level: 'edit',
             shared_at: '2024-01-02T00:00:00Z',
           },
-        ],
-        error: null,
-      })
+        ]),
+      )
 
       const result = await plansApi.getPlanSharedUsers(mockPlanId)
 
@@ -666,13 +665,13 @@ describe('plans API', () => {
 
     it('should throw error if RPC fails', async () => {
       const mockError = { message: 'Database error' }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError as never })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
       await expect(plansApi.getPlanSharedUsers(mockPlanId)).rejects.toEqual(mockError)
     })
 
     it('should throw error if RPC fails (users)', async () => {
       const mockError = { message: 'Database error' }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError as never })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
       await expect(plansApi.getPlanSharedUsers(mockPlanId)).rejects.toEqual(mockError)
     })
   })
@@ -683,7 +682,7 @@ describe('plans API', () => {
 
     it('should share plan successfully (RPC user search)', async () => {
       const mockUser = { id: 'user-123', email: userEmail }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: [mockUser], error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([mockUser]))
 
       const mockShareCheckQuery = {
         select: vi.fn().mockReturnThis(),
@@ -709,7 +708,7 @@ describe('plans API', () => {
     })
 
     it('should throw error if user not found (RPC)', async () => {
-      mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
       await expect(
         plansApi.sharePlan(mockPlanId, userEmail, 'view', sharedByUserId),
       ).rejects.toThrow(`User not found: ${userEmail}`)
@@ -717,7 +716,7 @@ describe('plans API', () => {
 
     it('should throw error if plan already shared with user (RPC user search)', async () => {
       const mockUser = { id: 'user-123', email: userEmail }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: [mockUser], error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([mockUser]))
 
       const mockShareCheckQuery = {
         select: vi.fn().mockReturnThis(),
@@ -734,7 +733,7 @@ describe('plans API', () => {
 
     it('should throw error if user lookup RPC fails', async () => {
       const mockError = { message: 'Database error' }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError as never })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError as never))
       await expect(
         plansApi.sharePlan(mockPlanId, userEmail, 'view', sharedByUserId),
       ).rejects.toEqual(mockError)
@@ -743,7 +742,7 @@ describe('plans API', () => {
     it('should throw error if insert fails', async () => {
       const mockError = { message: 'Insert failed' }
       const mockUser = { id: 'user-123', email: userEmail }
-      mockSupabase.rpc.mockResolvedValueOnce({ data: [mockUser], error: null })
+      mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([mockUser]))
 
       const mockShareCheckQuery = {
         select: vi.fn().mockReturnThis(),

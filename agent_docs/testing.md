@@ -20,7 +20,7 @@ Use `test/` for shared helpers and fixtures, but match existing file-local mocki
 
 Key setup files:
 
-- `vitest.config.mts`
+- `vitest.config.ts` (derives the Vite config, plugins, and aliases from `quasar.config.ts` via `quasarViteTestingConfig()`)
 - `test/vitest/setup-file.ts`
 - `test/vitest/mocks/supabase.ts`
 

@@ -33,8 +33,7 @@ export function useTemplate() {
   const currentTemplate = computed(
     () =>
       (templateDetailQuery.data.value as
-        | (TemplateWithItems & { permission_level?: string })
-        | undefined) ?? null,
+        (TemplateWithItems & { permission_level?: string }) | undefined) ?? null,
   )
   const isTemplateLoading = computed(
     () => templateDetailQuery.isPending.value && !isNewTemplate.value,

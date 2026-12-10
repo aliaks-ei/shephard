@@ -53,15 +53,19 @@ const {
   mockCreateTemplateWithItemsMutation,
   mockUpdateTemplateWithItemsMutation,
   mockTemplateDetailQuery,
-} = vi.hoisted(() => ({
-  mockCreateTemplateWithItemsMutation: { mutateAsync: vi.fn() },
-  mockUpdateTemplateWithItemsMutation: { mutateAsync: vi.fn() },
-  mockTemplateDetailQuery: {
-    data: { value: null as unknown },
-    refetch: vi.fn(),
-    isPending: { value: false },
-  },
-}))
+} = vi.hoisted(() => {
+  const templateDetailData: { value: unknown } = { value: null }
+
+  return {
+    mockCreateTemplateWithItemsMutation: { mutateAsync: vi.fn() },
+    mockUpdateTemplateWithItemsMutation: { mutateAsync: vi.fn() },
+    mockTemplateDetailQuery: {
+      data: templateDetailData,
+      refetch: vi.fn(),
+      isPending: { value: false },
+    },
+  }
+})
 
 vi.mock('src/queries/templates', () => ({
   useTemplateDetailQuery: () => mockTemplateDetailQuery,
@@ -489,7 +493,7 @@ describe('updateExistingTemplateWithItems', () => {
       created_at: '2024-01-01',
       updated_at: '2024-01-01',
       template_items: existingItems,
-    } as TemplateWithItems
+    }
 
     const mockTemplate = {
       id: 'template-123',
@@ -589,7 +593,7 @@ describe('updateExistingTemplateWithItems', () => {
       created_at: '2024-01-01',
       updated_at: '2024-01-01',
       template_items: existingItems,
-    } as TemplateWithItems
+    }
 
     const mockTemplate = { id: 'template-123', name: 'Updated Template', template_items: [] }
     mockUpdateTemplateWithItemsMutation.mutateAsync.mockResolvedValue(mockTemplate)

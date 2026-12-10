@@ -345,10 +345,13 @@ describe('Auth Store', () => {
 
   describe('onAuthStateChange', () => {
     it('should update user and session on auth state change', () => {
-      let callbackFunction: (event: AuthChangeEvent, session: Session | null) => void = vi.fn()
+      let callbackFunction: (
+        event: AuthChangeEvent,
+        session: Session | null,
+      ) => void | Promise<void> = vi.fn()
 
       vi.mocked(authApi.onAuthStateChange).mockImplementation((callback) => {
-        callbackFunction = callback as unknown as typeof callbackFunction
+        callbackFunction = callback
         return { data: { subscription: { unsubscribe: vi.fn() } } }
       })
 
@@ -377,10 +380,13 @@ describe('Auth Store', () => {
     })
 
     it('should not reload preferences if same user signs in', () => {
-      let callbackFunction: (event: AuthChangeEvent, session: Session | null) => void = vi.fn()
+      let callbackFunction: (
+        event: AuthChangeEvent,
+        session: Session | null,
+      ) => void | Promise<void> = vi.fn()
 
       vi.mocked(authApi.onAuthStateChange).mockImplementation((callback) => {
-        callbackFunction = callback as unknown as typeof callbackFunction
+        callbackFunction = callback
         return { data: { subscription: { unsubscribe: vi.fn() } } }
       })
 
@@ -413,10 +419,13 @@ describe('Auth Store', () => {
     })
 
     it('should clear user and session when signed out', () => {
-      let callbackFunction: (event: AuthChangeEvent, session: Session | null) => void = vi.fn()
+      let callbackFunction: (
+        event: AuthChangeEvent,
+        session: Session | null,
+      ) => void | Promise<void> = vi.fn()
 
       vi.mocked(authApi.onAuthStateChange).mockImplementation((callback) => {
-        callbackFunction = callback as unknown as typeof callbackFunction
+        callbackFunction = callback
         return { data: { subscription: { unsubscribe: vi.fn() } } }
       })
 

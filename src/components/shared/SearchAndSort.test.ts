@@ -63,7 +63,7 @@ describe('SearchAndSort', () => {
     // Directly dispatch an event object without target override per VTU notes
     await select.trigger('change')
     // Manually emit via stub to simulate selection change
-    wrapper.findComponent({ name: 'q-select' as unknown as string })
+    wrapper.findComponent({ name: 'q-select' })
     expect(wrapper.emitted('update:sortBy')).toBeTruthy()
   })
 })

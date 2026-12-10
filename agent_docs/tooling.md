@@ -3,7 +3,7 @@
 ## Read This When
 
 - You need the correct commands for development, testing, or builds.
-- You are touching Quasar, PWA, MSW, Capacitor, or Supabase code.
+- You are touching Quasar, PWA, MSW, or Supabase code.
 - You need to know what environment variables and verification steps matter.
 
 ## Core Commands
@@ -13,17 +13,15 @@ Source of truth: `package.json`
 - `npm run dev`: Quasar PWA dev server
 - `npm run dev:mock`: dev server with MSW enabled
 - `npm run build`: production PWA build
-- `npm run build:analyze`: production build with bundle analysis
+- `npm run build:analyze`: production build plus a treemap report at `dist/stats.html`
 - `npm run build:production`: explicit production build
 - `npm run preview`: build and serve locally on port `4173`
 - `npm run lint`: ESLint over app files
 - `npm run format`: Prettier over repo files
-- `npm run type-check`: `vue-tsc --noEmit`
+- `npm run type-check`: `vue-tsc --noEmit` for the app, then `tsc` for the service worker (`src-pwa/sw/tsconfig.json`)
 - `npm run test:unit`: Vitest watch mode
 - `npm run test:unit:ci`: single-run Vitest
 - `npm run test:edge`: Deno tests for Edge Function helpers
-- `npm run mcp:dev`: run the dedicated MCP service
-- `npm run mcp:type-check`, `npm run mcp:test`, `npm run mcp:build`: validate the MCP service
 
 Changed-file helpers also exist:
 
@@ -76,8 +74,10 @@ Important behavior already configured there:
 - No build-time compression: Cloudflare compresses responses on the fly
 - Checker plugin for TypeScript and ESLint in dev
 - PWA runtime caching rules for Supabase API/auth, static assets, fonts, and images
-- Capacitor support enabled
-- Node 22 is the minimum local/CI runtime.
+- Node 22.22+ is the minimum local/CI runtime (`@quasar/app-vite` v3).
+- Client env vars must start with `VITE_`: `build.env.clientPrefix` overrides the app-vite v3 default (`QCLI_`).
+- Quasar injects the env values `true`, `false`, `null` and numbers as literals, so `import.meta.env.VITE_MSW_ENABLED` is a boolean. Compare with `=== true`, not `=== 'true'`.
+- Import aliases `src/` and `test/` come from `build.alias`; Quasar writes them to `.quasar/tsconfig.json`, and Vitest reads them through `quasarViteTestingConfig()`. Do not add `paths` to the root `tsconfig.json`: it replaces the generated ones.
 - The app does not accept HEIC photos: iOS converts library photos to JPEG when the picker does not list `image/heic`. Do not add a client-side HEIC decoder; the CSP (`script-src 'self'`, no `'unsafe-eval'`) blocks the Emscripten-based ones.
 
 Treat `quasar.config.ts` as the place to change app-level runtime/build behavior, not individual feature files.
@@ -170,32 +170,23 @@ Important nuance:
 - Each function pins its import-map dependencies; do not replace exact versions with floating major ranges.
 - `emit-notification-event` claims durable outbox rows and schedules web-push delivery with `EdgeRuntime.waitUntil`.
 
-## PWA And Mobile Wrapper
+## PWA
 
 PWA-specific files:
 
 - `src-pwa/manifest.json`
-- `src-pwa/custom-service-worker.ts`
-- `src-pwa/register-service-worker.ts`
+- `src-pwa/sw/custom-sw.ts` (service worker; WebWorker types from `src-pwa/sw/tsconfig.json`)
+- `src-pwa/register-sw.ts`
+- `src-pwa/package.json`: PWA-mode dependencies (`register-service-worker`, `workbox-*`). The root `postinstall` installs them, and `quasar build` installs them if `src-pwa/node_modules` is missing.
 
 Important PWA nuance:
 
 - The app currently uses `InjectManifest` in `quasar.config.ts`.
-- `src-pwa/custom-service-worker.ts` is the shipping service worker; edits there affect production PWA behavior.
-- `extendInjectManifestOptions` in `quasar.config.ts` is the extension point for tuning precache globs and other InjectManifest options.
+- `src-pwa/sw/custom-sw.ts` is the shipping service worker; edits there affect production PWA behavior.
+- `extendPWAInjectManifestOptions` in `quasar.config.ts` is the extension point for tuning precache globs and other InjectManifest options.
 - Manifest behavior is split between `src-pwa/manifest.json` and runtime overrides in `quasar.config.ts`; check both when changing installability metadata.
 
-Mobile wrapper:
-
-- `src-capacitor/`
-
-Treat `src/` as the main app source. Use `src-pwa/` and `src-capacitor/` when the task is explicitly about installability, offline behavior, native wrapper behavior, or deployment packaging.
-
-For Capacitor:
-
-- treat `src-capacitor/www` as generated output, not source of truth
-- treat root app code in `src/` as the source of truth for runtime behavior
-- assume iOS is the clearest maintained target unless you confirm Android-specific wiring locally
+Treat `src/` as the main app source. Use `src-pwa/` only when the task is explicitly about installability, offline behavior, or deployment packaging.
 
 ## Deployment
 
@@ -208,7 +199,6 @@ Important deployment behavior:
 
 - published output is `dist/pwa`
 - production PWA domain is `https://shephard.app`
-- OAuth consent for the MCP authorization server is served by the PWA at `https://shephard.app/oauth/consent`
 - SPA routing uses `assets.not_found_handling = "single-page-application"`
 - CSP and cache headers are tightly coupled to the current Supabase + Google Sign-In setup
 - `public/_headers` must stay in the Workbox `globIgnores` list in `quasar.config.ts`, or the service worker precaches a file Cloudflare never serves

@@ -35,12 +35,12 @@ Keep this file compact. Read only the docs that match the task under `agent_docs
 - Mock query hooks at the module boundary with `vi.mock()` and return the same reactive shape as production hooks.
 - Add coverage for rollback paths, permission branches, and visibility/guard logic when behavior changes.
 - Run the smallest relevant checks before finishing: `npm run type-check`, `npm run test:unit:ci`, `npm run lint`, `npm run build`.
-- Root checks do not cover `supabase/functions/` or `services/shephard-mcp/`. Use `npm run test:edge` for edge functions and `npm run mcp:type-check` + `npm run mcp:test` for the MCP service.
+- Root checks do not cover `supabase/functions/`. Use `npm run test:edge` for edge functions.
 
 ## Environment
 
 - Required env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GOOGLE_CLIENT_ID`.
 - Local Supabase uses Colima: run `colima start` before `npx supabase start` or `npx supabase db reset --local`. The Docker CLI must also be installed and on `PATH` for Colima's Docker runtime.
 - The hosted Supabase project is `rirgsoufkldfcogfjwwy` (`shephard`). Prefer the connected Supabase MCP for managed migrations and post-migration verification.
-- The production PWA is deployed on Cloudflare Workers static assets at `https://shephard.app`, configured by `wrangler.jsonc` and `public/_headers`. Keep the OAuth consent callback at `https://shephard.app/oauth/consent` and use that origin for MCP browser-origin configuration.
+- The production PWA is deployed on Cloudflare Workers static assets at `https://shephard.app`, configured by `wrangler.jsonc` and `public/_headers`.
 - Never commit secrets.

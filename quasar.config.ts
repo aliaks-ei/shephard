@@ -1,7 +1,8 @@
 // Configuration for your app
-// https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
+// https://quasar.dev/quasar-cli-vite/quasar-config-file
 
-import { defineConfig } from '#q-app/wrappers'
+import { defineConfig } from '#q-app'
+import checker from 'vite-plugin-checker'
 
 const extraAppleStartupImages = [
   {
@@ -46,14 +47,19 @@ const createApplePwaCompatibilityPlugin = (publicPath: string) => ({
   },
 })
 
+// Split long-lived vendor code into separately cached chunks.
+const vendorChunkGroups = [
+  { name: 'vendor-vue', test: /node_modules[\\/](vue|@vue|vue-router|pinia)[\\/]/ },
+  { name: 'vendor-supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+  { name: 'vendor-utils', test: /node_modules[\\/]@vueuse[\\/]/ },
+  { name: 'vendor-query', test: /node_modules[\\/]@tanstack[\\/]/ },
+]
+
 export default defineConfig((ctx) => {
   return {
-    // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
-    // preFetch: true,
-
     // app boot file (/src/boot)
     // --> boot files are part of "main.js"
-    // https://v2.quasar.dev/quasar-cli-vite/boot-files
+    // https://quasar.dev/quasar-cli-vite/boot-files
     boot: [
       ...(ctx.dev ? ['mocks'] : []),
       'vue-query',
@@ -63,24 +69,14 @@ export default defineConfig((ctx) => {
       'directives',
     ],
 
-    // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
+    // https://quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: ['app.scss'],
 
     // https://github.com/quasarframework/quasar/tree/dev/extras
-    extras: [
-      // 'ionicons-v4',
-      // 'mdi-v7',
-      // 'fontawesome-v6',
-      'eva-icons',
-      // 'themify',
-      // 'line-awesome',
-      // 'roboto-font-latin-ext', // this or either 'roboto-font', NEVER both!
+    // Eva webfont: fallback for icon names without a Lucide mapping (src/utils/icons.ts).
+    extras: ['eva-icons'],
 
-      // 'roboto-font', // optional, you are not bound to it
-      // 'material-icons', // optional, you are not bound to it
-    ],
-
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#build
+    // Full list of options: https://quasar.dev/quasar-cli-vite/quasar-config-file#build
     build: {
       target: {
         browser: ['es2022', 'firefox115', 'chrome115', 'safari14'],
@@ -90,73 +86,44 @@ export default defineConfig((ctx) => {
       typescript: {
         strict: true,
         vueShim: true,
-        // extendTsConfig (tsConfig) {}
+        // Edge functions run on Deno and have their own checks (`npm run test:edge`).
+        extendTsConfig(tsConfig) {
+          tsConfig.exclude = [...(tsConfig.exclude ?? []), './../supabase/functions']
+        },
       },
 
-      vueRouterMode: 'history', // available values: 'hash', 'history'
-      // vueRouterBase,
-      vueDevtools: ctx.dev, // Only enable devtools in development
-      // vueOptionsAPI: false,
+      // Expose the existing `VITE_*` variables (.env, Cloudflare build env) to client code;
+      // app-vite v3 defaults to the `QCLI_` prefix.
+      env: {
+        clientPrefix: 'VITE_',
+      },
 
-      rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
+      // Keep the `src/...` and `test/...` import aliases the codebase uses
+      // (app-vite v3 only injects `@/`). Quasar also writes them into .quasar/tsconfig.json.
+      alias: {
+        src: ctx.appPaths.srcDir,
+        test: ctx.appPaths.resolve.app('test'),
+      },
 
-      // publicPath: '/',
-      analyze: process.env.ANALYZE === 'true', // Run with ANALYZE=true npm run build
-      // env: {},
-      // rawDefine: {}
-      // ignorePublicFolder: true,
-      minify: ctx.prod, // Enable minification in production
-      polyfillModulePreload: true,
-      // distDir
+      vueRouterMode: 'history',
+      vueDevtools: ctx.dev,
 
       extendViteConf(viteConf) {
-        // Ensure build config exists
-        if (!viteConf.build) viteConf.build = {}
-        if (!Array.isArray(viteConf.plugins)) viteConf.plugins = []
-
+        viteConf.plugins ??= []
         viteConf.plugins.push(createApplePwaCompatibilityPlugin(viteConf.base || '/'))
 
-        // Bundle size optimizations
-        viteConf.build = {
-          ...viteConf.build,
-          // Chunk splitting for better caching
-          rollupOptions: {
-            ...viteConf.build?.rollupOptions,
-            output: {
-              ...viteConf.build?.rollupOptions?.output,
-              manualChunks: {
-                // Split vendor chunks
-                'vendor-vue': ['vue', 'vue-router', 'pinia'],
-                'vendor-supabase': ['@supabase/supabase-js'],
-                'vendor-utils': ['@vueuse/core'],
-                'vendor-query': ['@tanstack/vue-query'],
-              },
-              // Optimize chunk file names
-              chunkFileNames: ctx.prod ? 'js/[name]-[hash].js' : '[name].js',
-              entryFileNames: ctx.prod ? 'js/[name]-[hash].js' : '[name].js',
-              assetFileNames: ctx.prod ? 'assets/[name]-[hash].[ext]' : '[name].[ext]',
-            },
+        viteConf.build ??= {}
+        viteConf.build.rolldownOptions = {
+          ...viteConf.build.rolldownOptions,
+          output: {
+            ...viteConf.build.rolldownOptions?.output,
+            codeSplitting: { groups: vendorChunkGroups },
+            chunkFileNames: ctx.prod ? 'js/[name]-[hash].js' : '[name].js',
+            entryFileNames: ctx.prod ? 'js/[name]-[hash].js' : '[name].js',
+            assetFileNames: ctx.prod ? 'assets/[name]-[hash].[ext]' : '[name].[ext]',
           },
         }
 
-        // Minification: Terser for production (smaller), esbuild for dev (faster)
-        if (ctx.prod) {
-          viteConf.build.minify = 'terser'
-          viteConf.build.terserOptions = {
-            compress: {
-              drop_console: false, // Keep console logs for debugging production issues
-              drop_debugger: true,
-              pure_funcs: [], // Don't remove any function calls to preserve error logging
-            },
-            mangle: {
-              safari10: true,
-            },
-          }
-        } else {
-          viteConf.build.minify = 'esbuild'
-        }
-
-        // Optimize dependency pre-bundling
         viteConf.optimizeDeps = {
           ...viteConf.optimizeDeps,
           include: [
@@ -168,36 +135,27 @@ export default defineConfig((ctx) => {
             '@vueuse/core',
             '@tanstack/vue-query',
           ],
-          exclude: [
-            // Exclude test utilities from production builds
-            '@vue/test-utils',
-            'vitest',
-          ],
+          exclude: ['@vue/test-utils', 'vitest'],
         }
 
-        // Additional production optimizations
-        if (ctx.prod && viteConf.build) {
-          // Enable CSS code splitting
+        if (ctx.prod) {
           viteConf.build.cssCodeSplit = true
-
-          // Optimize asset handling
-          viteConf.build.assetsInlineLimit = 4096 // Inline assets smaller than 4kb
-
+          viteConf.build.assetsInlineLimit = 4096
           // Avoid shipping source maps publicly in production output
           viteConf.build.sourcemap = false
         }
 
-        // CSS source maps in development for easier debugging
         viteConf.css = {
           ...viteConf.css,
           devSourcemap: !ctx.prod,
         }
       },
-      // viteVuePluginOptions: {},
 
       vitePlugins: [
+        // Imported, not named as a string: Quasar resolves a string from the app's parent
+        // folder, which picks up the wrong copy inside a nested git worktree.
         [
-          'vite-plugin-checker',
+          checker,
           {
             vueTsc: {
               tsconfigPath: 'tsconfig.json',
@@ -214,13 +172,20 @@ export default defineConfig((ctx) => {
           },
           { server: true },
         ],
+        // `npm run build:analyze` writes the bundle report to dist/stats.html
+        process.env.ANALYZE === 'true'
+          ? [
+              'rollup-plugin-visualizer',
+              { filename: 'dist/stats.html', gzipSize: true, template: 'treemap' },
+              { client: true },
+            ]
+          : null,
       ],
     },
 
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#devserver
+    // Full list of options: https://quasar.dev/quasar-cli-vite/quasar-config-file#devserver
     devServer: {
-      // https: true,
-      open: false, // opens browser window automatically
+      open: false,
       port: 9000,
       warmup: {
         clientFiles: ['./src/layouts/*.vue', './src/pages/*.vue'],
@@ -230,7 +195,7 @@ export default defineConfig((ctx) => {
       },
     },
 
-    // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
+    // https://quasar.dev/quasar-cli-vite/quasar-config-file#framework
     framework: {
       config: {
         dark: 'auto',
@@ -242,70 +207,18 @@ export default defineConfig((ctx) => {
         },
       },
 
-      iconSet: 'eva-icons', // Quasar icon set
-      // lang: 'en-US', // Quasar language pack
+      iconSet: 'eva-icons',
 
-      // For special cases outside of where the auto-import strategy can have an impact
-      // (like functional components as one of the examples),
-      // you can manually specify Quasar components/directives to be available everywhere:
-      //
-      // components: [],
-      // directives: [],
-
-      // Quasar plugins
       plugins: ['Dark', 'Notify', 'Dialog', 'Meta', 'AddressbarColor'],
     },
 
-    // animations: 'all', // --- includes all animations
-    // https://v2.quasar.dev/options/animations
+    // https://quasar.dev/options/animations
     animations: [],
 
-    // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#sourcefiles
-    // sourceFiles: {
-    //   rootComponent: 'src/App.vue',
-    //   router: 'src/router/index',
-    //   store: 'src/store/index',
-    //   pwaRegisterServiceWorker: 'src-pwa/register-service-worker',
-    //   pwaServiceWorker: 'src-pwa/custom-service-worker',
-    //   pwaManifestFile: 'src-pwa/manifest.json',
-    //   electronMain: 'src-electron/electron-main',
-    //   electronPreload: 'src-electron/electron-preload'
-    //   bexManifestFile: 'src-bex/manifest.json
-    // },
-
-    // https://v2.quasar.dev/quasar-cli-vite/developing-ssr/configuring-ssr
-    ssr: {
-      prodPort: 3000, // The default port that the production server should use
-      // (gets superseded if process.env.PORT is specified at runtime)
-
-      middlewares: [
-        'render', // keep this as last one
-      ],
-
-      // extendPackageJson (json) {},
-      // extendSSRWebserverConf (esbuildConf) {},
-
-      // manualStoreSerialization: true,
-      // manualStoreSsrContextInjection: true,
-      // manualStoreHydration: true,
-      // manualPostHydrationTrigger: true,
-
-      pwa: false,
-      // pwaOfflineHtmlFilename: 'offline.html', // do NOT use index.html as name!
-
-      // pwaExtendGenerateSWOptions (cfg) {},
-      // pwaExtendInjectManifestOptions (cfg) {}
-    },
-
-    // https://v2.quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
+    // https://quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
     pwa: {
-      workboxMode: 'InjectManifest', // 'GenerateSW' or 'InjectManifest'
-      // swFilename: 'sw.js',
-      // manifestFilename: 'manifest.json',
-      // useCredentialsForManifestTag: true,
-      // injectPwaMetaTags: false,
-      // extendPWACustomSWConf (esbuildConf) {},
-      extendInjectManifestOptions(cfg) {
+      workboxMode: 'InjectManifest',
+      extendPWAInjectManifestOptions(cfg) {
         cfg.globIgnores = [
           '**/_redirects',
           '**/_headers',
@@ -323,65 +236,6 @@ export default defineConfig((ctx) => {
           '**/favicon.ico',
         ]
       },
-    },
-
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/developing-cordova-apps/configuring-cordova
-    cordova: {
-      // noIosLegacyBuildFlag: true, // uncomment only if you know what you are doing
-    },
-
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/developing-capacitor-apps/configuring-capacitor
-    capacitor: {
-      hideSplashscreen: true,
-    },
-
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/developing-electron-apps/configuring-electron
-    electron: {
-      // extendElectronMainConf (esbuildConf) {},
-      // extendElectronPreloadConf (esbuildConf) {},
-
-      // extendPackageJson (json) {},
-
-      // Electron preload scripts (if any) from /src-electron, WITHOUT file extension
-      preloadScripts: ['electron-preload'],
-
-      // specify the debugging port to use for the Electron app when running in development mode
-      inspectPort: 5858,
-
-      bundler: 'packager', // 'packager' or 'builder'
-
-      packager: {
-        // https://github.com/electron-userland/electron-packager/blob/master/docs/api.md#options
-        // OS X / Mac App Store
-        // appBundleId: '',
-        // appCategoryType: '',
-        // osxSign: '',
-        // protocol: 'myapp://path',
-        // Windows only
-        // win32metadata: { ... }
-      },
-
-      builder: {
-        // https://www.electron.build/configuration/configuration
-
-        appId: 'shephard',
-      },
-    },
-
-    // Full list of options: https://v2.quasar.dev/quasar-cli-vite/developing-browser-extensions/configuring-bex
-    bex: {
-      // extendBexScriptsConf (esbuildConf) {},
-      // extendBexManifestJson (json) {},
-
-      /**
-       * The list of extra scripts (js/ts) not in your bex manifest that you want to
-       * compile and use in your browser extension. Maybe dynamic use them?
-       *
-       * Each entry in the list should be a relative filename to /src-bex/
-       *
-       * @example [ 'my-script.ts', 'sub-folder/my-other-script.js' ]
-       */
-      extraScripts: [],
     },
   }
 })

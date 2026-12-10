@@ -42,11 +42,11 @@ describe('authGuard', () => {
     mockUserStore = {
       isLoading: false,
       isAuthenticated: false,
-    } as unknown as MockUserStore
+    }
 
     mockAuthStore = {
       ready: Promise.resolve(),
-    } as MockAuthStore
+    }
 
     vi.mocked(useUserStore).mockReturnValue(
       mockUserStore as unknown as ReturnType<typeof useUserStore>,

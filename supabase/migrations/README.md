@@ -89,9 +89,20 @@ The historical migration bodies before the baseline are intentionally squashed i
 | 20260819140000 | `add_mcp_read_tools`                                                |
 | 20260819150000 | `add_mcp_write_tools`                                               |
 | 20260819160000 | `fix_mcp_revoked_grant_bypass`                                      |
+| 20260819170000 | `restrict_new_mcp_rpc_execution`                                    |
+| 20261210100000 | `remove_mcp`                                                        |
 
 Add a row here whenever you add a migration. The ledger drifted once already:
 the `20260818*` MCP migrations were merged without being listed.
+
+The MCP migrations were applied to production through the Supabase MCP, which
+records its own timestamps. Production lists them as `20260818144359`,
+`20260818144841`, `20260818151824`, `20260819141931`, `20260819142036`,
+`20260819142210` and `20260819142932`, and has no row for
+`fix_mcp_list_expenses_result_type`. `supabase db push` refuses to run until the
+local file names match. `20261210100000_remove_mcp` removed every MCP object and
+was recorded under its own version, so apply later migrations the same way, or
+rename those files first.
 
 ## Verify a migration locally
 
@@ -118,17 +129,3 @@ $$;
 
 Then apply `../baseline/production_schema.sql` followed by every `20260818*`
 and later migration, each with `psql -v ON_ERROR_STOP=1`.
-
-To exercise the `mcp_*` functions, seed a user and a grant, then set the
-claims the OAuth token would carry and switch role:
-
-```sql
-set request.jwt.claim.sub = '<user uuid>';
-set request.jwt.claims = '{"sub":"<user uuid>","client_id":"<client uuid>","role":"mcp_user"}';
-set role mcp_user;
-```
-
-`mcp_user` cannot read the tables directly; "permission denied for table plans"
-means the authorization boundary is working. Test all three grant states —
-`write`, `read`, and revoked — because a revoked grant is easy to get wrong;
-see `20260819160000_fix_mcp_revoked_grant_bypass.sql`.

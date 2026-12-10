@@ -88,7 +88,7 @@ export function useTemplatePageState() {
   const showDeleteDialog = ref(false)
   const form = ref({
     name: '',
-    duration: 'monthly' as string,
+    duration: 'monthly',
     currency: templateCurrency.value,
   })
 

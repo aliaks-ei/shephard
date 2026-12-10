@@ -10,10 +10,7 @@ export type CategorySuggestion = {
 }
 
 export type CategoryDetectionUnavailableReason =
-  | 'model_timeout'
-  | 'model_error'
-  | 'invalid_model_response'
-  | 'no_matching_category'
+  'model_timeout' | 'model_error' | 'invalid_model_response' | 'no_matching_category'
 
 export type CategoryDetectionResult =
   | {

@@ -225,7 +225,7 @@ function resolveEmbedded(
     if (!related) return null
     if (resource.columns === '*') return related
     return pickColumns(
-      related as unknown as Record<string, unknown>,
+      related,
       resource.columns.split(',').map((s) => s.trim()),
     )
   }
@@ -372,8 +372,8 @@ export const postgrestHandlers = [
       const result = update(table, id, {
         ...body,
         updated_at: new Date().toISOString(),
-      } as never)
-      if (result) updated.push(result as Record<string, unknown>)
+      })
+      if (result) updated.push(result)
     }
 
     const prefer = request.headers.get('Prefer') ?? ''

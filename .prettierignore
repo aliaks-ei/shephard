@@ -1,6 +1,3 @@
-# Capacitor generated files
-src-capacitor/
-
 # Build outputs
 dist/
 .quasar/
@@ -9,4 +6,5 @@ dist/
 node_modules/
 
 # Generated files
-*.generated.* 
+*.generated.*
+public/mockServiceWorker.js

@@ -20,6 +20,7 @@ installQuasarPlugin()
 
 describe('useTheme', () => {
   let mockAdapter: ThemeAdapter
+  let matchMediaMock: ReturnType<typeof vi.fn>
   let mockMediaQueryList: {
     matches: boolean
     addEventListener: ReturnType<typeof vi.fn>
@@ -37,10 +38,11 @@ describe('useTheme', () => {
       removeEventListener: vi.fn(),
     }
 
+    matchMediaMock = vi.fn().mockImplementation(() => mockMediaQueryList)
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       configurable: true,
-      value: vi.fn().mockImplementation(() => mockMediaQueryList),
+      value: matchMediaMock,
     })
   })
 
@@ -101,7 +103,7 @@ describe('useTheme', () => {
     const { systemDarkMode } = useTheme(theme, { adapter: mockAdapter })
 
     expect(systemDarkMode.value).toBe(true)
-    expect(window.matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)')
+    expect(matchMediaMock).toHaveBeenCalledWith('(prefers-color-scheme: dark)')
   })
 
   it('should set up listener for system dark mode changes', () => {
@@ -121,7 +123,7 @@ describe('useTheme', () => {
     expect(changeListener).toBeDefined()
 
     if (changeListener) {
-      changeListener({ matches: true } as MediaQueryListEvent)
+      changeListener({ matches: true })
       expect(systemDarkMode.value).toBe(true)
     }
   })
@@ -140,7 +142,7 @@ describe('useTheme', () => {
     vi.clearAllMocks()
 
     if (changeListener) {
-      changeListener({ matches: true } as MediaQueryListEvent)
+      changeListener({ matches: true })
       await nextTick()
       expect(mockAdapter.setDarkMode).toHaveBeenCalledWith(true)
     }

@@ -1,4 +1,5 @@
 import { vi, beforeEach, it, expect, describe } from 'vitest'
+import { postgrestFailure, postgrestSuccess } from 'test/helpers/supabase-mocks'
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from 'src/lib/supabase/client'
 import { isDuplicateNameError, createDuplicateNameError } from 'src/utils/database'
@@ -231,7 +232,7 @@ describe('createTemplate', () => {
 
     mockFrom.mockReturnValue({
       insert: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(createTemplate(templateInsert)).rejects.toEqual(mockDuplicateError)
     expect(mockIsDuplicateNameError).toHaveBeenCalledWith(
@@ -261,7 +262,7 @@ describe('createTemplate', () => {
 
     mockFrom.mockReturnValue({
       insert: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(createTemplate(templateInsert)).rejects.toEqual(mockError)
   })
@@ -273,7 +274,7 @@ describe('atomic template transactions', () => {
       ...mockTemplate,
       template_items: [mockTemplateItem],
     }
-    mockSupabase.rpc.mockResolvedValueOnce({ data: createdTemplate, error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess(createdTemplate))
 
     const result = await createTemplateWithItems(
       {
@@ -311,10 +312,9 @@ describe('atomic template transactions', () => {
   })
 
   it('preserves template item IDs for granular updates', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: { ...mockTemplate, template_items: [] },
-      error: null,
-    })
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess({ ...mockTemplate, template_items: [] }),
+    )
 
     await updateTemplateWithItems('template-1', { name: 'Updated Template' }, [
       {
@@ -351,7 +351,7 @@ describe('atomic template transactions', () => {
     const duplicateError = new Error('DUPLICATE_TEMPLATE_NAME')
     mockIsDuplicateNameError.mockReturnValue(true)
     mockCreateDuplicateNameError.mockReturnValue(duplicateError)
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: rpcError })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(rpcError))
 
     await expect(
       createTemplateWithItems({ name: 'Duplicate', duration: 'monthly' }, []),
@@ -364,7 +364,7 @@ describe('atomic template transactions', () => {
   it('preserves non-duplicate failures from the atomic RPC', async () => {
     const rpcError = createPostgrestError('permission denied', '42501')
     mockIsDuplicateNameError.mockReturnValue(false)
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: rpcError })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(rpcError))
 
     await expect(
       updateTemplateWithItems('template-1', { name: 'Updated Template' }, []),
@@ -391,7 +391,7 @@ describe('updateTemplate', () => {
 
     mockFrom.mockReturnValue({
       update: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     const result = await updateTemplate('template-1', updates)
 
@@ -417,7 +417,7 @@ describe('updateTemplate', () => {
 
     mockFrom.mockReturnValue({
       update: vi.fn().mockReturnValue(mockQuery),
-    } as never)
+    })
 
     await expect(updateTemplate('template-1', updates)).rejects.toEqual(mockDuplicateError)
   })
@@ -425,7 +425,7 @@ describe('updateTemplate', () => {
 
 describe('deleteTemplate', () => {
   it('should delete template successfully', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: { outbox_id: 'event-1' }, error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess({ outbox_id: 'event-1' }))
 
     await deleteTemplate('template-1')
 
@@ -437,7 +437,7 @@ describe('deleteTemplate', () => {
 
   it('should throw error when delete fails', async () => {
     const mockError = createPostgrestError('Failed to delete template')
-    mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: mockError })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestFailure(mockError))
 
     await expect(deleteTemplate('template-1')).rejects.toEqual(mockError)
   })
@@ -565,8 +565,8 @@ describe('getTemplateWithItems', () => {
 
 describe('getTemplateSharedUsers', () => {
   it('should return shared users with details (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({
-      data: [
+    mockSupabase.rpc.mockResolvedValueOnce(
+      postgrestSuccess([
         {
           user_id: 'user-2',
           user_name: 'John Doe',
@@ -574,9 +574,8 @@ describe('getTemplateSharedUsers', () => {
           permission_level: 'view',
           shared_at: '2023-01-01T12:00:00Z',
         },
-      ],
-      error: null,
-    })
+      ]),
+    )
 
     const result = await getTemplateSharedUsers('template-1')
 
@@ -592,7 +591,7 @@ describe('getTemplateSharedUsers', () => {
   })
 
   it('should return empty array when no shares exist (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
     const result = await getTemplateSharedUsers('template-1')
     expect(result).toEqual([])
   })
@@ -680,7 +679,7 @@ describe('deleteTemplateItems', () => {
 describe('shareTemplate', () => {
   it('should share template successfully (RPC user search)', async () => {
     const user = { id: 'user-2', email: 'john@example.com' }
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [user], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([user]))
 
     const mockShareCheckMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null })
     const mockShareCheckEq2 = vi.fn().mockReturnValue({ maybeSingle: mockShareCheckMaybeSingle })
@@ -707,7 +706,7 @@ describe('shareTemplate', () => {
   })
 
   it('should throw error when user not found (RPC)', async () => {
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([]))
     await expect(
       shareTemplate('template-1', 'notfound@example.com', 'view', 'user-1'),
     ).rejects.toThrow('User not found: notfound@example.com')
@@ -715,7 +714,7 @@ describe('shareTemplate', () => {
 
   it('should throw error when template already shared (RPC user search)', async () => {
     const user = { id: 'user-2', email: 'john@example.com' }
-    mockSupabase.rpc.mockResolvedValueOnce({ data: [user], error: null })
+    mockSupabase.rpc.mockResolvedValueOnce(postgrestSuccess([user]))
 
     const mockShareCheckMaybeSingle = vi
       .fn()
