@@ -1,7 +1,7 @@
 <template>
   <q-card
-    :bordered="$q.dark.isActive"
-    class="q-mb-sm shadow-1"
+    v-bind="cardAttrs"
+    class="q-mb-sm"
   >
     <q-expansion-item
       :duration="MOTION_MS.base"
@@ -38,7 +38,7 @@
         </q-item-section>
       </template>
 
-      <q-card-section class="q-pt-none">
+      <q-card-section :class="isSwipeList ? 'q-pa-none' : 'q-pt-none'">
         <q-list>
           <slot
             v-for="(item, index) in items"
@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import { MOTION_MS } from 'src/utils/motion'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import ItemQuickAddRow from './ItemQuickAddRow.vue'
@@ -96,6 +97,15 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { format } = useMoneyFormat()
+const $q = useQuasar()
+
+// Editable rows swipe on mobile: full-width rows on a card that paints nothing behind them
+const isSwipeList = computed(() => $q.screen.lt.md && !props.readonly)
+const cardAttrs = computed(() =>
+  isSwipeList.value
+    ? { flat: true, class: 'swipe-list-surface item-category--swipe' }
+    : { bordered: $q.dark.isActive, class: 'shadow-1' },
+)
 
 const isExpanded = ref(props.defaultExpanded)
 // The quick-add row keeps focus for the next entry, so its adds skip focusing the new row
@@ -170,3 +180,25 @@ defineExpose({
   focusFirstInvalidItem,
 })
 </script>
+
+<style lang="scss" scoped>
+// Full-width rows: a swiped row reveals the page right up to the card edge
+.item-category--swipe {
+  :deep(.editable-item-row) {
+    padding-inline: 24px 16px;
+  }
+
+  :deep(.item-quick-add) {
+    padding-inline: 24px 16px;
+    // The card paints nothing, so the row paints the space under it too
+    border-bottom: 16px solid hsl(var(--card));
+    background-color: hsl(var(--card));
+  }
+
+  // The focus tint is translucent, so it sits on the card colour
+  :deep(.item-quick-add:has(.q-field--focused)) {
+    background: linear-gradient(hsl(var(--primary) / 0.06), hsl(var(--primary) / 0.06))
+      hsl(var(--card));
+  }
+}
+</style>
