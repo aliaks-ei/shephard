@@ -13,6 +13,9 @@ vi.mock('quasar', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>()
   return {
     ...actual,
+    // This mock replaces the global one, so keep its useMeta stub: the real one
+    // schedules a timer that can fire after the test environment is torn down
+    useMeta: vi.fn(),
     Notify: {
       create: vi.fn(),
     },
