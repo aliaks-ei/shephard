@@ -132,10 +132,7 @@
             </h2>
             <span class="activity-day__total text-amount">{{ group.totalLabel }}</span>
           </div>
-          <q-card
-            :bordered="$q.dark.isActive"
-            class="shadow-1 overflow-hidden"
-          >
+          <q-card v-bind="dayCardAttrs">
             <q-list separator>
               <ExpenseListItem
                 v-for="expense in group.expenses"
@@ -202,7 +199,8 @@
 </template>
 
 <script setup lang="ts">
-import { useMeta } from 'quasar'
+import { computed } from 'vue'
+import { useMeta, useQuasar } from 'quasar'
 
 import ListPageLayout from 'src/layouts/ListPageLayout.vue'
 import SearchAndSort from 'src/components/shared/SearchAndSort.vue'
@@ -245,6 +243,15 @@ const {
   expenseCurrency,
   sourcePlanRoute,
 } = useExpensesPage()
+
+const $q = useQuasar()
+
+// Rows swipe on mobile, so the day card paints nothing behind them
+const dayCardAttrs = computed(() =>
+  $q.screen.lt.md
+    ? { flat: true, class: 'swipe-list-surface' }
+    : { bordered: $q.dark.isActive, class: 'shadow-1 overflow-hidden' },
+)
 </script>
 
 <style lang="scss" scoped>

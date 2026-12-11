@@ -340,6 +340,20 @@ body {
   }
 }
 
+// A card of swipe rows on mobile keeps its rounded shape but paints no surface,
+// border or shadow, so a swiped row reveals the page behind it. The rows paint
+// the card surface. Use it on a flat q-card.
+.q-card.swipe-list-surface {
+  overflow: hidden;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+
+  .q-item {
+    background: hsl(var(--card));
+  }
+}
+
 // --------------------------------------------
 // Form Fields (q-field, q-input, q-select) - shadcn-vue conventions
 // --------------------------------------------

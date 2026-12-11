@@ -175,6 +175,16 @@ onBeforeUnmount(() => {
     opacity var(--duration-base) var(--ease-out-quint);
 }
 
+// A q-list separator moves with the row, so no line stays across the revealed area
+.q-list--separator > .q-item-type + .swipe-row,
+.q-list--separator > .q-virtual-scroll__content > .q-item-type + .swipe-row {
+  border-top-width: 0;
+
+  .swipe-row__content {
+    border-top: 1px solid var(--separator-color);
+  }
+}
+
 .swipe-row--collapsed {
   grid-template-rows: 0fr;
   opacity: 0;
