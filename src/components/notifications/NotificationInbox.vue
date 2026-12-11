@@ -56,132 +56,124 @@
           :data-section-key="section.key"
         >
           <div
-            class="notifications-inbox__section-header row items-center justify-between section-overline text-muted"
+            class="notifications-inbox__section-header row items-center justify-between"
+            :class="sectionHeaderClass"
           >
             <span>{{ section.title }}</span>
-            <span>{{ section.notifications.length }}</span>
+            <span class="notifications-inbox__section-count">
+              {{ section.notifications.length }}
+            </span>
           </div>
 
-          <q-list>
-            <template
-              v-for="(notification, index) in section.notifications"
-              :key="notification.id"
-            >
-              <!-- Swipe left to delete; tap opens and marks as read -->
-              <q-slide-item
-                right-color="negative"
-                class="notifications-inbox__swipe"
-                @right="(details) => onSwipeRemove(notification.id, details)"
+          <!-- On mobile each section is one card, like the Activity page -->
+          <ListGroupCard :grouped="mobile">
+            <q-list :separator="mobile">
+              <template
+                v-for="(notification, index) in section.notifications"
+                :key="notification.id"
               >
-                <template #right>
-                  <div class="row items-center q-gutter-sm">
-                    <q-icon
-                      name="eva-trash-2-outline"
-                      size="20px"
-                    />
-                    <span class="text-weight-medium">Delete</span>
-                  </div>
-                </template>
-
-                <q-item
-                  clickable
-                  class="notifications-inbox__item items-start"
-                  :class="
-                    mobile
-                      ? 'notifications-inbox__item--mobile'
-                      : 'notifications-inbox__item--desktop-row'
-                  "
-                  data-testid="notification-item"
-                  @click="$emit('open', notification)"
-                >
-                  <q-item-section
-                    avatar
-                    top
-                    class="notifications-inbox__avatar-section q-pr-sm"
+                <!-- Swipe left to delete; tap opens and marks as read -->
+                <SwipeRow @action="$emit('remove', notification.id)">
+                  <q-item
+                    clickable
+                    class="notifications-inbox__item items-start"
+                    :class="
+                      mobile
+                        ? 'notifications-inbox__item--mobile'
+                        : 'notifications-inbox__item--desktop-row'
+                    "
+                    data-testid="notification-item"
+                    @click="$emit('open', notification)"
                   >
-                    <div class="notifications-inbox__leading flex flex-center">
-                      <q-icon
-                        :name="getNotificationIcon(notification.type)"
-                        size="16px"
-                      />
-                    </div>
-                  </q-item-section>
+                    <q-item-section
+                      avatar
+                      top
+                      class="notifications-inbox__avatar-section q-pr-sm"
+                    >
+                      <div class="notifications-inbox__leading flex flex-center">
+                        <q-icon
+                          :name="getNotificationIcon(notification.type)"
+                          size="16px"
+                        />
+                      </div>
+                    </q-item-section>
 
-                  <q-item-section class="notifications-inbox__content min-w-0">
-                    <div class="row items-start justify-between no-wrap q-col-gutter-sm">
-                      <div class="col min-w-0 notifications-inbox__title-col">
+                    <q-item-section class="notifications-inbox__content min-w-0">
+                      <div class="row items-start justify-between no-wrap q-col-gutter-sm">
+                        <div class="col min-w-0 notifications-inbox__title-col">
+                          <div
+                            class="notifications-inbox__item-title row items-center no-wrap min-w-0"
+                            :class="{ 'text-weight-medium': !notification.read_at }"
+                          >
+                            <span
+                              v-if="!notification.read_at"
+                              data-testid="notification-unread-dot"
+                              class="notifications-inbox__dot q-mr-sm"
+                            />
+                            <span class="ellipsis">
+                              {{ notification.title }}
+                            </span>
+                          </div>
+                        </div>
+
                         <div
-                          class="notifications-inbox__item-title row items-center no-wrap min-w-0"
-                          :class="{ 'text-weight-medium': !notification.read_at }"
+                          v-if="!mobile"
+                          class="notifications-inbox__actions notifications-inbox__actions--desktop row items-center no-wrap col-auto"
                         >
-                          <span
+                          <q-btn
                             v-if="!notification.read_at"
-                            data-testid="notification-unread-dot"
-                            class="notifications-inbox__dot q-mr-sm"
-                          />
-                          <span class="ellipsis">
-                            {{ notification.title }}
-                          </span>
+                            flat
+                            round
+                            dense
+                            size="sm"
+                            icon="eva-checkmark-outline"
+                            class="notifications-inbox__icon-action mobile-touch-target"
+                            aria-label="Mark notification as read"
+                            @click.stop="$emit('mark-read', notification.id)"
+                          >
+                            <q-tooltip v-if="!mobile && !$q.screen.lt.md">Mark read</q-tooltip>
+                          </q-btn>
+                          <q-btn
+                            flat
+                            round
+                            dense
+                            size="sm"
+                            icon="eva-trash-2-outline"
+                            class="notifications-inbox__icon-action mobile-touch-target"
+                            aria-label="Remove notification"
+                            @click.stop="$emit('remove', notification.id)"
+                          >
+                            <q-tooltip v-if="!mobile && !$q.screen.lt.md"
+                              >Remove notification</q-tooltip
+                            >
+                          </q-btn>
                         </div>
                       </div>
 
                       <div
-                        v-if="!mobile"
-                        class="notifications-inbox__actions notifications-inbox__actions--desktop row items-center no-wrap col-auto"
+                        class="notifications-inbox__item-body text-muted q-mt-xs"
+                        :class="{ 'notifications-inbox__item-body--desktop': !mobile }"
                       >
-                        <q-btn
-                          v-if="!notification.read_at"
-                          flat
-                          round
-                          dense
-                          size="sm"
-                          icon="eva-checkmark-outline"
-                          class="notifications-inbox__icon-action mobile-touch-target"
-                          aria-label="Mark notification as read"
-                          @click.stop="$emit('mark-read', notification.id)"
-                        >
-                          <q-tooltip v-if="!mobile && !$q.screen.lt.md">Mark read</q-tooltip>
-                        </q-btn>
-                        <q-btn
-                          flat
-                          round
-                          dense
-                          size="sm"
-                          icon="eva-trash-2-outline"
-                          class="notifications-inbox__icon-action mobile-touch-target"
-                          aria-label="Remove notification"
-                          @click.stop="$emit('remove', notification.id)"
-                        >
-                          <q-tooltip v-if="!mobile && !$q.screen.lt.md"
-                            >Remove notification</q-tooltip
-                          >
-                        </q-btn>
+                        {{ notification.body }}
                       </div>
-                    </div>
 
-                    <div
-                      class="notifications-inbox__item-body text-muted q-mt-xs"
-                      :class="{ 'notifications-inbox__item-body--desktop': !mobile }"
-                    >
-                      {{ notification.body }}
-                    </div>
+                      <div class="row justify-end q-mt-xs">
+                        <span class="notifications-inbox__time text-muted no-wrap">
+                          {{ formatNotificationRelativeTime(notification.created_at) }}
+                        </span>
+                      </div>
+                    </q-item-section>
+                  </q-item>
+                </SwipeRow>
 
-                    <div class="row justify-end q-mt-xs">
-                      <span class="notifications-inbox__time text-muted no-wrap">
-                        {{ formatNotificationRelativeTime(notification.created_at) }}
-                      </span>
-                    </div>
-                  </q-item-section>
-                </q-item>
-              </q-slide-item>
-
-              <q-separator
-                v-if="index < section.notifications.length - 1"
-                inset
-                class="no-border-radius"
-              />
-            </template>
-          </q-list>
+                <q-separator
+                  v-if="!mobile && index < section.notifications.length - 1"
+                  inset
+                  class="no-border-radius"
+                />
+              </template>
+            </q-list>
+          </ListGroupCard>
         </section>
       </div>
     </q-scroll-area>
@@ -192,6 +184,8 @@
 import { computed } from 'vue'
 import type { NotificationRecord } from 'src/api/notifications'
 import NotificationInboxHeaderActions from './NotificationInboxHeaderActions.vue'
+import SwipeRow from 'src/components/shared/SwipeRow.vue'
+import ListGroupCard from 'src/components/shared/ListGroupCard.vue'
 import {
   formatNotificationRelativeTime,
   getNotificationIcon,
@@ -213,7 +207,7 @@ const props = withDefaults(
   },
 )
 
-const emit = defineEmits<{
+defineEmits<{
   open: [notification: NotificationRecord]
   'mark-read': [notificationId: string]
   remove: [notificationId: string]
@@ -221,13 +215,12 @@ const emit = defineEmits<{
   'clear-all': []
 }>()
 
-function onSwipeRemove(notificationId: string, details: { reset: () => void }) {
-  details.reset()
-  emit('remove', notificationId)
-}
-
 const hasNotifications = computed(() => props.notifications.length > 0)
 const sections = computed(() => getNotificationSections(props.notifications))
+
+const sectionHeaderClass = computed(() =>
+  props.mobile ? 'notifications-inbox__section-header--grouped' : 'section-overline text-muted',
+)
 </script>
 
 <style lang="scss" scoped>
@@ -240,8 +233,31 @@ const sections = computed(() => getNotificationSections(props.notifications))
   min-height: 420px;
 }
 
+// Mobile: section cards sit on the sheet's muted body
 .notifications-inbox--mobile {
   height: 100%;
+  background: transparent;
+
+  .notifications-inbox__sections {
+    padding: 8px 12px 16px;
+  }
+
+  .notifications-inbox__section + .notifications-inbox__section {
+    margin-top: 16px;
+  }
+}
+
+.notifications-inbox__section-header--grouped {
+  padding: 0 8px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+
+  .notifications-inbox__section-count {
+    font-size: 13px;
+    font-weight: 400;
+    color: hsl(var(--muted-foreground));
+  }
 }
 
 .notifications-inbox__topbar {
@@ -286,10 +302,6 @@ const sections = computed(() => getNotificationSections(props.notifications))
 .notifications-inbox__section-header {
   padding: 8px 14px 5px;
   font-size: 0.7rem;
-}
-
-.notifications-inbox__swipe :deep(.q-slide-item__content) {
-  background: hsl(var(--card));
 }
 
 .notifications-inbox__item {

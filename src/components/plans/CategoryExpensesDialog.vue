@@ -214,7 +214,7 @@
         <q-tab-panel
           v-if="activeTab === 'expenses'"
           name="expenses"
-          class="q-pa-none"
+          :class="$q.screen.lt.md ? 'q-pa-md' : 'q-pa-none'"
         >
           <!-- Expenses List -->
           <div
@@ -232,23 +232,29 @@
             @retry="emit('retry-expenses')"
           />
 
-          <q-virtual-scroll
+          <!-- On mobile the rows sit in one card, like the Activity page -->
+          <ListGroupCard
             v-else-if="expenses.length > 0"
-            :items="expenses"
-            :virtual-scroll-item-size="$q.screen.lt.md ? 96 : 84"
-            class="category-expenses-virtual-list"
+            :grouped="$q.screen.lt.md"
           >
-            <template #default="{ item: expense }">
-              <ExpenseListItem
-                :key="expense.id"
-                :expense="expense"
-                :currency="currency"
-                :can-edit="canEdit"
-                item-class="q-px-md"
-                @deleted="emit('refresh')"
-              />
-            </template>
-          </q-virtual-scroll>
+            <q-virtual-scroll
+              :items="expenses"
+              :virtual-scroll-item-size="$q.screen.lt.md ? 64 : 84"
+              class="category-expenses-virtual-list q-list--separator"
+              :class="{ 'q-list--dark': $q.dark.isActive }"
+            >
+              <template #default="{ item: expense }">
+                <ExpenseListItem
+                  :key="expense.id"
+                  :expense="expense"
+                  :currency="currency"
+                  :can-edit="canEdit"
+                  item-class="q-px-md"
+                  @deleted="emit('refresh')"
+                />
+              </template>
+            </q-virtual-scroll>
+          </ListGroupCard>
 
           <div
             v-if="!isLoadingExpenses && !hasExpensesLoadError && hasMoreExpenses"
@@ -318,6 +324,7 @@ import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import ExpenseRegistrationDialog from 'src/components/expenses/ExpenseRegistrationDialog.vue'
 import ExpenseListItem from 'src/components/expenses/ExpenseListItem.vue'
+import ListGroupCard from 'src/components/shared/ListGroupCard.vue'
 import type { CurrencyCode } from 'src/utils/currency'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { DEFAULT_CATEGORY_COLOR, getCategoryToneStyle } from 'src/utils/categories'

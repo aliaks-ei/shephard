@@ -1,18 +1,15 @@
 <template>
-  <q-card flat>
-    <q-card-section
-      class="q-pb-sm"
-      :class="$q.screen.lt.md ? 'q-pa-sm' : 'q-px-md'"
-    >
-      <div
-        class="row items-center justify-between"
-        :class="$q.screen.lt.md ? 'q-mb-sm' : 'q-mb-md'"
-      >
+  <q-card
+    flat
+    :class="{ 'bg-transparent': $q.screen.lt.md }"
+  >
+    <q-card-section :class="$q.screen.lt.md ? 'q-px-none' : 'q-px-md q-pb-sm'">
+      <div class="row items-center justify-between q-mb-md">
         <div class="row items-center">
           <q-icon
             name="eva-clock-outline"
             class="q-mr-sm"
-            size="20px"
+            :size="$q.screen.lt.md ? '24px' : '20px'"
           />
           <h2 class="text-h6 q-my-none">Recent expenses</h2>
         </div>
@@ -70,135 +67,27 @@
         </q-list>
       </div>
 
-      <q-list
+      <!-- On mobile the rows sit in one card, like the Activity page -->
+      <ListGroupCard
         v-else-if="expenses.length > 0"
-        separator
+        :grouped="$q.screen.lt.md"
       >
-        <template
-          v-for="expense in displayedExpenses"
-          :key="expense.id"
-        >
-          <q-slide-item
-            v-if="$q.screen.lt.md && canEdit"
-            class="mobile-expense-swipe-item"
-            right-color="negative"
-            @right="(details) => handleSwipeDelete(expense, details)"
-          >
-            <template #right>
-              <div class="row items-center q-gutter-sm">
-                <q-icon
-                  name="eva-trash-2-outline"
-                  size="20px"
-                />
-                <span class="text-weight-medium">Delete</span>
-              </div>
-            </template>
-
-            <q-item class="q-px-none">
-              <q-item-section
-                class="min-w-auto"
-                avatar
-              >
-                <CategoryIcon
-                  :color="getCategoryColor(expense.category_id)"
-                  :icon="getCategoryIcon(expense.category_id)"
-                  :size="$q.screen.lt.md ? 'xs' : 'sm'"
-                />
-              </q-item-section>
-
-              <q-item-section>
-                <q-item-label class="text-weight-medium">
-                  {{ expense.name }}
-                </q-item-label>
-                <q-item-label caption>
-                  {{ getCategoryName(expense.category_id) }},
-                  {{ formatDayInline(expense.expense_date) }}
-                </q-item-label>
-              </q-item-section>
-
-              <q-item-section
-                side
-                class="items-end"
-              >
-                <div class="row items-center q-gutter-sm">
-                  <div class="column items-end">
-                    <q-item-label class="text-weight-bold text-amount">
-                      {{ format(expense.amount, currency) }}
-                    </q-item-label>
-                    <q-item-label
-                      v-if="expense.original_amount && expense.original_currency"
-                      caption
-                      class="text-caption text-amount"
-                    >
-                      {{
-                        format(expense.original_amount, expense.original_currency as CurrencyCode)
-                      }}
-                    </q-item-label>
-                  </div>
-                </div>
-              </q-item-section>
-            </q-item>
-          </q-slide-item>
-
-          <q-item
-            v-else
-            class="q-px-none"
-          >
-            <q-item-section
-              class="min-w-auto"
-              avatar
-            >
-              <CategoryIcon
-                :color="getCategoryColor(expense.category_id)"
-                :icon="getCategoryIcon(expense.category_id)"
-                :size="$q.screen.lt.md ? 'xs' : 'sm'"
-              />
-            </q-item-section>
-
-            <q-item-section>
-              <q-item-label class="text-weight-medium">
-                {{ expense.name }}
-              </q-item-label>
-              <q-item-label caption>
-                {{ getCategoryName(expense.category_id) }},
-                {{ formatDayInline(expense.expense_date) }}
-              </q-item-label>
-            </q-item-section>
-
-            <q-item-section
-              side
-              class="items-end"
-            >
-              <div class="row items-center q-gutter-sm">
-                <div class="column items-end">
-                  <q-item-label class="text-weight-bold text-amount">
-                    {{ format(expense.amount, currency) }}
-                  </q-item-label>
-                  <q-item-label
-                    v-if="expense.original_amount && expense.original_currency"
-                    caption
-                    class="text-caption text-amount"
-                  >
-                    {{ format(expense.original_amount, expense.original_currency as CurrencyCode) }}
-                  </q-item-label>
-                </div>
-                <q-btn
-                  v-if="canEdit"
-                  flat
-                  round
-                  size="sm"
-                  icon="eva-trash-2-outline"
-                  class="icon-action-destructive mobile-touch-target"
-                  aria-label="Delete expense"
-                  @click="confirmDeleteExpense(expense, () => emit('refresh'))"
-                >
-                  <q-tooltip v-if="!$q.screen.lt.md">Delete expense</q-tooltip>
-                </q-btn>
-              </div>
-            </q-item-section>
-          </q-item>
-        </template>
-      </q-list>
+        <q-list separator>
+          <ExpenseListItem
+            v-for="expense in displayedExpenses"
+            :key="expense.id"
+            :expense="expense"
+            :currency="currency"
+            :can-edit="canEdit"
+            show-category
+            :category-name="getCategoryName(expense.category_id)"
+            :category-color="getCategoryColor(expense.category_id)"
+            :category-icon="getCategoryIcon(expense.category_id)"
+            :item-class="$q.screen.lt.md ? '' : 'q-px-none'"
+            @deleted="emit('refresh')"
+          />
+        </q-list>
+      </ListGroupCard>
 
       <div
         v-else
@@ -225,10 +114,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
+import ExpenseListItem from 'src/components/expenses/ExpenseListItem.vue'
+import ListGroupCard from 'src/components/shared/ListGroupCard.vue'
 import type { CurrencyCode } from 'src/utils/currency'
-import { useMoneyFormat } from 'src/composables/useMoneyFormat'
-import { formatDayInline } from 'src/utils/date'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
 import { useExpenseActions } from 'src/composables/useExpenseActions'
 import type { ExpenseWithCategory } from 'src/api'
@@ -241,8 +129,6 @@ const props = defineProps<{
   canAddExpenses?: boolean
 }>()
 
-const { format } = useMoneyFormat()
-
 const emit = defineEmits<{
   (e: 'view-all'): void
   (e: 'add-expense'): void
@@ -250,14 +136,9 @@ const emit = defineEmits<{
 }>()
 
 const { getCategoryName, getCategoryColor, getCategoryIcon } = useCategoryHelpers()
-const { confirmDeleteExpense, deleteExpenseWithUndo, isUndoPending } = useExpenseActions()
+const { isUndoPending } = useExpenseActions()
 
 const displayedExpenses = computed(() => {
   return props.expenses.filter((expense) => !isUndoPending(expense.id)).slice(0, 5)
 })
-
-function handleSwipeDelete(expense: ExpenseWithCategory, details: { reset: () => void }) {
-  details.reset()
-  deleteExpenseWithUndo(expense, () => emit('refresh'))
-}
 </script>

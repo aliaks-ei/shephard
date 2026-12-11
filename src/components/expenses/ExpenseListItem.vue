@@ -1,21 +1,9 @@
 <template>
-  <q-slide-item
+  <SwipeRow
     v-if="!isHidden && $q.screen.lt.md && canEdit"
     v-bind="$attrs"
-    class="mobile-expense-swipe-item"
-    right-color="negative"
-    @right="handleSwipeDelete"
+    @action="handleSwipeDelete"
   >
-    <template #right>
-      <div class="row items-center q-gutter-sm">
-        <q-icon
-          name="eva-trash-2-outline"
-          size="20px"
-        />
-        <span class="text-weight-medium">Delete</span>
-      </div>
-    </template>
-
     <q-item
       :class="itemClass"
       :to="to"
@@ -64,7 +52,7 @@
         </div>
       </q-item-section>
     </q-item>
-  </q-slide-item>
+  </SwipeRow>
 
   <q-item
     v-else-if="!isHidden"
@@ -137,6 +125,7 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
+import SwipeRow from 'src/components/shared/SwipeRow.vue'
 import type { CurrencyCode } from 'src/utils/currency'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { formatDayInline } from 'src/utils/date'
@@ -182,9 +171,8 @@ const caption = computed(() =>
 const { confirmDeleteExpense, deleteExpenseWithUndo, isUndoPending } = useExpenseActions()
 const isHidden = computed(() => isUndoPending(props.expense.id))
 
-function handleSwipeDelete(details: { reset: () => void }) {
+function handleSwipeDelete() {
   hapticTap()
-  details.reset()
   deleteExpenseWithUndo(props.expense, () => emit('deleted'))
 }
 

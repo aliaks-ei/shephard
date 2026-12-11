@@ -16,24 +16,11 @@
   </div>
 
   <component
-    :is="swipeEnabled ? QSlideItem : 'div'"
+    :is="swipeEnabled ? SwipeRow : 'div'"
     v-else
     v-bind="swipeAttrs"
     class="editable-item-row-wrapper"
   >
-    <template
-      v-if="swipeEnabled"
-      #right
-    >
-      <div class="row items-center q-gutter-sm">
-        <q-icon
-          name="eva-trash-2-outline"
-          size="20px"
-        />
-        <span class="text-weight-medium">Delete</span>
-      </div>
-    </template>
-
     <div class="editable-item-row row no-wrap items-start">
       <q-input
         ref="nameInputRef"
@@ -144,7 +131,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { QSlideItem, useQuasar, type QInput } from 'quasar'
+import { useQuasar, type QInput } from 'quasar'
+import SwipeRow from 'src/components/shared/SwipeRow.vue'
 import { getCurrencySymbol, PRIVATE_AMOUNT_MASK, type CurrencyCode } from 'src/utils/currency'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { parseDecimalInput } from 'src/utils/decimal'
@@ -185,9 +173,7 @@ const menuLabel = computed(() => `Actions for ${props.modelValue.name.trim() || 
 
 // Swipe is a touch shortcut only: the row menu keeps delete reachable by keyboard and screen reader
 const swipeEnabled = computed(() => $q.screen.lt.md)
-const swipeAttrs = computed(() =>
-  swipeEnabled.value ? { rightColor: 'negative', onRight: handleSwipeRemove } : {},
-)
+const swipeAttrs = computed(() => (swipeEnabled.value ? { onAction: () => emit('remove') } : {}))
 
 const nameRules = [(val: string | null | undefined) => !!val?.trim() || 'Item name is required']
 // A masked field still validates the real amount behind the mask
@@ -215,11 +201,6 @@ function updateAmount(amount: string | number | null): void {
 
 function toggleFixedPayment(): void {
   emitUpdate({ isFixedPayment: !props.modelValue.isFixedPayment })
-}
-
-function handleSwipeRemove({ reset }: { reset: () => void }): void {
-  reset()
-  emit('remove')
 }
 
 function focusNameInput(): void {
@@ -296,15 +277,5 @@ defineExpose({
 
 .editable-item-row__menu-icon {
   min-width: 28px;
-}
-
-.editable-item-row-wrapper.q-slide-item {
-  min-height: 0;
-  padding: 0;
-  background: inherit;
-
-  :deep(.q-slide-item__content) {
-    background: inherit;
-  }
 }
 </style>

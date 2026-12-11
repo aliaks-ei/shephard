@@ -76,6 +76,15 @@ describe('NotificationInbox', () => {
     expect(wrapper.text()).toContain('Earlier')
   })
 
+  it('puts each section in its own card on mobile only', () => {
+    const mobile = renderInbox({ mobile: true })
+    const desktop = renderInbox()
+
+    expect(mobile.findAll('[data-section-key] .q-card')).toHaveLength(2)
+    expect(mobile.findAll('[data-section-key] .q-separator')).toHaveLength(0)
+    expect(desktop.findAll('[data-section-key] .q-card')).toHaveLength(0)
+  })
+
   it('renders compact header actions without a footer settings row', () => {
     const wrapper = renderInbox()
 
@@ -146,8 +155,7 @@ describe('NotificationInbox', () => {
     expect(wrapper.findAll('button[aria-label="Mark notification as read"]')).toHaveLength(0)
     expect(wrapper.findAll('button[aria-label="Remove notification"]')).toHaveLength(0)
 
-    const reset = () => {}
-    wrapper.findComponent({ name: 'QSlideItem' }).vm.$emit('right', { reset })
+    wrapper.findComponent({ name: 'SwipeRow' }).vm.$emit('action')
     expect(wrapper.emitted('remove')).toEqual([['notif-1']])
   })
 })

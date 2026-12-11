@@ -4,7 +4,6 @@
     title="Expense history"
     body-class="q-pa-none"
     :body-scrollable="false"
-    mobile-body-card-surface
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <template #header-prefix>
@@ -18,7 +17,7 @@
     <q-scroll-area
       ref="scrollAreaRef"
       :style="$q.screen.lt.md ? 'height: 100%' : 'height: 550px'"
-      :class="[$q.screen.lt.md ? 'q-px-sm full-height' : 'q-px-md', 'q-py-sm']"
+      :class="$q.screen.lt.md ? 'q-pa-md full-height' : 'q-px-md q-py-sm'"
     >
       <div
         v-if="isLoading"
@@ -35,29 +34,35 @@
         @retry="emit('retry')"
       />
 
-      <q-virtual-scroll
+      <!-- On mobile the rows sit in one card, like the Activity page -->
+      <ListGroupCard
         v-else
-        :items="expenses"
-        virtual-scroll-item-size="52"
-        virtual-scroll-slice-size="10"
-        :scroll-target="scrollTarget"
+        :grouped="$q.screen.lt.md"
       >
-        <template #default="{ item: expense, index }">
-          <ExpenseListItem
-            :key="expense.id"
-            :expense="expense"
-            :currency="currency"
-            :can-edit="canEdit"
-            show-category
-            :category-name="getCategoryName(expense.category_id)"
-            :category-color="getCategoryColor(expense.category_id)"
-            :category-icon="getCategoryIcon(expense.category_id)"
-            :class="index > 0 ? 'q-border-top' : ''"
-            item-class="q-px-none q-py-sm"
-            @deleted="emit('refresh')"
-          />
-        </template>
-      </q-virtual-scroll>
+        <q-virtual-scroll
+          :items="expenses"
+          virtual-scroll-item-size="52"
+          virtual-scroll-slice-size="10"
+          :scroll-target="scrollTarget"
+          class="q-list--separator"
+          :class="{ 'q-list--dark': $q.dark.isActive }"
+        >
+          <template #default="{ item: expense }">
+            <ExpenseListItem
+              :key="expense.id"
+              :expense="expense"
+              :currency="currency"
+              :can-edit="canEdit"
+              show-category
+              :category-name="getCategoryName(expense.category_id)"
+              :category-color="getCategoryColor(expense.category_id)"
+              :category-icon="getCategoryIcon(expense.category_id)"
+              :item-class="$q.screen.lt.md ? 'q-py-sm' : 'q-px-none q-py-sm'"
+              @deleted="emit('refresh')"
+            />
+          </template>
+        </q-virtual-scroll>
+      </ListGroupCard>
 
       <div
         v-if="!isLoading && !hasLoadError && hasMore"
@@ -82,6 +87,7 @@ import { QScrollArea } from 'quasar'
 import AppDialogShell from 'src/components/shared/AppDialogShell.vue'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import ExpenseListItem from 'src/components/expenses/ExpenseListItem.vue'
+import ListGroupCard from 'src/components/shared/ListGroupCard.vue'
 import { type CurrencyCode } from 'src/utils/currency'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
 import type { ExpenseWithCategory } from 'src/api'
