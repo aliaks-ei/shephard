@@ -196,11 +196,19 @@ onBeforeUnmount(() => {
   isolation: isolate;
 }
 
+// One row height everywhere: room for the 40px button and its caption
 .swipe-row__content {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 64px;
   background: hsl(var(--card));
   will-change: transform;
+
+  > :deep(*) {
+    flex: 1 0 auto;
+  }
 }
 
 .swipe-row__track {
@@ -209,7 +217,6 @@ onBeforeUnmount(() => {
   width: 0;
   overflow: hidden;
   visibility: hidden;
-  container-type: size;
 }
 
 .swipe-row__action {
@@ -254,20 +261,5 @@ onBeforeUnmount(() => {
   line-height: 1.2;
   color: hsl(var(--destructive-soft-fg));
   white-space: nowrap;
-}
-
-// Short rows (inline editors) get a smaller button so the caption still fits
-@container (max-height: 63px) {
-  .swipe-row__stack {
-    gap: 2px;
-  }
-
-  .swipe-row__bubble {
-    height: 32px;
-  }
-
-  .swipe-row__stack {
-    width: calc(32px + var(--swipe-extra, 0px));
-  }
 }
 </style>

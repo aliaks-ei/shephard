@@ -154,13 +154,19 @@ defineExpose({
   gap: 4px;
   padding: 2px 0 2px 8px;
 
-  &:focus-within {
+  // Only a focused field tints the row; a touch on the menu button moves focus too
+  &:has(.q-field--focused) {
     background: hsl(var(--primary) / 0.06);
   }
 
   // Quasar's negative red is below 4.5:1 for small text on white
   :deep(.q-field--error .q-field__bottom) {
     color: hsl(var(--destructive-soft-fg));
+  }
+
+  // Matches the 64px item rows above it on mobile (the submit button is 42px with margins)
+  @media (max-width: $breakpoint-sm-max) {
+    padding-block: 11px;
   }
 }
 

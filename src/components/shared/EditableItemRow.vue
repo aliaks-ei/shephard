@@ -220,13 +220,19 @@ defineExpose({
   border-bottom: 1px solid hsl(var(--border));
   transition: background-color var(--duration-fast) var(--ease-out-quint);
 
-  &:focus-within {
+  // Only a focused field tints the row; a touch on the menu button moves focus too
+  &:has(.q-field--focused) {
     background: hsl(var(--primary) / 0.06);
   }
 
   // Quasar's negative red is below 4.5:1 for small text on white
   :deep(.q-field--error .q-field__bottom) {
     color: hsl(var(--destructive-soft-fg));
+  }
+
+  // Same 64px height as the other swipe rows on mobile
+  @media (max-width: $breakpoint-sm-max) {
+    padding-block: 12px;
   }
 }
 
