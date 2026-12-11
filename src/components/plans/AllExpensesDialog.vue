@@ -41,7 +41,7 @@
       >
         <q-virtual-scroll
           :items="expenses"
-          virtual-scroll-item-size="52"
+          :virtual-scroll-item-size="$q.screen.lt.md ? 64 : 52"
           virtual-scroll-slice-size="10"
           :scroll-target="scrollTarget"
           class="q-list--separator"

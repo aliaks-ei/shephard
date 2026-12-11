@@ -5,6 +5,7 @@
     @action="handleSwipeDelete"
   >
     <q-item
+      class="expense-list-item--swipe"
       :class="itemClass"
       :to="to"
       :clickable="!!to"
@@ -182,6 +183,11 @@ function handleConfirmDelete() {
 </script>
 
 <style lang="scss" scoped>
+// Tall enough for the full-size swipe button and its caption
+.expense-list-item--swipe {
+  min-height: 64px;
+}
+
 .expense-list-item__icon-action {
   min-width: 44px;
   min-height: 44px;

@@ -7,7 +7,7 @@
       <div
         ref="hostRef"
         class="swipe-row__host"
-        @pointerdown="onPointerDown"
+        @pointerdown="handlePointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
         @pointercancel="onPointerCancel"
@@ -24,21 +24,22 @@
             tabindex="-1"
             @click="commit()"
           >
-            <span
-              ref="bubbleRef"
-              class="swipe-row__bubble"
-            >
-              <q-icon
-                :name="icon"
-                size="20px"
-              />
-              <span class="swipe-row__bubble-label">{{ label }}</span>
-            </span>
-            <span
-              ref="captionRef"
-              class="swipe-row__caption"
-            >
-              {{ label }}
+            <span class="swipe-row__stack">
+              <span
+                ref="bubbleRef"
+                class="swipe-row__bubble"
+              >
+                <q-icon
+                  :name="icon"
+                  size="20px"
+                />
+              </span>
+              <span
+                ref="captionRef"
+                class="swipe-row__caption"
+              >
+                {{ label }}
+              </span>
             </span>
           </button>
         </div>
@@ -77,6 +78,8 @@ const emit = defineEmits<{
 // Resting open width: room for the round button and its caption
 const ACTION_WIDTH = 80
 const MAX_RADIUS = 16
+// From a closed row, a swipe a little past the open position only opens it
+const GROW_DEAD_ZONE = 40
 // A row the parent kept (e.g. the delete failed) comes back after this long
 const RESTORE_AFTER_MS = 6000
 
@@ -87,12 +90,12 @@ const bubbleRef = ref<HTMLElement | null>(null)
 const captionRef = ref<HTMLElement | null>(null)
 const isCollapsed = ref(false)
 
-let wasFull = false
-let snapTimer: ReturnType<typeof setTimeout> | undefined
+let reach = 0
+let growFrom = ACTION_WIDTH + GROW_DEAD_ZONE
 let collapseTimer: ReturnType<typeof setTimeout> | undefined
 let restoreTimer: ReturnType<typeof setTimeout> | undefined
 
-function render(offset: number, isFull: boolean) {
+function render(offset: number) {
   const host = hostRef.value
   const track = trackRef.value
   const content = contentRef.value
@@ -100,30 +103,19 @@ function render(offset: number, isFull: boolean) {
   const caption = captionRef.value
   if (!host || !track || !content || !bubble || !caption) return
 
-  const reach = Math.max(0, -offset)
+  reach = Math.max(0, -offset)
   const lift = Math.min(1, reach / ACTION_WIDTH)
   const progress = Math.min(1, Math.max(0, (reach - 8) / (ACTION_WIDTH - 8)))
 
   content.style.transform = reach > 0 ? `translate3d(${offset}px, 0, 0)` : ''
   content.style.borderRadius = lift > 0 ? `${MAX_RADIUS * lift}px` : ''
-  content.style.boxShadow =
-    lift > 0
-      ? `0 2px 10px hsl(0 0% 0% / ${0.1 * lift}), 0 0 0 1px hsl(0 0% 0% / ${0.04 * lift})`
-      : ''
   track.style.width = `${reach}px`
   track.style.visibility = reach > 0 ? 'visible' : 'hidden'
 
-  if (isFull !== wasFull) {
-    wasFull = isFull
-    // Animate the circle-to-pill change; while dragging, positions track the finger
-    host.classList.add('swipe-row--snapping')
-    clearTimeout(snapTimer)
-    snapTimer = setTimeout(() => host.classList.remove('swipe-row--snapping'), MOTION_MS.base)
-  }
-  host.classList.toggle('swipe-row--full', isFull)
-  bubble.style.transform = isFull ? '' : `scale(${0.4 + 0.6 * progress})`
-  bubble.style.opacity = isFull ? '' : String(progress)
-  caption.style.opacity = isFull ? '0' : String(progress)
+  host.style.setProperty('--swipe-extra', `${Math.max(0, reach - growFrom)}px`)
+  bubble.style.transform = progress < 1 ? `scale(${0.4 + 0.6 * progress})` : ''
+  bubble.style.opacity = progress < 1 ? String(progress) : ''
+  caption.style.opacity = progress < 1 ? String(progress) : ''
 }
 
 const swipe = useSwipeRow({
@@ -149,13 +141,19 @@ const {
   commit,
 } = swipe
 
+// From an open row, the button takes all the extra room right away
+function handlePointerDown(event: PointerEvent) {
+  growFrom = reach >= ACTION_WIDTH ? ACTION_WIDTH : ACTION_WIDTH + GROW_DEAD_ZONE
+  onPointerDown(event)
+}
+
 function restore() {
   isCollapsed.value = false
   swipe.reset()
 }
 
 onMounted(() => {
-  render(0, false)
+  render(0)
   // Capture-phase listeners: a tap that closes the row must not reach the row's own
   // click handler, and a row swipe must not reach swipeable ancestors
   hostRef.value?.addEventListener('click', onClickCapture, true)
@@ -163,7 +161,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  clearTimeout(snapTimer)
   clearTimeout(collapseTimer)
   clearTimeout(restoreTimer)
 })
@@ -195,7 +192,6 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  background: hsl(var(--background));
 }
 
 .swipe-row__content {
@@ -216,44 +212,38 @@ onBeforeUnmount(() => {
 
 .swipe-row__action {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  // The button sits at the right edge; a full swipe grows it to the left
+  justify-content: flex-end;
   width: 100%;
   height: 100%;
-  padding: 0;
+  padding: 0 12px;
   border: 0;
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
+.swipe-row__stack {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: calc(40px + var(--swipe-extra, 0px));
+}
+
 .swipe-row__bubble {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  width: 40px;
+  justify-content: center;
+  width: 100%;
   height: 40px;
-  padding: 0 10px;
-  overflow: hidden;
   border-radius: var(--radius-full);
   background: hsl(var(--destructive));
   color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
   transform-origin: center;
-
-  .q-icon {
-    flex: none;
-  }
-}
-
-.swipe-row__bubble-label {
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out-quint);
 }
 
 .swipe-row__caption {
@@ -261,37 +251,21 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.2;
   color: hsl(var(--destructive-soft-fg));
+  white-space: nowrap;
 }
 
-.swipe-row--full {
-  .swipe-row__action {
-    align-items: flex-start;
-    padding-left: 8px;
+// Short rows (inline editors) get a smaller button so the caption still fits
+@container (max-height: 63px) {
+  .swipe-row__stack {
+    gap: 2px;
   }
 
   .swipe-row__bubble {
-    width: calc(100% - 16px);
+    height: 32px;
   }
 
-  .swipe-row__bubble-label {
-    opacity: 1;
-  }
-
-  .swipe-row__caption {
-    display: none;
-  }
-}
-
-.swipe-row--snapping .swipe-row__bubble {
-  transition:
-    width var(--duration-base) var(--ease-out-quint),
-    transform var(--duration-base) var(--ease-out-quint);
-}
-
-// Short rows (inline editors) have no room for the caption under the circle
-@container (max-height: 63px) {
-  .swipe-row__caption {
-    display: none;
+  .swipe-row__stack {
+    width: calc(32px + var(--swipe-extra, 0px));
   }
 }
 </style>
