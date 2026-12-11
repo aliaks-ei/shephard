@@ -149,7 +149,6 @@ it('should make the expense row navigate when a source route is provided', () =>
 })
 
 it('should delete with undo, without a confirm dialog, on mobile swipe', async () => {
-  const reset = vi.fn()
   const wrapper = mount(ExpenseListItem, {
     props: defaultProps,
     global: {
@@ -161,12 +160,10 @@ it('should delete with undo, without a confirm dialog, on mobile swipe', async (
         },
       },
       stubs: {
-        QSlideItem: {
+        SwipeRow: {
           template:
-            '<div class="q-slide-item"><button class="swipe-delete" @click="$emit(\'right\', { reset })" /><slot /></div>',
-          setup() {
-            return { reset }
-          },
+            '<div class="swipe-row"><button class="swipe-delete" @click="$emit(\'action\')" /><slot /></div>',
+          emits: ['action'],
         },
       },
     },
@@ -174,7 +171,6 @@ it('should delete with undo, without a confirm dialog, on mobile swipe', async (
 
   await wrapper.find('.swipe-delete').trigger('click')
 
-  expect(reset).toHaveBeenCalledOnce()
   expect(deleteExpenseWithUndoMock).toHaveBeenCalledWith(mockExpense, expect.any(Function))
   expect(confirmDeleteExpenseMock).not.toHaveBeenCalled()
   expect(deleteExpenseMock).not.toHaveBeenCalled()

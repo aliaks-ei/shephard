@@ -103,10 +103,10 @@ const renderRecentExpensesList = (
         },
         'q-list': { template: '<div><slot /></div>' },
         'q-item': { template: '<div class="q-item"><slot /></div>' },
-        'q-slide-item': {
+        SwipeRow: {
           template:
-            '<div class="q-slide-item"><button class="slide-right-trigger" @click="$emit(\'right\', { reset: () => {} })" /><slot name="right" /><slot /></div>',
-          props: ['rightColor'],
+            '<div class="swipe-row"><button class="slide-right-trigger" @click="$emit(\'action\')">Delete</button><slot /></div>',
+          emits: ['action'],
         },
         'q-item-section': { template: '<div><slot /></div>' },
         'q-item-label': { template: '<div><slot /></div>' },
@@ -230,7 +230,7 @@ describe('RecentExpensesList', () => {
     expect(deleteButtons.length).toBe(1)
   })
 
-  it('should show slide item on mobile when canEdit is true', () => {
+  it('should show swipe row on mobile when canEdit is true', () => {
     const wrapper = renderRecentExpensesList(
       {
         expenses: mockExpenses,
@@ -241,7 +241,7 @@ describe('RecentExpensesList', () => {
       { isMobile: true },
     )
 
-    expect(wrapper.find('.q-slide-item').exists()).toBe(true)
+    expect(wrapper.find('.swipe-row').exists()).toBe(true)
     expect(wrapper.text()).toContain('Delete')
   })
 

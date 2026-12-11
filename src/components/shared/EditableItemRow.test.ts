@@ -51,11 +51,10 @@ const stubs = {
     emits: ['click'],
     template: '<button class="q-item" @click="$emit(\'click\')"><slot /></button>',
   },
-  'q-slide-item': {
-    name: 'QSlideItem',
-    emits: ['right'],
+  SwipeRow: {
+    emits: ['action'],
     template:
-      '<div class="q-slide-item"><button class="swipe-right" @click="$emit(\'right\', { reset: () => {} })" /><slot name="right" /><slot /></div>',
+      '<div class="swipe-row"><button class="swipe-right" @click="$emit(\'action\')" /><slot /></div>',
   },
 }
 
@@ -157,7 +156,7 @@ describe('EditableItemRow', () => {
   })
 
   it('deletes on swipe on small screens only', async () => {
-    expect(renderRow().find('.q-slide-item').exists()).toBe(false)
+    expect(renderRow().find('.swipe-row').exists()).toBe(false)
 
     mockScreen.lt.md = true
     const wrapper = renderRow()
@@ -172,7 +171,7 @@ describe('EditableItemRow', () => {
 
     expect(wrapper.find('.q-input').exists()).toBe(false)
     expect(wrapper.find('.menu-btn').exists()).toBe(false)
-    expect(wrapper.find('.q-slide-item').exists()).toBe(false)
+    expect(wrapper.find('.swipe-row').exists()).toBe(false)
     expect(wrapper.text()).toContain('Netflix')
     expect(wrapper.text()).toContain('Fixed')
     expect(wrapper.text()).toContain('€12,00')

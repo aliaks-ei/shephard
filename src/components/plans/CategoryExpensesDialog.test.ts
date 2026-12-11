@@ -148,11 +148,10 @@ const renderCategoryExpensesDialog = (
           props: ['items'],
         },
         'q-item': { template: '<div class="q-item"><slot /></div>' },
-        'q-slide-item': {
+        SwipeRow: {
           template:
-            '<div class="q-slide-item"><button class="slide-right-trigger" @click="$emit(\'right\', { reset: () => {} })" /><slot name="right" /><slot /></div>',
-          props: ['rightColor'],
-          emits: ['right'],
+            '<div class="swipe-row"><button class="slide-right-trigger" @click="$emit(\'action\')">Delete</button><slot /></div>',
+          emits: ['action'],
         },
         'q-item-section': { template: '<div><slot /></div>' },
         'q-item-label': { template: '<div><slot /></div>' },

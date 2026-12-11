@@ -107,7 +107,7 @@
       <q-separator />
 
       <div
-        class="dialog-shell__body column"
+        class="dialog-shell__body column no-wrap"
         :class="[
           bodyColumnFlexClass,
           bodyColumnFlexClass === 'col' ? 'min-h-0' : '',
@@ -645,7 +645,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Solid card matches q-item / q-slide-item rows during horizontal swipe on mobile. */
+/* Solid card matches the q-item and SwipeRow rows on mobile. */
 .dialog-shell__body--mobile.dialog-shell__body--mobile-card-surface {
   background: hsl(var(--card));
 }

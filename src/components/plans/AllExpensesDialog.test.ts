@@ -88,6 +88,7 @@ const renderAllExpensesDialog = (
             lt: { md: isMobile },
             xs: isMobile,
           },
+          dark: { isActive: false },
         },
       },
       stubs: {
@@ -110,11 +111,10 @@ const renderAllExpensesDialog = (
           template: '<div><slot v-for="item in items" :item="item" :index="0" /></div>',
           props: ['items'],
         },
-        'q-slide-item': {
+        SwipeRow: {
           template:
-            '<div class="q-slide-item"><button class="slide-right-trigger" @click="$emit(\'right\', { reset: () => {} })" /><slot name="right" /><slot /></div>',
-          props: ['rightColor'],
-          emits: ['right'],
+            '<div class="swipe-row"><button class="slide-right-trigger" @click="$emit(\'action\')">Delete</button><slot /></div>',
+          emits: ['action'],
         },
         'q-item': { template: '<div class="q-item"><slot /></div>' },
         'q-item-section': { template: '<div><slot /></div>' },
@@ -206,7 +206,7 @@ describe('AllExpensesDialog', () => {
     expect(wrapper.findAll('button[data-icon="eva-trash-2-outline"]')).toHaveLength(count)
   })
 
-  it('should show slide item on mobile when canEdit is true', () => {
+  it('should show swipe row on mobile when canEdit is true', () => {
     const wrapper = renderAllExpensesDialog(
       {
         modelValue: true,
@@ -217,7 +217,7 @@ describe('AllExpensesDialog', () => {
       { isMobile: true },
     )
 
-    expect(wrapper.find('.q-slide-item').exists()).toBe(true)
+    expect(wrapper.find('.swipe-row').exists()).toBe(true)
     expect(wrapper.text()).toContain('Delete')
   })
 
