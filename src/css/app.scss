@@ -1430,14 +1430,15 @@ h6,
 // ============================================
 // Segmented tabs: one sliding pill instead of per-tab backgrounds (v-tab-pill)
 // ============================================
-.q-tabs--pill {
-  .q-tabs__content {
-    position: relative;
-  }
-
+.q-tabs[data-tab-pill] {
   .q-tab {
     position: relative;
     z-index: 1;
+  }
+
+  // Segmented control: justified segments share the track equally
+  .q-tabs__content--align-justify .q-tab {
+    flex: 1 1 0;
   }
 
   .q-tab--active {

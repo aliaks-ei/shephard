@@ -247,6 +247,8 @@ const canExpandSheet = computed(
 
 const { keyboardInset, visibleHeight } = useKeyboardInset()
 const sheetKeyboardInset = computed(() => (isMobile.value ? keyboardInset.value : 0))
+// QDialog already lifts its content above the iOS keyboard; a margin there lifts the sheet twice.
+const sheetKeyboardMargin = computed(() => ($q.platform.is.ios ? 0 : sheetKeyboardInset.value))
 
 // With the keyboard open the sheet sits on top of it and fits the visible height.
 const sheetMaxHeight = computed(() =>
@@ -290,7 +292,7 @@ const dialogCardStyle = computed(() => {
     height: sheetHeight.value ?? 'auto',
     maxHeight: sheetMaxHeight.value,
     borderRadius: 'var(--radius-hero) var(--radius-hero) 0 0',
-    margin: `0 0 ${sheetKeyboardInset.value}px`,
+    margin: `0 0 ${sheetKeyboardMargin.value}px`,
     overflow: 'hidden',
     transform: `translateY(${dragTranslateY.value}px)`,
     transition:

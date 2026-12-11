@@ -1,4 +1,4 @@
-import { nextTick, reactive } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { MOTION_MS } from 'src/utils/motion'
@@ -9,7 +9,19 @@ const quasarState = reactive({
       md: false,
     },
   },
+  platform: {
+    is: {
+      ios: false,
+    },
+  },
 })
+
+const keyboardInset = ref(0)
+const visibleHeight = ref(0)
+
+vi.mock('src/composables/useKeyboardInset', () => ({
+  useKeyboardInset: () => ({ keyboardInset, visibleHeight }),
+}))
 
 vi.mock('quasar', async () => {
   const actual = await vi.importActual('quasar')
@@ -137,6 +149,9 @@ const createPanEvent = (
 
 beforeEach(() => {
   quasarState.screen.lt.md = false
+  quasarState.platform.is.ios = false
+  keyboardInset.value = 0
+  visibleHeight.value = 0
   vi.useRealTimers()
 })
 
@@ -316,4 +331,20 @@ it('dismisses only after crossing the drag threshold', async () => {
   await nextTick()
 
   expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
+})
+
+it.each([
+  { ios: false, margin: '0px 0px 300px' },
+  // QDialog lifts the sheet above the iOS keyboard itself
+  { ios: true, margin: '0px;' },
+])('lifts the mobile sheet above the keyboard once (ios: $ios)', ({ ios, margin }) => {
+  quasarState.platform.is.ios = ios
+  keyboardInset.value = 300
+  visibleHeight.value = 500
+
+  const wrapper = renderShell({}, { mobile: true, withFooterSlot: false })
+
+  const cardStyle = wrapper.find('.q-card-stub').attributes('style')
+  expect(cardStyle).toContain(`margin: ${margin}`)
+  expect(cardStyle).toContain('max-height: 475px')
 })
