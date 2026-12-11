@@ -192,6 +192,8 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  // Keeps the content's z-index inside the row, so fixed bars stay on top
+  isolation: isolate;
 }
 
 .swipe-row__content {
