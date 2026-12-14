@@ -1,17 +1,17 @@
 <template>
   <div class="row justify-center page-content-spacing">
     <div class="col-12 col-lg-10 col-xl-8">
-      <!-- Profile Hero -->
-      <div class="row items-center q-mb-lg q-pa-sm">
+      <h1 class="page-title text-h5 q-mt-none q-mb-md">Settings</h1>
+      <div class="profile-summary row items-center no-wrap q-mb-lg q-pa-md">
         <div class="col-auto q-mr-md">
           <UserAvatar
             :avatar-url="userStore.userProfile?.avatarUrl"
             :name-initial="userStore.userProfile?.nameInitial"
-            :size="$q.screen.lt.md ? '72px' : '80px'"
+            :size="$q.screen.lt.md ? '52px' : '60px'"
           />
         </div>
-        <div class="col">
-          <div class="text-h5 q-mb-xs">
+        <div class="col min-w-0">
+          <div class="wallet-section-title q-mb-xs">
             {{ userStore.userProfile?.displayName }}
           </div>
           <div class="text-caption">{{ userStore.userProfile?.email }}</div>
@@ -52,7 +52,7 @@
             </q-item-section>
           </q-item>
 
-          <q-item class="q-pa-sm">
+          <q-item class="q-pa-sm settings-theme">
             <q-item-section avatar>
               <q-avatar
                 size="36px"
@@ -175,6 +175,11 @@ async function handleSignOut() {
   min-height: 36px;
 }
 
+.profile-summary {
+  background: hsl(var(--primary) / 0.08);
+  border-radius: var(--radius-card);
+  overflow-wrap: anywhere;
+}
 .settings-select :deep(.q-field__control:focus-within) {
   box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18);
 }
@@ -191,8 +196,8 @@ async function handleSignOut() {
   box-shadow: inset 0 0 0 1px hsl(var(--tab-surface-border));
 
   :deep(.q-btn) {
-    min-height: 32px;
-    padding: 0 12px;
+    min-height: 44px;
+    padding: 0 clamp(7px, 2vw, 12px);
     border-radius: var(--radius-full);
     color: hsl(var(--tab-inactive-foreground));
     font-weight: 600;
@@ -208,5 +213,20 @@ async function handleSignOut() {
 // Keep Sign out clear of the floating tab bar
 .settings-sign-out {
   padding-bottom: 24px;
+}
+@media (max-width: 420px) {
+  .settings-theme {
+    flex-wrap: wrap;
+  }
+  .settings-theme :deep(.q-item__section:last-child) {
+    flex: 0 0 100%;
+    padding: 8px 0 0;
+  }
+  .theme-toggle {
+    width: 100%;
+  }
+  .theme-toggle :deep(.q-btn) {
+    flex: 1;
+  }
 }
 </style>

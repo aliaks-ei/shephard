@@ -163,7 +163,10 @@
             <span class="custom-entry__plan-text">
               <span class="custom-entry__plan-name ellipsis">{{ suggestion.name }}</span>
               <span class="custom-entry__plan-category text-muted ellipsis">
-                {{ categoryFor(suggestion)?.label }}
+                {{ categoryFor(suggestion)?.label
+                }}<template v-if="hasRecent">
+                  · {{ suggestion.planItemId ? 'Fixed' : 'Recent' }}</template
+                >
               </span>
             </span>
             <span class="custom-entry__plan-amount text-amount">
@@ -405,7 +408,7 @@ const planCurrency = computed(() =>
   props.selectedPlan?.currency ? (props.selectedPlan.currency as CurrencyCode) : null,
 )
 
-// Unpaid plan items in the plan's categories (and the preset category). Typing filters them.
+// Keep fixed and recent suggestions within the available categories.
 const selectedSuggestionKey = ref<string | null>(null)
 
 const planSuggestions = computed(() =>
@@ -669,6 +672,18 @@ defineExpose({
 }
 
 .custom-entry__plan-item {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color var(--duration-fast),
+      transform var(--duration-fast) var(--ease-out-quint);
+    &:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    &[aria-pressed='true'] .custom-entry__plan-check {
+      animation: wallet-check var(--duration-base) var(--ease-out-quint);
+    }
+  }
+
   display: flex;
   align-items: center;
   gap: 12px;

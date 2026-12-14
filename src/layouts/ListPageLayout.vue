@@ -34,6 +34,7 @@
             color="primary"
             :label="createButtonLabel"
             flat
+            rounded
             no-caps
             class="list-page-create-action pressable"
             :disable="createButtonDisabled"
@@ -87,6 +88,9 @@ withDefaults(
 <style lang="scss" scoped>
 .list-page-create-action {
   min-height: 44px;
+  padding-inline: 14px;
+  background: hsl(var(--primary) / 0.09);
+  letter-spacing: -0.01em;
   font-weight: 600;
 }
 

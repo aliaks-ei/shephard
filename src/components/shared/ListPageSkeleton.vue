@@ -1,6 +1,9 @@
 <template>
   <div
     class="row"
+    role="status"
+    aria-label="Loading items"
+    aria-busy="true"
     :class="$q.screen.lt.md ? 'q-col-gutter-sm' : 'q-col-gutter-md'"
   >
     <div
@@ -10,37 +13,39 @@
     >
       <q-card
         :bordered="$q.dark.isActive"
-        class="shadow-1 full-height"
+        class="wallet-list-card full-height"
+        aria-hidden="true"
       >
         <slot>
           <q-card-section class="q-pa-md">
-            <!-- Title -->
-            <q-skeleton
-              type="text"
-              width="65%"
-              height="20px"
-            />
-
-            <!-- Amount + chip row -->
-            <div class="row items-center justify-between q-mt-lg">
+            <div class="row items-center justify-between">
               <q-skeleton
                 type="text"
-                width="35%"
-                height="18px"
+                width="56%"
+                height="24px"
               />
               <q-skeleton
                 type="QChip"
                 width="70px"
-                height="24px"
+                height="22px"
               />
             </div>
-
-            <!-- Caption -->
             <q-skeleton
               type="text"
-              width="50%"
-              height="12px"
+              width="46%"
+              height="18px"
               class="q-mt-xs"
+            />
+            <q-skeleton
+              type="rect"
+              height="6px"
+              class="q-mt-md rounded-borders"
+            />
+            <q-skeleton
+              type="text"
+              width="36%"
+              height="28px"
+              class="q-mt-sm"
             />
           </q-card-section>
         </slot>

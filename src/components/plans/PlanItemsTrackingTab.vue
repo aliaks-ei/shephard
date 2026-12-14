@@ -23,243 +23,128 @@
       class="bg-transparent"
       flat
     >
-      <!-- Loading State -->
       <q-card-section
         v-if="!plan"
-        class="q-gutter-sm q-px-none"
+        role="status"
+        aria-label="Loading items"
+        class="q-px-none"
       >
-        <!-- Skeleton for category groups -->
-        <div
-          v-for="i in 2"
-          :key="i"
-          class="q-mb-sm"
-        >
-          <q-card
-            :bordered="$q.dark.isActive"
-            class="shadow-1"
-          >
-            <q-card-section class="q-pb-none">
-              <div class="row items-center q-gutter-md">
-                <q-skeleton
-                  type="QAvatar"
-                  size="40px"
-                />
-                <div class="col">
-                  <q-skeleton
-                    type="text"
-                    width="120px"
-                    height="16px"
-                    class="q-mb-xs"
-                  />
-                  <q-skeleton
-                    type="text"
-                    width="80px"
-                    height="12px"
-                  />
-                </div>
-                <q-skeleton
-                  type="rect"
-                  width="24px"
-                  height="24px"
-                />
-              </div>
-            </q-card-section>
-
-            <q-card-section class="q-pt-sm">
-              <!-- Skeleton for items -->
-              <div
-                v-for="j in $q.screen.lt.md ? 2 : 3"
-                :key="j"
-                class="row items-center q-gutter-md q-py-sm"
-              >
-                <q-skeleton type="QCheckbox" />
-                <div class="col">
-                  <q-skeleton
-                    type="text"
-                    width="60%"
-                    height="16px"
-                    class="q-mb-xs"
-                  />
-                  <q-skeleton
-                    type="text"
-                    width="40%"
-                    height="12px"
-                  />
-                </div>
-              </div>
-            </q-card-section>
-          </q-card>
-        </div>
-      </q-card-section>
-
-      <!-- Empty State -->
-      <q-card-section
-        v-else-if="categoryGroups.length === 0"
-        class="text-center q-py-xl q-px-none"
-      >
-        <q-icon
-          name="eva-checkmark-square-2-outline"
-          size="64px"
-          class="text-faint q-mb-md"
+        <q-skeleton
+          v-for="n in 3"
+          :key="n"
+          type="rect"
+          height="64px"
+          class="q-mb-sm rounded-borders"
         />
-        <div class="text-h6 text-muted q-mb-sm">No Items to Track</div>
-        <div class="text-body2 text-muted">This plan doesn't have any items to track yet.</div>
       </q-card-section>
-
-      <!-- Items by Category -->
-      <q-card-section
-        v-else
-        class="q-gutter-sm q-px-none"
-      >
-        <q-card
-          v-for="group in categoryGroups"
-          :key="group.categoryId"
-          :bordered="$q.dark.isActive"
-          class="q-mb-sm shadow-1"
+      <EmptyState
+        v-else-if="!hasAnyPlanItems"
+        :has-search-query="false"
+        empty-title="No Items to Track"
+        empty-icon="eva-list-outline"
+        :empty-description="
+          canEdit ? 'Add items in Edit to start tracking this plan.' : 'This plan has no items yet.'
+        "
+        :show-create-button="false"
+      />
+      <template v-else>
+        <section
+          v-for="section in sections"
+          :key="section.title"
+          class="item-section q-mb-md"
         >
-          <q-expansion-item
-            :duration="MOTION_MS.base"
-            :default-opened="true"
-            expand-icon="eva-chevron-down-outline"
+          <h3 class="wallet-section-title q-mx-xs q-mb-sm q-mt-none">{{ section.title }}</h3>
+          <q-card
+            flat
+            class="overflow-hidden"
           >
-            <template #header>
-              <q-item-section
-                class="min-w-auto"
-                avatar
+            <TransitionGroup
+              tag="div"
+              name="payment"
+              role="list"
+            >
+              <CompactDisplayItemRow
+                v-for="item in section.rows"
+                :key="item.id"
+                :name="item.name"
+                :caption="item.categoryName"
+                :amount="item.amount"
+                :currency="currency"
+                :muted="section.paid"
+                class="payment-row"
               >
-                <CategoryIcon
-                  :color="group.categoryColor"
-                  :icon="group.categoryIcon || 'eva-folder-outline'"
-                  size="sm"
-                />
-              </q-item-section>
-
-              <q-item-section>
-                <q-item-label class="text-weight-medium">
-                  {{ group.categoryName }}
-                </q-item-label>
-                <q-item-label caption>
-                  {{ group.items.length + group.nonFixedItems.length }}
-                  {{ group.items.length + group.nonFixedItems.length === 1 ? 'item' : 'items' }}
-                </q-item-label>
-              </q-item-section>
-
-              <q-item-section
-                v-if="group.items.length > 0"
-                side
-              >
-                <div class="row items-center q-gutter-xs">
-                  <div class="text-caption text-weight-bold text-primary">
-                    {{ group.completedCount }}/{{ group.items.length }}
-                  </div>
-                  <div
-                    v-if="!$q.screen.lt.sm"
-                    class="text-caption"
-                  >
-                    completed
-                  </div>
-                </div>
-              </q-item-section>
-            </template>
-
-            <q-card-section class="q-pt-none q-pb-xs q-px-sm">
-              <q-list>
-                <!-- Fixed payment items (trackable with checkbox) -->
-                <CompactDisplayItemRow
-                  v-for="item in group.items"
-                  :key="item.id"
-                  :name="item.name"
-                  :amount="item.amount"
-                  :currency="currency"
-                  :clickable="canEdit"
-                  :dense="$q.screen.lt.md"
-                  :strike="item.is_completed === true"
-                  @click="handleToggleItemCompletion(item)"
-                >
-                  <template #leading>
-                    <q-checkbox
-                      :aria-label="`Mark ${item.name} complete`"
-                      :model-value="item.is_completed"
-                      dense
-                      @update:model-value="(value) => handleToggleItemCompletion(item, value)"
-                      :disable="!canEdit"
-                      color="primary"
-                    />
-                  </template>
-                  <template
-                    v-if="canAddExpenses && !item.is_completed"
-                    #trailing
-                  >
-                    <q-btn
-                      flat
-                      round
-                      dense
-                      class="mobile-touch-target"
-                      icon="eva-plus-outline"
-                      color="primary"
-                      :aria-label="`Record expense for ${item.name}`"
-                      @click.stop="emit('add-expense', item.category_id, item.id)"
-                      @keydown.stop
-                      @keyup.stop
-                    />
-                  </template>
-                </CompactDisplayItemRow>
-
-                <!-- Non-fixed items (read-only reference) -->
-                <template v-if="group.nonFixedItems.length > 0">
-                  <q-separator
-                    v-if="group.items.length > 0"
-                    class="q-my-sm"
+                <template #leading>
+                  <CategoryIcon
+                    :color="item.categoryColor"
+                    :icon="item.categoryIcon"
                   />
-                  <q-item-label
-                    header
-                    class="text-caption q-py-xs q-px-sm"
-                  >
-                    For reference
-                  </q-item-label>
-
-                  <CompactDisplayItemRow
-                    v-for="item in group.nonFixedItems"
-                    :key="item.id"
-                    :name="item.name"
-                    :amount="item.amount"
-                    :currency="currency"
-                    :dense="$q.screen.lt.md"
-                    muted
-                  >
-                    <template #leading>
-                      <q-icon
-                        name="eva-bookmark-outline"
-                        size="24px"
-                        class="text-faint"
-                      />
-                    </template>
-                  </CompactDisplayItemRow>
                 </template>
-              </q-list>
-            </q-card-section>
-          </q-expansion-item>
-        </q-card>
-      </q-card-section>
+                <template
+                  v-if="section.fixed"
+                  #trailing
+                >
+                  <q-btn
+                    v-if="!section.paid && canAddExpenses"
+                    flat
+                    round
+                    dense
+                    class="payment-row__add mobile-touch-target"
+                    icon="eva-plus-outline"
+                    color="primary"
+                    :aria-label="`Record expense for ${item.name}`"
+                    @click="emit('add-expense', item.category_id, item.id)"
+                  />
+                  <q-btn
+                    v-else-if="section.paid && canEdit"
+                    flat
+                    round
+                    dense
+                    class="mobile-touch-target"
+                    icon="eva-undo-outline"
+                    color="primary"
+                    :disable="undoing"
+                    :aria-label="`Undo payment for ${item.name}`"
+                    @click="requestUndo(item.id)"
+                  />
+                  <q-icon
+                    v-else-if="section.paid"
+                    name="eva-checkmark-circle-2-outline"
+                    color="primary"
+                    size="20px"
+                  />
+                </template>
+              </CompactDisplayItemRow>
+            </TransitionGroup>
+          </q-card>
+        </section>
+      </template>
     </q-card>
+    <DeleteDialog
+      v-if="undoItem"
+      :model-value="true"
+      title="Undo payment?"
+      warning-message="This removes the linked expenses from this plan."
+      :confirmation-message="`Mark ${undoItem.name} as unpaid?`"
+      confirm-label="Undo payment"
+      cancel-label="Cancel"
+      :is-deleting="undoing"
+      @confirm="confirmUndo"
+      @update:model-value="closeUndo"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { MOTION_MS } from 'src/utils/motion'
+import { computed, ref } from 'vue'
+import EmptyState from 'src/components/shared/EmptyState.vue'
+import DeleteDialog from 'src/components/shared/DeleteDialog.vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import CompactDisplayItemRow from 'src/components/shared/CompactDisplayItemRow.vue'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { useItemCompletion } from 'src/composables/useItemCompletion'
-import {
-  groupTrackablePlanItemsByCategory,
-  useTrackablePlanItems,
-  type TrackableCategoryGroup,
-} from 'src/composables/useTrackablePlanItems'
+import { useTrackablePlanItems } from 'src/composables/useTrackablePlanItems'
 import type { CurrencyCode } from 'src/utils/currency'
-import type { PlanItem } from 'src/api/plans'
 import type { PlanWithItems } from 'src/api'
 
 const props = defineProps<{
@@ -279,25 +164,61 @@ const planIdRef = computed(() => props.plan?.id ?? null)
 const { toggleItemCompletion: toggleCompletion } = useItemCompletion(planIdRef)
 
 const planItems = computed(() => props.plan?.plan_items ?? [])
-const { totalItemsCount, completedItemsCount } = useTrackablePlanItems(planItems)
-const categoryGroups = computed((): TrackableCategoryGroup[] =>
-  groupTrackablePlanItemsByCategory(planItems.value, getCategoryById),
+const { fixedPlanItems, nonFixedPlanItems, completedItemsCount, totalItemsCount, hasAnyPlanItems } =
+  useTrackablePlanItems(planItems)
+const { format } = useMoneyFormat()
+const unpaid = computed(() => fixedPlanItems.value.filter((item) => !item.is_completed))
+const unpaidCount = computed(() => unpaid.value.length)
+const unpaidAmount = computed(() => unpaid.value.reduce((sum, item) => sum + item.amount, 0))
+const sections = computed(() =>
+  [
+    { title: 'Unpaid', fixed: true, paid: false, items: unpaid.value },
+    {
+      title: 'Paid',
+      fixed: true,
+      paid: true,
+      items: fixedPlanItems.value.filter((item) => item.is_completed),
+    },
+    { title: 'Flexible items', fixed: false, paid: false, items: nonFixedPlanItems.value },
+  ]
+    .filter((section) => section.items.length)
+    .map((section) => ({
+      ...section,
+      rows: section.items.map((item) => {
+        const category = getCategoryById(item.category_id)
+        return {
+          ...item,
+          categoryName: category?.name || 'Uncategorized',
+          categoryIcon: category?.icon || 'eva-folder-outline',
+          categoryColor: category?.color || 'grey',
+        }
+      }),
+    })),
 )
 
-const { format } = useMoneyFormat()
-const unpaidCount = computed(() => totalItemsCount.value - completedItemsCount.value)
-const unpaidAmount = computed(() =>
-  categoryGroups.value.reduce(
-    (sum, group) =>
-      sum +
-      group.items.reduce((subtotal, item) => subtotal + (item.is_completed ? 0 : item.amount), 0),
-    0,
+const undoId = ref<string | null>(null)
+const undoing = ref(false)
+const undoItem = computed(() =>
+  fixedPlanItems.value.find(
+    (item) => item.id === undoId.value && (item.is_completed || undoing.value),
   ),
 )
-
-function handleToggleItemCompletion(item: PlanItem, value?: boolean) {
-  if (!props.canEdit) return
-  toggleCompletion(item, value, () => emit('refresh'))
+function requestUndo(id: string) {
+  if (props.canEdit && !undoing.value) undoId.value = id
+}
+function closeUndo() {
+  if (!undoing.value) undoId.value = null
+}
+async function confirmUndo() {
+  const item = undoItem.value
+  if (!props.canEdit || undoing.value || !item || item.plan_id !== planIdRef.value) return
+  undoing.value = true
+  try {
+    await toggleCompletion(item, false, () => emit('refresh'))
+  } finally {
+    undoId.value = null
+    undoing.value = false
+  }
 }
 </script>
 
@@ -308,5 +229,29 @@ function handleToggleItemCompletion(item: PlanItem, value?: boolean) {
   border-radius: var(--radius-card);
   gap: 8px;
   overflow-wrap: anywhere;
+}
+.payment-row {
+  min-height: 64px;
+  padding-inline: 14px;
+  & + & {
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+.payment-row__add {
+  background: hsl(var(--primary) / 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .payment-enter-active,
+  .payment-leave-active,
+  .payment-move {
+    transition:
+      opacity var(--duration-fast),
+      transform var(--duration-base) var(--ease-out-quint);
+  }
+  .payment-enter-from,
+  .payment-leave-to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
 }
 </style>

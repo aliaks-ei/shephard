@@ -1498,3 +1498,101 @@ h6,
     font-weight: 600;
   }
 }
+
+// Shared list headings, financial cards and feedback across wallet screens.
+.wallet-section-title {
+  color: hsl(var(--ink));
+  font: 630 17px/1.35 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.wallet-list-card.q-card {
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  .q-item {
+    padding: 17px 18px;
+  }
+  .wallet-name {
+    font: 630 17px/1.35 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .wallet-figure {
+    font: 650 22px/1.25 var(--font-display);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .wallet-balance {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 12px;
+  }
+}
+.wallet-feedback.q-card {
+  background: hsl(var(--card));
+  border: 0;
+  box-shadow: var(--shadow-card);
+  .q-card__section {
+    padding: clamp(20px, 4vw, 36px) 18px;
+  }
+  p {
+    max-width: 38ch;
+    margin-inline: auto;
+    line-height: 1.55;
+  }
+  .q-btn {
+    min-height: 44px;
+    padding-inline: 18px;
+    border-radius: var(--radius-full);
+  }
+}
+.wallet-feedback__symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.09);
+}
+@keyframes wallet-check {
+  from {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-feedback,
+  .wallet-list-card .q-linear-progress__model,
+  .wallet-draw {
+    transition:
+      transform var(--duration-base) var(--ease-out-quint),
+      opacity var(--duration-base);
+  }
+  .wallet-draw {
+    transform-origin: left;
+    animation: progress-grow var(--duration-slow) var(--ease-out-quint) both;
+  }
+
+  .expense-choice,
+  .category-filter-chip,
+  .payment-row__add {
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast),
+      transform var(--duration-fast);
+    &:active {
+      transform: scale(0.96);
+    }
+  }
+}
+
+.wallet-list-card:has(:focus-visible) {
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.5);
+}

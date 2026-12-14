@@ -23,7 +23,7 @@ describe('EmptyPlansState', () => {
   it('shows the empty message, illustration and a create plan link', () => {
     const wrapper = createWrapper()
 
-    expect(wrapper.text()).toContain('No Active plans')
+    expect(wrapper.text()).toContain('No active plans')
     expect(wrapper.text()).toContain('Create your first plan to start tracking expenses')
     expect(wrapper.findComponent(BrandIllustration).props('name')).toBe('plan')
     expect(wrapper.find('svg.brand-illustration').exists()).toBe(true)

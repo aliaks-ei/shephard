@@ -1,12 +1,12 @@
 <template>
   <q-card
     :bordered="$q.dark.isActive"
-    class="shadow-1 q-mb-lg"
+    class="settings-section q-mb-md"
   >
     <q-card-section>
-      <div class="text-subtitle1 text-weight-medium">
+      <h2 class="wallet-section-title q-ma-none">
         {{ title }}
-      </div>
+      </h2>
       <div
         v-if="description"
         class="text-caption q-mt-xs"
@@ -14,7 +14,7 @@
         {{ description }}
       </div>
 
-      <div class="q-mt-md">
+      <div class="q-mt-sm">
         <slot />
       </div>
     </q-card-section>
@@ -29,8 +29,17 @@ defineProps<{
 </script>
 
 <style lang="scss">
+.settings-section .q-item {
+  min-height: 60px;
+  padding-inline: 0;
+}
+.settings-section .q-item__section--avatar {
+  min-width: 46px;
+  padding-right: 10px;
+}
 .settings-section-card__icon-avatar {
-  background: hsl(var(--muted));
+  border-radius: var(--radius-tile);
+  background: hsl(var(--primary) / 0.09);
 }
 
 .body--dark .settings-section-card__icon-avatar {

@@ -25,6 +25,12 @@
       >
         {{ name }}
       </q-item-label>
+      <q-item-label
+        v-if="caption"
+        caption
+        class="ellipsis"
+        >{{ caption }}</q-item-label
+      >
     </q-item-section>
 
     <q-item-section
@@ -62,6 +68,7 @@ const emit = defineEmits<{
 const props = withDefaults(
   defineProps<{
     name: string
+    caption?: string
     amount: number
     currency: CurrencyCode
     clickable?: boolean
