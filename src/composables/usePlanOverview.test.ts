@@ -240,219 +240,28 @@ describe('usePlanOverview', () => {
       expect(remainingBudget.value).toBe(800)
     })
 
-    it('calculates remaining budget correctly with fixed and non-fixed items', () => {
-      const planWithMixedItems: PlanWithItems = {
-        ...mockPlanWithItems,
-        plan_items: [
-          {
-            id: 'item-1',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Rent',
-            amount: 100,
-            is_completed: false,
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-          {
-            id: 'item-2',
-            plan_id: 'plan-1',
-            category_id: 'cat-2',
-            name: 'Bills',
-            amount: 50,
-            is_completed: false,
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-          {
-            id: 'item-3',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Groceries',
-            amount: 200,
-            is_completed: false,
-            is_fixed_payment: false,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-        ],
-      }
-
-      // Set up expense summary for each category
+    it('lets overspend in one category reduce the plan remaining', () => {
       mockExpenseSummary.value = [
         {
           category_id: 'cat-1',
           planned_amount: 300,
           actual_amount: 100,
-          remaining_amount: 200, // calculated by the utility
-          expense_count: 1,
-        },
-        {
-          category_id: 'cat-2',
-          planned_amount: 50,
-          actual_amount: 20,
-          remaining_amount: 50, // fixed item, not completed
-          expense_count: 1,
-        },
-      ]
-      mockCategories.value = testCategories
-
-      const { remainingBudget } = usePlanOverview('plan-1', ref(planWithMixedItems))
-
-      expect(remainingBudget.value).toBe(250)
-    })
-
-    it('calculates remaining budget correctly when expenses exceed non-fixed items', () => {
-      const planWithMixedItems: PlanWithItems = {
-        ...mockPlanWithItems,
-        plan_items: [
-          {
-            id: 'item-1',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Rent',
-            amount: 100,
-            is_completed: false,
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-          {
-            id: 'item-2',
-            plan_id: 'plan-1',
-            category_id: 'cat-2',
-            name: 'Groceries',
-            amount: 200,
-            is_completed: false,
-            is_fixed_payment: false,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-        ],
-      }
-
-      // Set up expense summary for each category
-      mockExpenseSummary.value = [
-        {
-          category_id: 'cat-1',
-          planned_amount: 100,
-          actual_amount: 50,
-          remaining_amount: 100, // fixed, not completed
+          remaining_amount: 200,
           expense_count: 1,
         },
         {
           category_id: 'cat-2',
           planned_amount: 200,
           actual_amount: 250,
-          remaining_amount: 0, // non-fixed, expenses exceed budget
-          expense_count: 1,
+          remaining_amount: -50,
+          expense_count: 2,
         },
       ]
       mockCategories.value = testCategories
 
-      const { remainingBudget } = usePlanOverview('plan-1', ref(planWithMixedItems))
+      const { remainingBudget } = usePlanOverview('plan-1', ref(mockPlanWithItems))
 
-      expect(remainingBudget.value).toBe(100)
-    })
-
-    it('excludes completed fixed items from calculation', () => {
-      const planWithCompletedItems: PlanWithItems = {
-        ...mockPlanWithItems,
-        plan_items: [
-          {
-            id: 'item-1',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Rent',
-            amount: 100,
-            is_completed: true, // Completed
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-          {
-            id: 'item-2',
-            plan_id: 'plan-1',
-            category_id: 'cat-2',
-            name: 'Bills',
-            amount: 50,
-            is_completed: false, // Not completed
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-        ],
-      }
-
-      // Set up expense summary for each category
-      mockExpenseSummary.value = [
-        {
-          category_id: 'cat-1',
-          planned_amount: 100,
-          actual_amount: 100,
-          remaining_amount: 0, // completed, so nothing remaining
-          expense_count: 1,
-        },
-        {
-          category_id: 'cat-2',
-          planned_amount: 50,
-          actual_amount: 0,
-          remaining_amount: 50, // not completed, full amount remains
-          expense_count: 0,
-        },
-      ]
-      mockCategories.value = testCategories
-
-      const { remainingBudget } = usePlanOverview('plan-1', ref(planWithCompletedItems))
-
-      expect(remainingBudget.value).toBe(50)
-    })
-
-    it('does not subtract fixed-linked expenses from non-fixed budget in mixed categories', () => {
-      const planWithMixedItems: PlanWithItems = {
-        ...mockPlanWithItems,
-        plan_items: [
-          {
-            id: 'item-fixed',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Fixed bill',
-            amount: 100,
-            is_completed: false,
-            is_fixed_payment: true,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-          {
-            id: 'item-non-fixed',
-            plan_id: 'plan-1',
-            category_id: 'cat-1',
-            name: 'Variable budget',
-            amount: 200,
-            is_completed: false,
-            is_fixed_payment: false,
-            created_at: '2024-01-01',
-            updated_at: '2024-01-01',
-          },
-        ],
-      }
-
-      mockExpenseSummary.value = [
-        {
-          category_id: 'cat-1',
-          planned_amount: 300,
-          actual_amount: 100,
-          remaining_amount: 300,
-          expense_count: 1,
-        },
-      ]
-      mockCategories.value = [testCategories[0]!]
-
-      const { remainingBudget } = usePlanOverview('plan-1', ref(planWithMixedItems))
-
-      expect(remainingBudget.value).toBe(300)
+      expect(remainingBudget.value).toBe(150)
     })
   })
 
@@ -470,7 +279,7 @@ describe('usePlanOverview', () => {
           category_id: 'cat-2',
           planned_amount: 300,
           actual_amount: 100,
-          remaining_amount: 300,
+          remaining_amount: 200,
           expense_count: 1,
         },
       ]
@@ -484,8 +293,7 @@ describe('usePlanOverview', () => {
         categoryName: 'Transport',
         plannedAmount: 300,
         actualAmount: 100,
-        // Still to pay = (non-completed fixed: $300) + max(0, non-fixed: $0 - expenses: $100) = $300
-        remainingAmount: 300,
+        remainingAmount: 200,
       })
     })
 

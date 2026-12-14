@@ -91,6 +91,7 @@ The historical migration bodies before the baseline are intentionally squashed i
 | 20260819160000 | `fix_mcp_revoked_grant_bypass`                                      |
 | 20260819170000 | `restrict_new_mcp_rpc_execution`                                    |
 | 20261210100000 | `remove_mcp`                                                        |
+| 20261214120000 | `remaining_is_planned_minus_spent`                                  |
 
 Add a row here whenever you add a migration. The ledger drifted once already:
 the `20260818*` MCP migrations were merged without being listed.

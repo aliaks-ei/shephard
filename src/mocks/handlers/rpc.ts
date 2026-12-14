@@ -15,7 +15,6 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 function getPlanExpenseSummary(planId: string): PlanExpenseSummary[] {
   const items = getAll('plan_items').filter((item) => item.plan_id === planId)
   const expenses = getAll('expenses').filter((expense) => expense.plan_id === planId)
-  const itemsById = new Map(items.map((item) => [item.id, item]))
   const categoryIds = new Set([
     ...items.map((item) => item.category_id),
     ...expenses.map((expense) => expense.category_id),
@@ -26,25 +25,12 @@ function getPlanExpenseSummary(planId: string): PlanExpenseSummary[] {
     const categoryExpenses = expenses.filter((expense) => expense.category_id === categoryId)
     const plannedAmount = categoryItems.reduce((sum, item) => sum + item.amount, 0)
     const actualAmount = categoryExpenses.reduce((sum, expense) => sum + expense.amount, 0)
-    const uncompletedFixedAmount = categoryItems
-      .filter((item) => item.is_fixed_payment && !item.is_completed)
-      .reduce((sum, item) => sum + item.amount, 0)
-    const nonFixedPlannedAmount = categoryItems
-      .filter((item) => !item.is_fixed_payment)
-      .reduce((sum, item) => sum + item.amount, 0)
-    const nonFixedExpenseAmount = categoryExpenses
-      .filter((expense) => {
-        if (!expense.plan_item_id) return true
-        return itemsById.get(expense.plan_item_id)?.is_fixed_payment === false
-      })
-      .reduce((sum, expense) => sum + expense.amount, 0)
 
     return {
       category_id: categoryId,
       planned_amount: plannedAmount,
       actual_amount: actualAmount,
-      remaining_amount:
-        uncompletedFixedAmount + Math.max(0, nonFixedPlannedAmount - nonFixedExpenseAmount),
+      remaining_amount: plannedAmount - actualAmount,
       expense_count: categoryExpenses.length,
     }
   })

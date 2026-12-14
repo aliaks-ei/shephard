@@ -88,8 +88,6 @@ const percentageUsed = computed(() => {
 
 const roundedPercentage = computed(() => Math.round(Math.min(percentageUsed.value, 999)))
 
-// Over is spent vs planned: remainingAmount counts only unpaid fixed items, so it can be 0
-// while spend is past the budget.
 const overAmount = computed(() =>
   Math.max(props.category.actualAmount - props.category.plannedAmount, 0),
 )
