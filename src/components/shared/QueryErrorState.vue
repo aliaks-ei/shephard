@@ -1,20 +1,23 @@
 <template>
   <q-card
     flat
-    bordered
     role="status"
-    class="query-error-state text-center"
+    class="wallet-feedback query-error-state text-center"
     :class="{ 'query-error-state--compact': compact }"
   >
     <q-card-section>
-      <q-icon
-        :name="content.icon"
-        :color="content.color"
-        size="40px"
-        class="q-mb-sm"
-        :class="content.iconClass"
-      />
-      <div class="text-subtitle1 text-weight-medium">{{ resolvedTitle }}</div>
+      <span
+        class="wallet-feedback__symbol"
+        aria-hidden="true"
+      >
+        <q-icon
+          :name="content.icon"
+          :color="content.color"
+          size="26px"
+          :class="content.iconClass"
+        />
+      </span>
+      <div class="wallet-section-title q-mb-xs">{{ resolvedTitle }}</div>
       <p class="text-body2 text-muted q-mb-md">
         {{ resolvedMessage }}
       </p>
@@ -119,7 +122,7 @@ const content = computed(() => {
         color: 'negative',
         iconClass: undefined,
         title: `Could not load ${entityInSentence.value}`,
-        message: 'Something went wrong while loading this data. Please try again.',
+        message: 'Check your connection and try again.',
       }
     default: {
       const exhaustiveKind: never = props.kind
@@ -140,7 +143,18 @@ const resolvedMessage = computed(() => props.message ?? content.value.message)
   background: hsl(var(--card));
 }
 
-.query-error-state--compact {
+.query-error-state.wallet-feedback.query-error-state--compact {
+  box-shadow: none;
+  background: transparent;
+  .q-card__section {
+    padding: 16px;
+  }
+  .wallet-feedback__symbol {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+  }
+
   margin: 0;
   max-width: none;
 }

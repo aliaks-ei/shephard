@@ -6,6 +6,7 @@ import {
   useCreateExpenseMutation,
   useCreateExpensesBatchMutation,
   useLastExpenseForPlanQuery,
+  usePlanExpensesInfiniteQuery,
 } from 'src/queries/expenses'
 import { useUserStore } from 'src/stores/user'
 import { useBanner } from 'src/composables/useBanner'
@@ -56,6 +57,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
   const expenseSummaryQuery = useExpenseSummaryQuery(activeSummaryPlanId)
   const { expenseSummary } = expenseSummaryQuery
   const planItemsQuery = usePlanItemsQuery(activeSummaryPlanId)
+  const history = usePlanExpensesInfiniteQuery(activeSummaryPlanId)
   const lastExpenseQuery = useLastExpenseForPlanQuery(activeSummaryPlanId)
 
   const isLoading = ref(false)
@@ -178,25 +180,50 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
       categoryId: item.category_id,
       planItemId: item.id,
     }))
-    const last = lastExpenseQuery.data.value
-    if (
-      last &&
-      last.plan_id === form.value.planId &&
-      last.name &&
-      last.category_id &&
-      !last.plan_item_id &&
-      last.amount > 0 &&
-      !suggestions.some((item) => item.name === last.name)
-    ) {
-      suggestions.push({
-        key: `recent:${last.id}`,
-        name: last.name,
-        amount: last.amount,
-        currency: planCurrency,
-        categoryId: last.category_id,
-        planItemId: null,
+    // Reuse the plan history cache. A repeated purchase should not complete a fixed item.
+    const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+    const fixedNames = new Set(suggestions.map((item) => normalize(item.name)))
+    const recurring = new Map<string, { count: number; suggestion: ExpenseSuggestion }>()
+    for (const expense of history.expenses.value.slice(0, 50)) {
+      if (
+        expense.plan_id !== form.value.planId ||
+        expense.plan_item_id ||
+        !expense.category_id ||
+        !expense.name?.trim() ||
+        expense.amount <= 0
+      )
+        continue
+      const name = normalize(expense.name)
+      if (fixedNames.has(name)) continue
+      const key = expense.category_id + ':' + name
+      const known = recurring.get(key)
+      if (known) {
+        known.count++
+        continue
+      }
+      const original =
+        expense.original_currency && expense.original_amount != null && expense.original_amount > 0
+      recurring.set(key, {
+        count: 1,
+        suggestion: {
+          key: 'recent:' + expense.id,
+          name: expense.name.trim(),
+          amount: original ? expense.original_amount! : expense.amount,
+          currency: original ? expense.original_currency! : planCurrency,
+          categoryId: expense.category_id,
+          planItemId: null,
+        },
       })
     }
+    const search = normalize(form.value.name)
+    const recent = [...recurring.values()]
+      .filter(
+        ({ suggestion }) =>
+          (!form.value.categoryId || suggestion.categoryId === form.value.categoryId) &&
+          normalize(suggestion.name).includes(search),
+      )
+      .sort((a, b) => b.count - a.count)
+    suggestions.push(...recent.slice(0, 3).map((entry) => entry.suggestion))
     return suggestions
   })
 

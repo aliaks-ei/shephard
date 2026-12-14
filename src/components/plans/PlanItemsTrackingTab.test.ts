@@ -14,9 +14,11 @@ vi.mock('src/utils/currency', () => ({
   formatCurrency: vi.fn((amount: number, currency: string) => `${currency} ${amount.toFixed(2)}`),
 }))
 
+const updateCompletion = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+
 vi.mock('src/queries/plans', () => ({
   useUpdatePlanItemCompletionMutation: vi.fn(() => ({
-    mutateAsync: vi.fn().mockResolvedValue(undefined),
+    mutateAsync: updateCompletion,
     isPending: ref(false),
   })),
 }))
@@ -100,6 +102,9 @@ const renderPlanItemsTrackingTab = (props: PlanItemsTrackingTabProps) => {
         }),
       ],
       stubs: {
+        DeleteDialog: {
+          template: `<div><button class="cancel" @click="$emit('update:modelValue', false)" /><button class="confirm" @click="$emit('confirm')" /></div>`,
+        },
         CategoryIcon: { template: '<div class="category-icon" />' },
         CompactDisplayItemRow: {
           template:
@@ -109,19 +114,6 @@ const renderPlanItemsTrackingTab = (props: PlanItemsTrackingTabProps) => {
         'q-card': { template: '<div><slot /></div>' },
         'q-card-section': { template: '<div><slot /></div>' },
         'q-linear-progress': { template: '<div class="q-linear-progress" />' },
-        'q-expansion-item': {
-          template: '<div><slot name="header" /><slot /></div>',
-          props: ['defaultOpened'],
-        },
-        'q-list': { template: '<div><slot /></div>' },
-        'q-item': { template: '<div class="q-item"><slot /></div>' },
-        'q-item-section': { template: '<div><slot /></div>' },
-        'q-item-label': { template: '<div><slot /></div>' },
-        'q-checkbox': {
-          template:
-            '<input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />',
-          props: ['modelValue', 'disable'],
-        },
         'q-skeleton': { template: '<div class="q-skeleton" />' },
         'q-icon': { template: '<i />' },
       },
@@ -153,6 +145,49 @@ describe('PlanItemsTrackingTab', () => {
     await wrapper.setProps({ canAddExpenses: true })
     await wrapper.get(selector).trigger('click')
     expect(wrapper.emitted('add-expense')).toEqual([['cat-1', 'item-1']])
+  })
+
+  it('only reverses a payment after confirmation', async () => {
+    const wrapper = renderPlanItemsTrackingTab({
+      plan: { ...mockPlan, plan_items: [{ ...mockPlan.plan_items[0]!, is_completed: true }] },
+      canEdit: true,
+      currency: 'USD',
+    })
+    const undo = wrapper.get('[aria-label="Undo payment for Test Item"]')
+    await undo.trigger('click')
+    await wrapper.get('.cancel').trigger('click')
+    expect(wrapper.find('.confirm').exists()).toBe(false)
+    await undo.trigger('click')
+    expect(updateCompletion).not.toHaveBeenCalled()
+    await wrapper.get('.confirm').trigger('click')
+    expect(updateCompletion).toHaveBeenCalledTimes(1)
+  })
+
+  it('separates unpaid, paid and flexible items without exposing payment actions to viewers', () => {
+    const base = mockPlan.plan_items[0]!
+    const wrapper = renderPlanItemsTrackingTab({
+      plan: {
+        ...mockPlan,
+        plan_items: [
+          { ...base, id: 'paid', name: 'Paid rent', is_completed: true },
+          { ...base, id: 'flex', name: 'Travel', is_fixed_payment: false },
+          base,
+        ],
+      },
+      canEdit: false,
+      currency: 'USD',
+    })
+    const groups = wrapper.findAll('section')
+    expect(groups.map((group) => group.get('h3').text())).toEqual([
+      'Unpaid',
+      'Paid',
+      'Flexible items',
+    ])
+    expect(groups[0]!.text()).toContain('Test Item')
+    expect(groups[1]!.text()).toContain('Paid rent')
+    expect(groups[2]!.text()).toContain('Travel')
+    expect(wrapper.find('[aria-label^="Undo payment"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label^="Record expense"]').exists()).toBe(false)
   })
 
   it('should show empty state when no items', () => {

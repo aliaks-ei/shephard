@@ -1,6 +1,6 @@
 <template>
   <q-card
-    class="template-card full-height"
+    class="template-card wallet-list-card full-height"
     :class="readonly ? '' : 'pressable'"
     :flat="readonly"
     :bordered="readonly"
@@ -13,7 +13,7 @@
       <q-item-section class="template-card__main">
         <div class="row items-center no-wrap">
           <div class="col min-w-0 row items-center no-wrap q-gutter-x-xs">
-            <div class="template-card__name text-subtitle1 text-weight-bold ellipsis">
+            <div class="template-card__name wallet-name ellipsis">
               {{ template.name }}
             </div>
             <template v-if="!readonly">
@@ -67,7 +67,7 @@
         <!-- What the template holds, before you open it -->
         <div
           v-if="composition && composition.segments.length > 0"
-          class="template-card__composition q-mt-md"
+          class="template-card__composition wallet-draw q-mt-md"
           aria-hidden="true"
         >
           <div
@@ -78,9 +78,7 @@
           />
         </div>
 
-        <div
-          class="template-card__amount text-subtitle1 text-weight-bold text-amount text-ink q-mt-sm"
-        >
+        <div class="template-card__amount wallet-figure text-amount text-ink q-mt-md">
           {{ formatAmount(template.total) }}
         </div>
       </q-item-section>

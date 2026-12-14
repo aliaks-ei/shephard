@@ -13,6 +13,7 @@
           <q-input
             :model-value="searchQuery"
             :placeholder="searchPlaceholder"
+            :aria-label="searchPlaceholder"
             dense
             debounce="300"
             outlined
@@ -33,6 +34,7 @@
             :model-value="sortBy"
             :options="sortOptions"
             :label="sortLabel"
+            aria-label="Sort order"
             dense
             options-dense
             :display-value="displayValue"
@@ -102,7 +104,10 @@ const displayValue = computed(() => ($q.screen.lt.md ? ' ' : undefined))
 .search-field :deep(.q-field__control),
 .sort-field :deep(.q-field__control) {
   border-radius: var(--radius-full);
-  background: hsl(var(--muted));
+  background: hsl(var(--card));
+  transition:
+    box-shadow var(--duration-fast),
+    background-color var(--duration-fast);
   border-color: transparent;
   box-shadow: none;
   min-height: 44px;

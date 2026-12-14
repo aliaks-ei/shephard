@@ -12,6 +12,7 @@ type Category = Tables<'categories'>
 
 const mockPlansForExpenses = ref<Plan[]>([])
 const mockPlans = ref<Plan[]>([])
+const mockHistory = ref<Array<Record<string, unknown>>>([])
 const mockPlanItemsData = ref<PlanItem[]>([])
 const mockLastExpenseData = ref<{ original_currency?: string } | null>(null)
 const mockCompletionMutateAsync = vi.fn().mockResolvedValue(undefined)
@@ -86,6 +87,7 @@ vi.mock('src/queries/expenses', () => ({
     mutateAsync: mockDeleteExpensesBatchMutateAsync,
     isPending: ref(false),
   })),
+  usePlanExpensesInfiniteQuery: vi.fn(() => ({ expenses: mockHistory })),
   useLastExpenseForPlanQuery: vi.fn(() => ({
     data: mockLastExpenseData,
     isPending: ref(false),
@@ -135,6 +137,7 @@ beforeEach(() => {
   mockExpenseSummary.value = []
   mockPlanItemsData.value = []
   mockLastExpenseData.value = null
+  mockHistory.value = []
   mockCompletionMutateAsync.mockResolvedValue(undefined)
   mockBatchCompletionMutateAsync.mockResolvedValue(undefined)
   mockCreateExpenseMutateAsync.mockResolvedValue({
@@ -528,6 +531,35 @@ describe('useExpenseRegistration', () => {
   })
 
   describe('expenseSuggestions', () => {
+    it('ranks repeat purchases, reuses the latest original price and excludes other plans and linked payments', () => {
+      mockPlans.value = [mockPlan]
+      mockPlanItemsData.value = mockPlanItems
+      const expense = { plan_id: 'plan-1', category_id: 'cat-1', amount: 3 }
+      mockHistory.value = [
+        { ...expense, id: '1', name: 'Tea' },
+        { ...expense, id: '2', name: 'Cafe Latte', original_amount: 2.5, original_currency: 'EUR' },
+        { ...expense, id: '3', name: ' cafe  LATTE ', amount: 4 },
+        { ...expense, id: '4', name: 'Private', plan_id: 'plan-2' },
+        { ...expense, id: '5', name: 'Rent', plan_item_id: 'fixed' },
+        { ...expense, id: '6', name: 'GROCERIES' },
+      ]
+      const state = useExpenseRegistration(ref('plan-1'))
+      state.initialize(false)
+      expect(state.expenseSuggestions.value.map((s) => s.name)).toEqual([
+        'Groceries',
+        'Cafe Latte',
+        'Tea',
+      ])
+      const repeat = state.expenseSuggestions.value[1]!
+      expect(repeat).toMatchObject({ amount: 2.5, currency: 'EUR', planItemId: null })
+      state.form.value.name = 'tea'
+      expect(state.expenseSuggestions.value.map((s) => s.name)).toEqual(['Groceries', 'Tea'])
+      state.form.value.categoryId = 'cat-2'
+      expect(state.expenseSuggestions.value.map((s) => s.name)).toEqual(['Groceries'])
+      state.applySuggestion(repeat)
+      expect(state.form.value.planItemId).toBeNull()
+    })
+
     it('lists the unpaid fixed plan items in the plan currency', () => {
       mockPlans.value = [mockPlan]
       mockPlanItemsData.value = mockPlanItems

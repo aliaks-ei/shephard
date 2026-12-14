@@ -1,5 +1,5 @@
 <template>
-  <q-card class="plan-card full-height pressable">
+  <q-card class="plan-card wallet-list-card full-height pressable">
     <q-item
       class="plan-card__row q-pa-md"
       clickable
@@ -8,7 +8,7 @@
       <q-item-section class="plan-card__main">
         <div class="row items-center no-wrap">
           <div class="col min-w-0 row items-center no-wrap q-gutter-x-xs">
-            <div class="plan-card__name text-subtitle1 text-weight-bold ellipsis">
+            <div class="plan-card__name wallet-name ellipsis">
               {{ plan.name }}
             </div>
             <q-icon
@@ -87,15 +87,19 @@
             :class="`plan-card__bar--${statusPill.tone}`"
             :aria-label="`${formatAmount(spent)} of ${formatAmount(plan.total)} spent`"
           />
-          <div class="plan-card__spend q-mt-sm">
-            <span class="text-ink text-amount text-weight-bold">{{ formatAmount(spent) }}</span>
-            <span class="text-muted"> of </span>
-            <span class="text-amount">{{ formatAmount(plan.total) }}</span>
+          <div class="plan-card__spend wallet-balance">
+            <span class="text-amount text-ink"
+              ><strong class="wallet-figure">{{ formatAmount(Math.max(balance, 0)) }}</strong>
+              left</span
+            >
+            <span class="text-caption"
+              >{{ formatAmount(spent) }} of {{ formatAmount(plan.total) }} spent</span
+            >
           </div>
         </template>
         <div
           v-else
-          class="plan-card__spend q-mt-sm text-ink text-amount text-weight-bold"
+          class="wallet-figure q-mt-md text-ink text-amount"
         >
           {{ formatAmount(plan.total) }}
         </div>
@@ -199,6 +203,7 @@ const menuButtonLabel = computed(() => `Actions for ${props.plan.name}`)
 const menuId = computed(() => `plan-actions-${props.plan.id}`)
 
 const hasSpend = computed(() => typeof props.spent === 'number' && (props.plan.total ?? 0) > 0)
+const balance = computed(() => (props.plan.total ?? 0) - (props.spent ?? 0))
 const spentRatio = computed(() =>
   hasSpend.value ? Math.min((props.spent ?? 0) / (props.plan.total ?? 1), 1) : 0,
 )

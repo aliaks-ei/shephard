@@ -1,8 +1,8 @@
 <template>
   <q-card
     flat
-    bordered
-    class="text-center q-py-lg"
+    class="wallet-feedback text-center"
+    role="status"
   >
     <q-card-section>
       <BrandIllustration
@@ -10,25 +10,26 @@
         :name="illustration"
         class="q-mb-sm"
       />
-      <q-icon
+      <span
         v-else
-        :name="currentIcon"
-        size="4rem"
-        class="text-faint q-mb-md"
-      />
-
-      <h3 class="text-h5 q-mb-sm q-mt-none">
+        class="wallet-feedback__symbol"
+        aria-hidden="true"
+        ><q-icon
+          :name="currentIcon"
+          size="26px"
+      /></span>
+      <h3 class="wallet-section-title q-mb-sm q-mt-none">
         {{ currentTitle }}
       </h3>
 
-      <p class="text-body2 text-muted q-mb-lg">
+      <p class="text-body2 text-muted q-mb-md">
         {{ currentDescription }}
       </p>
 
       <div class="q-gutter-sm">
         <q-btn
           v-if="showClearSearch"
-          flat
+          outline
           color="primary"
           label="Clear search"
           dense

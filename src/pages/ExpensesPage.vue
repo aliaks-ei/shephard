@@ -10,17 +10,17 @@
       <q-card
         v-if="activitySummary"
         :bordered="$q.dark.isActive"
-        class="activity-summary shadow-1 q-mb-md"
+        class="activity-summary budget-surface q-mb-md"
       >
-        <q-card-section class="row items-end justify-between no-wrap q-gutter-x-md">
+        <q-card-section class="activity-summary__layout">
           <div class="col-auto">
-            <div class="text-caption">{{ monthLabel }} so far</div>
-            <div class="activity-summary__total text-amount text-ink">
+            <div class="activity-summary__label">{{ monthLabel }} so far</div>
+            <div class="activity-summary__total text-amount">
               {{ activitySummary.monthTotalLabel }}
             </div>
           </div>
           <div
-            class="activity-summary__strip col"
+            class="activity-summary__strip"
             role="img"
             aria-label="Spending per day for the last 14 days"
           >
@@ -82,6 +82,8 @@
         v-if="isPending && !isOffline"
         :bordered="$q.dark.isActive"
         class="shadow-1"
+        role="status"
+        aria-label="Loading expenses"
       >
         <q-card-section>
           <div
@@ -255,14 +257,28 @@ const dayCardAttrs = computed(() =>
 </script>
 
 <style lang="scss" scoped>
+.activity-summary__layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+}
+.activity-summary__label {
+  color: hsl(var(--hero-muted));
+  margin-bottom: 6px;
+}
 .activity-summary__total {
-  font-size: 26px;
+  font-size: clamp(28px, 6vw, 36px);
   line-height: 1.15;
   font-weight: 650;
   letter-spacing: -0.02em;
 }
 
 .activity-summary__strip {
+  flex: 1 1 124px;
+  max-width: 320px;
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -273,14 +289,16 @@ const dayCardAttrs = computed(() =>
   flex: 1 1 0;
   min-width: 0;
   border-radius: 3px;
-  background: hsl(var(--primary) / 0.35);
+  background: hsl(var(--hero-fill) / 0.52);
+  transform-origin: bottom;
+  transition: height var(--duration-base) var(--ease-out-quint);
 
   &--today {
-    background: hsl(var(--primary));
+    background: hsl(var(--hero-fill));
   }
 
   &--empty {
-    background: hsl(var(--muted-foreground) / 0.18);
+    background: hsl(var(--hero-track));
   }
 }
 
