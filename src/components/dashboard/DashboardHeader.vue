@@ -2,7 +2,7 @@
   <!-- Mobile: small greeting next to the avatar, so the money figure leads the screen -->
   <div
     v-if="$q.screen.lt.md"
-    class="dashboard-header row items-center no-wrap q-mb-md q-mt-xs"
+    class="dashboard-header row items-center no-wrap"
   >
     <q-btn
       to="/settings"
@@ -19,8 +19,8 @@
         size="40px"
       />
     </q-btn>
-    <div class="col min-w-0 q-ml-md">
-      <div class="dashboard-header__date">{{ today }}</div>
+    <div class="col min-w-0 q-ml-sm">
+      <div class="dashboard-header__date ellipsis">{{ today }}</div>
       <h1 class="dashboard-header__greeting q-my-none ellipsis">
         {{ greeting }}
       </h1>
@@ -48,7 +48,7 @@ const $q = useQuasar()
 const userStore = useUserStore()
 
 const today = new Date().toLocaleDateString(undefined, {
-  weekday: 'long',
+  weekday: 'short',
   day: 'numeric',
   month: 'long',
 })

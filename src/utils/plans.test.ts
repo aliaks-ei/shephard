@@ -218,6 +218,7 @@ describe('plans utils', () => {
     it('splits the remainder over the days left, today included', () => {
       const pace = getPlanPace(plan, 1600, 0)
       expect(pace?.dailyAllowance).toBe(100)
+      expect(pace?.daysLeft).toBe(16)
       expect(pace?.elapsedRatio).toBe(0.5)
       expect(pace?.status).toBe('on-track')
     })

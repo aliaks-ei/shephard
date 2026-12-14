@@ -1,6 +1,6 @@
 <template>
   <BaseItemFormPage
-    :page-title="pageTitle"
+    :page-title="currentPlan?.name || pageTitle"
     :is-loading="isPlanLoading"
     :load-state="detailState.status"
     :retrying="isPlanRetrying"
@@ -104,6 +104,7 @@
           <PlanItemsTrackingTab
             :plan="currentPlan"
             :can-edit="isEditMode"
+            :can-add-expenses="canAddExpenses"
             :currency="planCurrency"
             @add-expense="openExpenseRegistrationFromItem"
             @refresh="refreshPlanData"
@@ -178,6 +179,7 @@
         v-if="currentPlan && !isNewPlan && canAddExpenses && hasOpenedExpenseDialog"
         v-model="showExpenseDialog"
         :default-plan-id="currentPlan.id"
+        :default-item-id="selectedCategory?.itemId ?? null"
         :default-category-id="selectedCategory?.categoryId || null"
         @expense-created="refreshPlanData"
       />

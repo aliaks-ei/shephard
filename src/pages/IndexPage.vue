@@ -7,7 +7,7 @@
       <div class="row justify-center">
         <div class="col-12 col-lg-10 col-xl-8">
           <!-- Dashboard Header -->
-          <DashboardHeader />
+          <DashboardHeader v-if="!$q.screen.lt.md" />
 
           <!-- Quick actions Section (hidden on mobile) -->
           <QuickActionsGrid

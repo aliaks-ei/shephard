@@ -124,7 +124,7 @@ describe('finalize phase', () => {
   it('shows the plan, the selected items and their total', () => {
     const wrapper = mount(QuickSelectPanel, { props: finalizeProps })
 
-    expect(wrapper.text()).toContain('Review & Finalize')
+    expect(wrapper.text()).toContain('Review expenses')
     expect(wrapper.text()).toContain('Weekly Grocery')
     expect(wrapper.text()).toContain('Selected Items (2)')
     expect(wrapper.text()).toContain('Milk')

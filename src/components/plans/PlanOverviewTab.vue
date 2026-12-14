@@ -16,11 +16,6 @@
     >
       <q-card-section class="q-px-none">
         <div class="row items-center q-mb-md">
-          <q-icon
-            name="eva-pie-chart-outline"
-            class="q-mr-sm"
-            size="24px"
-          />
           <h2 class="text-h6 q-my-none">Budget by category</h2>
         </div>
 

@@ -7,7 +7,7 @@
     persistent-desktop
     :discard-confirm="hasUnsavedInput ? 'Discard expense?' : undefined"
     :footer-separator="false"
-    :primary-action-label="hasNoPlans ? undefined : getSubmitButtonLabel"
+    :primary-action-label="hasNoPlans ? undefined : submitLabel"
     :primary-action-icon="submitButtonIcon"
     :primary-action-loading="isLoading"
     :primary-action-disable="!canSubmit"
@@ -17,7 +17,7 @@
   >
     <template #mobile-header-extra>
       <q-btn
-        v-if="showBackButton"
+        v-if="quickSelectPhase === 'finalize'"
         label="Back"
         flat
         dense
@@ -27,6 +27,32 @@
       />
     </template>
 
+    <div
+      v-if="!hasNoPlans && quickSelectPhase === 'selection'"
+      class="full-width q-px-md q-pb-sm"
+    >
+      <q-tabs
+        v-tab-pill
+        :model-value="currentMode"
+        dense
+        no-caps
+        align="justify"
+        active-color="primary"
+        indicator-color="transparent"
+        @update:model-value="switchMode"
+      >
+        <q-tab
+          name="custom-entry"
+          label="New expense"
+          :disable="isLoading"
+        />
+        <q-tab
+          name="quick-select"
+          :label="fixedLabel"
+          :disable="isLoading"
+        />
+      </q-tabs>
+    </div>
     <q-form
       ref="formRef"
       data-pwa-update-blocker="form"
@@ -80,6 +106,24 @@
         v-else
         class="col overflow-auto"
       >
+        <div
+          v-if="selectedPlan"
+          class="row items-center justify-between q-px-md q-pb-sm expense-dialog__summary"
+        >
+          <ExpenseDateButton
+            v-model:expense-date="form.expenseDate"
+            :disable="isLoading"
+          />
+          <q-btn
+            v-if="selectedPlanItems.length && quickSelectPhase === 'selection'"
+            flat
+            no-caps
+            color="primary"
+            :disable="isLoading"
+            :label="reviewLabel"
+            @click="proceedToFinalize"
+          />
+        </div>
         <QuickSelectPanel
           ref="quickSelectPanelRef"
           :phase="quickSelectPhase"
@@ -113,7 +157,7 @@
         @click="closeDialog"
       />
       <q-btn
-        v-if="showBackButton"
+        v-if="quickSelectPhase === 'finalize'"
         label="Back"
         flat
         dense
@@ -124,7 +168,7 @@
       />
       <q-btn
         v-if="!hasNoPlans"
-        :label="getSubmitButtonLabel"
+        :label="submitLabel"
         color="primary"
         unelevated
         dense
@@ -139,6 +183,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, toRef } from 'vue'
+import ExpenseDateButton from './ExpenseDateButton.vue'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
+import type { CurrencyCode } from 'src/utils/currency'
 import AppDialogShell from 'src/components/shared/AppDialogShell.vue'
 import QuickSelectPanel from './QuickSelectPanel.vue'
 import CustomEntryPanel from './CustomEntryPanel.vue'
@@ -148,6 +195,7 @@ import { Notify, type QForm } from 'quasar'
 const props = defineProps<{
   modelValue: boolean
   defaultPlanId?: string | null
+  defaultItemId?: string | null
   defaultCategoryId?: string | null
   autoSelectRecentPlan?: boolean
 }>()
@@ -183,7 +231,7 @@ const {
   amountRules,
   getSubmitButtonLabel,
   canSubmit,
-  showBackButton,
+
   onPlanSelected,
   onItemsSelected,
   onSelectionChanged,
@@ -198,11 +246,26 @@ const {
   initialize,
 } = useExpenseRegistration(defaultPlanIdRef)
 
+const { format } = useMoneyFormat()
+const fixedLabel = computed(() =>
+  planItems.value.length ? `Fixed items (${planItems.value.length})` : 'Fixed items',
+)
+const reviewLabel = computed(() => `Review (${selectedPlanItems.value.length})`)
+const submitLabel = computed(() => {
+  if (currentMode.value !== 'quick-select' || !selectedPlanItems.value.length)
+    return getSubmitButtonLabel.value
+  const total = format(
+    selectedItemsTotal.value,
+    (selectedPlan.value?.currency || 'USD') as CurrencyCode,
+  )
+  return `${getSubmitButtonLabel.value} · ${total}`
+})
+function switchMode(mode: string) {
+  if (isLoading.value || mode === currentMode.value) return
+  if (mode === 'quick-select') openPlanItems()
+  else goBackToSelection()
+}
 const submitButtonIcon = computed(() => {
-  if (currentMode.value === 'quick-select' && quickSelectPhase.value === 'selection') {
-    return 'eva-arrow-forward-outline'
-  }
-
   if (currentMode.value === 'custom-entry') {
     return 'eva-plus-circle-outline'
   }
@@ -211,10 +274,8 @@ const submitButtonIcon = computed(() => {
 })
 
 // Ask before a swipe or tap outside throws away what the user typed
-const hasUnsavedInput = computed(() =>
-  currentMode.value === 'quick-select'
-    ? selectedPlanItems.value.length > 0
-    : !!form.value.name || !!form.value.amount,
+const hasUnsavedInput = computed(
+  () => selectedPlanItems.value.length > 0 || !!form.value.name || !!form.value.amount,
 )
 
 function closeDialog() {
@@ -262,12 +323,7 @@ function notifyAdded(message: string) {
 }
 
 async function handleSubmit() {
-  if (!formRef.value) return
-
-  if (currentMode.value === 'quick-select' && quickSelectPhase.value === 'selection') {
-    proceedToFinalize()
-    return
-  }
+  if (!formRef.value || isLoading.value || !canSubmit.value) return
 
   isLoading.value = true
 
@@ -296,7 +352,8 @@ watch(
   () => props.modelValue,
   (newValue) => {
     if (newValue) {
-      initialize(props.autoSelectRecentPlan || false)
+      if (props.defaultItemId) initialize(false, props.defaultItemId)
+      else initialize(props.autoSelectRecentPlan || false)
       applyDefaultCategory()
     }
   },
@@ -315,6 +372,14 @@ watch(
 <style lang="scss" scoped>
 // The shell body is a wrapping flex column, so a flex line takes its widest child's width.
 // A fixed width keeps the sideways chip and suggestion rows from widening the sheet.
+.expense-dialog__summary {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: hsl(var(--background));
+  gap: 4px;
+}
+
 .expense-dialog__form {
   width: 100%;
   min-width: 0;
@@ -324,7 +389,7 @@ watch(
 // the dialog. Each view scrolls inside it. Mobile sheets already have a fixed height.
 @media (min-width: $breakpoint-md-min) {
   .expense-dialog__form {
-    height: min(620px, calc(100dvh - 200px));
+    height: min(620px, calc(100dvh - 260px));
   }
 }
 </style>

@@ -163,9 +163,15 @@ it('shows the currency symbol in front of the amount', () => {
   expect(wrapper.find('.expense-amount__symbol').text()).toBe('€')
 })
 
-it('shows category, plan, currency and date chips in that order', () => {
+it('keeps category and plan first and expands currency and date on request', async () => {
   const wrapper = mountPanel(planProps)
 
+  const details = wrapper.get('[aria-label="Change currency or date"]')
+  expect(details.text()).toContain('15 Jan 2024')
+  expect(wrapper.find('.expense-chip--currency').exists()).toBe(false)
+  await details.trigger('click')
+  expect(wrapper.get('.expense-chip--currency').isVisible()).toBe(true)
+  expect(wrapper.get('.expense-chip--date').isVisible()).toBe(true)
   const chips = wrapper.findAll('.expense-chips > .expense-chip').map((el) => el.classes())
   expect(
     chips.map((c) => c.find((name) => /^expense-chip--(category|plan|currency|date)$/.test(name))),
@@ -214,6 +220,7 @@ it('emits update:planId and plan-selected when the plan chip changes', async () 
 it('emits update:currency when the currency chip changes', async () => {
   const wrapper = mountPanel(planProps)
 
+  await wrapper.get('[aria-label="Change currency or date"]').trigger('click')
   await chip(wrapper, 'currency').vm.$emit('update:modelValue', 'EUR')
 
   expect(wrapper.emitted('update:currency')).toContainEqual(['EUR'])

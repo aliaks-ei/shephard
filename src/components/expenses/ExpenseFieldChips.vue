@@ -1,7 +1,31 @@
 <template>
   <!-- Secondary fields with defaults, in order: category, plan, currency, date -->
-  <div class="expense-chips row no-wrap">
+  <div class="expense-chips row">
+    <div
+      v-if="showChoices"
+      class="expense-choices full-width row no-wrap"
+      role="group"
+      aria-label="Category"
+    >
+      <q-btn
+        v-for="option in categoryOptions"
+        :key="option.value"
+        no-caps
+        flat
+        :disable="disable"
+        :aria-pressed="option.value === categoryId"
+        class="col min-w-0 expense-choice"
+        @click="emit('update:categoryId', option.value)"
+      >
+        <q-icon
+          :name="option.icon"
+          size="20px"
+        />
+        <span>{{ option.label }}</span>
+      </q-btn>
+    </div>
     <q-select
+      v-show="!showChoices"
       for="expense-category-input"
       :model-value="categoryId"
       :options="categoryOptions"
@@ -42,7 +66,7 @@
             size="xs"
             class="q-mr-xs"
           />
-          {{ selectedCategory.label }}
+          <span class="ellipsis">{{ selectedCategory.label }}</span>
         </span>
         <span v-else-if="categoryStatus === 'needs-choice'">Choose category</span>
         <span
@@ -109,7 +133,7 @@
             size="16px"
             class="q-mr-xs"
           />
-          {{ planDisplayValue || 'Plan' }}
+          <span class="ellipsis">{{ planDisplayValue || 'Plan' }}</span>
         </span>
       </template>
       <template #option="scope">
@@ -124,7 +148,21 @@
       </template>
     </q-select>
 
+    <q-btn
+      v-if="!expanded"
+      no-caps
+      unelevated
+      class="expense-chip expense-chip--button"
+      aria-label="Change currency or date"
+      :disable="disable"
+      @click="expanded = true"
+      >{{ currency }} · {{ formatDateRelative(expenseDate + 'T00:00:00') }}
+      <q-icon
+        name="eva-chevron-down-outline"
+        size="16px"
+    /></q-btn>
     <q-select
+      v-if="expanded"
       for="expense-currency-input"
       :model-value="currency"
       :options="currencyOptions"
@@ -145,40 +183,23 @@
       </template>
     </q-select>
 
-    <q-btn
-      id="expense-date-input"
-      no-caps
-      unelevated
-      class="expense-chip expense-chip--button expense-chip--date"
-      :aria-label="`Date, ${dateLabel}`"
+    <ExpenseDateButton
+      v-if="expanded"
+      :expense-date="expenseDate"
       :disable="disable"
-    >
-      {{ dateLabel }}
-      <q-popup-proxy
-        ref="datePopupRef"
-        cover
-        transition-show="scale"
-        transition-hide="scale"
-      >
-        <q-date
-          :model-value="expenseDate"
-          mask="YYYY-MM-DD"
-          :options="isSelectableDate"
-          @update:model-value="handleDateSelected"
-        />
-      </q-popup-proxy>
-    </q-btn>
+      @update:expense-date="emit('update:expenseDate', $event)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { QPopupProxy } from 'quasar'
+import ExpenseDateButton from './ExpenseDateButton.vue'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import type { PlanOption } from 'src/types'
 import type { CurrencyCode } from 'src/utils/currency'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
-import { formatDateInput, formatDateRelative } from 'src/utils/date'
+import { formatDateRelative } from 'src/utils/date'
 import { formatDateRange } from 'src/utils/plans'
 
 type CategoryOption = {
@@ -220,24 +241,20 @@ const emit = defineEmits<{
   'update:expenseDate': [value: string]
 }>()
 
-const datePopupRef = ref<QPopupProxy | null>(null)
-
+const showChoices = computed(
+  () =>
+    !!props.planId &&
+    !props.categoryReadonly &&
+    !props.categoryDisable &&
+    props.categoryOptions.length >= 2 &&
+    props.categoryOptions.length <= 3 &&
+    props.categoryStatus === 'idle' &&
+    props.categoryOptions.every((option) => option.label.length <= 20),
+)
+const expanded = ref(false)
 const selectedCategory = computed(() =>
   props.categoryOptions.find((option) => option.value === props.categoryId),
 )
-
-const dateLabel = computed(() => formatDateRelative(`${props.expenseDate}T00:00:00`))
-
-// Expenses are logged when they happen, so future days are not offered
-function isSelectableDate(day: string): boolean {
-  return day <= formatDateInput(new Date()).replace(/-/g, '/')
-}
-
-function handleDateSelected(value: string | null) {
-  if (!value) return
-  emit('update:expenseDate', value)
-  datePopupRef.value?.hide()
-}
 
 // Over is spent vs planned: remainingAmount counts only unpaid fixed items
 function isCategoryOver(option: CategoryOption): boolean {
@@ -254,12 +271,14 @@ function categoryBalanceLabel(option: CategoryOption): string {
 </script>
 
 <style lang="scss" scoped>
-// One row that scrolls sideways; the least important chip (date) sits last
+// Keep secondary fields reachable when labels get longer.
 .expense-chips {
   min-width: 0;
   max-width: 100%;
   gap: 6px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  align-items: center;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -267,6 +286,28 @@ function categoryBalanceLabel(option: CategoryOption): string {
   }
 }
 
+.expense-choices {
+  gap: 6px;
+}
+.expense-choice {
+  border-radius: var(--radius-field);
+  background: hsl(var(--card));
+  color: hsl(var(--ink));
+  padding: 8px 3px;
+  font-size: 12px;
+  line-height: 1.2;
+  min-height: 60px;
+  overflow-wrap: anywhere;
+  :deep(.q-btn__content) {
+    flex-direction: column;
+    gap: 4px;
+  }
+  &[aria-pressed='true'] {
+    color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.11);
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
 .expense-chips > * {
   flex: none;
 }
@@ -275,8 +316,8 @@ function categoryBalanceLabel(option: CategoryOption): string {
 .expense-chip {
   :deep(.q-field__control),
   &.expense-chip--button {
-    min-height: 34px;
-    height: 34px;
+    min-height: 42px;
+    height: 42px;
     padding: 0 12px;
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius-full);
@@ -285,7 +326,7 @@ function categoryBalanceLabel(option: CategoryOption): string {
   }
 
   :deep(.q-field__native) {
-    min-height: 34px;
+    min-height: 42px;
     padding: 0;
     font-size: 13px !important;
     font-weight: 500;
@@ -311,6 +352,22 @@ function categoryBalanceLabel(option: CategoryOption): string {
   :deep(.q-btn__content) {
     line-height: 1;
   }
+}
+
+.expense-chip--category,
+.expense-chip--plan {
+  max-width: min(100%, 260px);
+  :deep(.q-field__native > span) {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.expense-chip--category :deep(.q-field__control) {
+  background: hsl(var(--primary) / 0.09);
+  border-color: hsl(var(--primary) / 0.32);
+  font-weight: 600;
 }
 
 .expense-chip--needs :deep(.q-field__control) {

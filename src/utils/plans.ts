@@ -176,8 +176,9 @@ export type PlanPaceStatus = 'on-track' | 'ahead' | 'over'
 
 export type PlanPace = {
   // What the user can spend per day for the rest of the plan, today included.
+  daysLeft: number
   dailyAllowance: number
-  // Share of the plan period used up by the end of today, 0..1. Drives the "today" marker.
+  // Share of the plan period used up by the end of today, 0..1.
   elapsedRatio: number
   status: PlanPaceStatus
 }
@@ -214,6 +215,7 @@ export function getPlanPace(
   else if (totalSpent / totalBudget > elapsedRatio) status = 'ahead'
 
   return {
+    daysLeft,
     dailyAllowance: Math.max(0, remaining) / daysLeft,
     elapsedRatio,
     status,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import { createTestingPinia, type TestingPinia } from '@pinia/testing'
 import { setActivePinia } from 'pinia'
 import { useExpenseRegistration } from './useExpenseRegistration'
@@ -181,6 +181,31 @@ describe('useExpenseRegistration', () => {
   ]
 
   describe('initialization', () => {
+    it('opens the requested fixed item and removes it when paid', async () => {
+      mockPlanItemsData.value = mockPlanItems
+      const state = useExpenseRegistration(ref('plan-1'))
+      state.initialize(false, 'item-1')
+      await nextTick()
+      expect(state.currentMode.value).toBe('quick-select')
+      expect(state.selectedPlanItems.value).toEqual(mockPlanItems)
+      state.goBackToSelection()
+      state.openPlanItems()
+      expect(state.selectedItemsTotal.value).toBe(100)
+      mockPlanItemsData.value = [{ ...mockPlanItems[0]!, is_completed: true }]
+      await nextTick()
+      expect(state.canSubmit.value).toBe(false)
+    })
+
+    it('uses the chosen payment date for fixed expenses', async () => {
+      const state = useExpenseRegistration()
+      state.selectedPlanItems.value = mockPlanItems
+      state.form.value.expenseDate = '2024-05-04'
+      await state.handleQuickSelectSubmit(vi.fn())
+      expect(mockCreateExpensesBatchMutateAsync).toHaveBeenCalledWith([
+        expect.objectContaining({ expense_date: '2024-05-04' }),
+      ])
+    })
+
     it('initializes with default form values', () => {
       const { form } = useExpenseRegistration()
 

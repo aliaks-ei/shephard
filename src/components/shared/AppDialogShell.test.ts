@@ -270,7 +270,7 @@ it('can render a footer without the footer separator', () => {
   )
 
   expect(wrapper.find('.dialog-shell__footer--mobile').exists()).toBe(true)
-  expect(wrapper.findAll('hr')).toHaveLength(1)
+  expect(wrapper.findAll('hr')).toHaveLength(0)
 })
 
 it('tracks the finger and springs back for short drags', async () => {

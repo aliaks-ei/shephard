@@ -31,8 +31,8 @@
       />
     </div>
 
-    <div class="row q-col-gutter-sm">
-      <div class="col-6">
+    <div class="plan-dates">
+      <div class="min-w-0">
         <label
           for="plan-start-date-label"
           class="form-label form-label--required"
@@ -83,7 +83,7 @@
           </template>
         </q-input>
       </div>
-      <div class="col-6">
+      <div class="min-w-0">
         <label
           for="plan-end-date-label"
           class="form-label form-label--required"
@@ -168,3 +168,11 @@ function handleStartDateUpdate(newDate: string): void {
   emit('update:modelValue', updatedForm)
 }
 </script>
+
+<style scoped lang="scss">
+.plan-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+}
+</style>
