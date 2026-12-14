@@ -321,7 +321,7 @@ describe('useExpenseRegistration', () => {
       expect(categoryOptions.value).toEqual([])
     })
 
-    it('does not reduce non-fixed budget by fixed-linked expenses in mixed categories', () => {
+    it('takes the category remaining from the plan summary', () => {
       mockPlansForExpenses.value = [mockPlan]
       mockPlans.value = [mockPlan]
       mockCategories.value = [
@@ -364,7 +364,7 @@ describe('useExpenseRegistration', () => {
           category_id: 'cat-1',
           planned_amount: 300,
           actual_amount: 100,
-          remaining_amount: 300,
+          remaining_amount: 200,
           expense_count: 1,
         },
       ]
@@ -374,7 +374,7 @@ describe('useExpenseRegistration', () => {
       onPlanSelected('plan-1')
 
       expect(categoryOptions.value).toHaveLength(1)
-      expect(categoryOptions.value[0]?.remainingAmount).toBe(300)
+      expect(categoryOptions.value[0]?.remainingAmount).toBe(200)
     })
   })
 

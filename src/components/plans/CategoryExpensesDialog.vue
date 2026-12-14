@@ -390,7 +390,6 @@ const progressPercentage = computed(() => {
   return Math.min((props.category.actualAmount / props.category.plannedAmount) * 100, 999)
 })
 
-// Over is spent vs planned: remainingAmount counts only unpaid fixed items
 const overAmount = computed(() =>
   props.category ? Math.max(props.category.actualAmount - props.category.plannedAmount, 0) : 0,
 )
