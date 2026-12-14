@@ -79,7 +79,7 @@ describe('PlanSummaryCard', () => {
     vi.clearAllMocks()
   })
 
-  it('should display plan name and date range', () => {
+  it('shows the remaining budget heading and date range', () => {
     const wrapper = renderPlanSummaryCard({
       plan: mockPlan,
       totalBudget: 1000,
@@ -88,7 +88,7 @@ describe('PlanSummaryCard', () => {
       currency: 'USD',
     })
 
-    expect(wrapper.text()).toContain('Test Plan')
+    expect(wrapper.text()).toContain('Remaining budget')
     expect(wrapper.text()).toContain('Jan 1 - Jan 31, 2024')
   })
 

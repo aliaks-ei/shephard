@@ -38,6 +38,13 @@
         {{ formattedAmount }}
       </q-item-label>
     </q-item-section>
+    <q-item-section
+      v-if="$slots.trailing"
+      side
+      class="q-pl-xs"
+    >
+      <slot name="trailing" />
+    </q-item-section>
   </q-item>
 </template>
 

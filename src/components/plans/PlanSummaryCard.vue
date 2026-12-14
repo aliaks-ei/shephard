@@ -1,12 +1,14 @@
 <template>
   <q-card
     flat
-    class="plan-summary"
+    class="plan-summary budget-surface"
   >
-    <q-card-section :class="$q.screen.lt.md ? 'q-px-sm' : 'q-px-md'">
+    <q-card-section>
       <div class="row items-start justify-between no-wrap q-gutter-x-sm">
         <div class="col min-w-0">
-          <h2 class="plan-summary__name q-my-none ellipsis">{{ plan?.name }}</h2>
+          <h2 class="plan-summary__name q-my-none ellipsis">
+            {{ remaining < 0 ? 'Over budget' : 'Remaining budget' }}
+          </h2>
           <div class="text-caption q-mt-xs">{{ dateCaption }}</div>
         </div>
         <StatusPill
@@ -18,7 +20,7 @@
       </div>
 
       <!-- One money line: what is left, or how much over -->
-      <div class="plan-summary__money q-mt-lg">
+      <div class="plan-summary__money q-mt-md">
         <span
           class="plan-summary__amount text-amount"
           :class="{ 'text-over': remaining < 0 }"
@@ -39,11 +41,6 @@
           :class="`plan-summary__progress--${statusPill.tone}`"
           :aria-label="`${Math.round(progressPercentage)}% of budget spent`"
         />
-        <div
-          v-if="pace"
-          class="plan-summary__today"
-          :style="{ left: `${pace.elapsedRatio * 100}%` }"
-        />
       </div>
 
       <div class="row items-center justify-between text-caption q-mt-sm">
@@ -51,19 +48,19 @@
           <span class="text-amount">{{ format(animatedSpent, currency) }}</span> spent,
           {{ Math.round(progressPercentage) }}%
         </span>
-        <span
-          v-if="pace && remaining >= 0"
-          class="text-amount"
-        >
-          {{ format(pace.dailyAllowance, currency) }} a day
-        </span>
       </div>
+      <BudgetDaily
+        v-if="pace && remaining >= 0"
+        :pace="pace"
+        :amount="format(pace.dailyAllowance, currency)"
+      />
     </q-card-section>
   </q-card>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BudgetDaily from 'src/components/shared/BudgetDaily.vue'
 import StatusPill from 'src/components/shared/StatusPill.vue'
 import { statusColorToTone, type StatusTone } from 'src/components/shared/status-tone'
 import { useCountUp } from 'src/composables/useCountUp'
@@ -109,8 +106,7 @@ const pace = computed(() =>
 
 const dateCaption = computed(() => {
   if (!props.plan) return ''
-  const range = formatDateRange(props.plan.start_date, props.plan.end_date)
-  return pace.value ? `${range}, ${getStatusText(props.plan)}` : range
+  return formatDateRange(props.plan.start_date, props.plan.end_date)
 })
 
 const statusPill = computed((): { label: string; tone: StatusTone; icon?: string } => {
@@ -127,9 +123,18 @@ const statusPill = computed((): { label: string; tone: StatusTone; icon?: string
 </script>
 
 <style scoped lang="scss">
+.plan-summary {
+  .text-caption {
+    color: hsl(var(--hero-muted));
+  }
+  :deep(.status-pill) {
+    background: hsl(var(--hero-track));
+    color: hsl(var(--hero-foreground));
+  }
+}
 .plan-summary__name {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 16px;
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -143,19 +148,19 @@ const statusPill = computed((): { label: string; tone: StatusTone; icon?: string
 }
 
 .plan-summary__amount {
-  font-size: 34px;
+  font-size: clamp(30px, 9vw, 40px);
   line-height: 1.1;
   font-weight: 650;
   letter-spacing: -0.03em;
-  color: hsl(var(--ink));
+  color: hsl(var(--hero-foreground));
 
   &.text-over {
-    color: hsl(var(--over));
+    color: hsl(355 100% 86%);
   }
 }
 
 .plan-summary__amount-label {
-  color: hsl(var(--muted-foreground));
+  color: hsl(var(--hero-muted));
 }
 
 .plan-summary__bar {
@@ -163,21 +168,15 @@ const statusPill = computed((): { label: string; tone: StatusTone; icon?: string
 }
 
 .plan-summary__progress--pace {
-  color: hsl(var(--pace-bar));
+  color: hsl(var(--pace));
 }
 
 .plan-summary__progress--over {
-  color: hsl(var(--over));
+  color: hsl(355 100% 86%);
 }
 
-// Where spend would be at an even pace
-.plan-summary__today {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: hsl(var(--foreground) / 0.7);
+.plan-summary__progress--success,
+.plan-summary__progress--primary {
+  color: hsl(var(--hero-fill));
 }
 </style>

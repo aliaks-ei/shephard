@@ -9,7 +9,8 @@
       }"
     >
       <q-toolbar>
-        <q-toolbar-title>
+        <q-toolbar-title class="min-w-0">
+          <DashboardHeader v-if="isMobileHome" />
           <q-btn
             v-if="!$q.screen.lt.md"
             class="text-h6 app-header__brand"
@@ -71,7 +72,7 @@
         />
 
         <q-btn
-          v-if="$q.screen.lt.md"
+          v-if="$q.screen.lt.md && !isMobileHome"
           flat
           round
           dense
@@ -210,6 +211,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import DashboardHeader from 'src/components/dashboard/DashboardHeader.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Notify, useQuasar } from 'quasar'
 
@@ -437,6 +439,7 @@ const showMobileBottomNav = computed(() => {
 
 // Detail pages carry their own back-button toolbar on mobile; a second bar on top
 // of it is the biggest "old Material app" signal, so the global header steps aside.
+const isMobileHome = computed(() => $q.screen.lt.md && route.path === '/')
 const hideHeader = computed(() => $q.screen.lt.md && isDetailPage.value)
 </script>
 

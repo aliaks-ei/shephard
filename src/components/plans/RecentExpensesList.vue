@@ -6,11 +6,6 @@
     <q-card-section :class="$q.screen.lt.md ? 'q-px-none' : 'q-px-md q-pb-sm'">
       <div class="row items-center justify-between q-mb-md">
         <div class="row items-center">
-          <q-icon
-            name="eva-clock-outline"
-            class="q-mr-sm"
-            :size="$q.screen.lt.md ? '24px' : '20px'"
-          />
           <h2 class="text-h6 q-my-none">Recent expenses</h2>
         </div>
         <q-btn

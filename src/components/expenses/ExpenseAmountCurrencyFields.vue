@@ -45,6 +45,7 @@
         autocomplete="off"
         :autofocus="autofocus"
         :rules="amountRules"
+        lazy-rules="ondemand"
         :disable="disable"
         class="expense-amount__input"
         input-class="expense-amount__native text-amount"

@@ -12,7 +12,7 @@
       :aria-label="key.label"
       :disabled="disable ?? false"
       @pointerdown.prevent
-      @click="emit('key', key.value)"
+      @click="pressKey(key.value)"
     >
       <q-icon
         v-if="key.value === 'backspace'"
@@ -35,6 +35,15 @@ const emit = defineEmits<{
   key: [key: KeypadKey]
 }>()
 
+function pressKey(key: KeypadKey) {
+  emit('key', key)
+  if (
+    typeof navigator.vibrate === 'function' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    navigator.vibrate(8)
+}
+
 const keys: { value: KeypadKey; label: string }[] = [
   ...(['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const).map((value) => ({
     value,
@@ -56,10 +65,10 @@ const keys: { value: KeypadKey; label: string }[] = [
 .amount-keypad__key {
   display: grid;
   place-items: center;
-  height: 46px;
+  height: clamp(44px, 6dvh, 54px);
   // A card-colored key with an edge and a low shadow, so it stands off the sheet background
   border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-field);
   background: hsl(var(--card));
   box-shadow: 0 1px 0 hsl(var(--ink) / 0.08);
   color: hsl(var(--ink));
@@ -92,7 +101,7 @@ const keys: { value: KeypadKey; label: string }[] = [
   }
 
   .amount-keypad__key {
-    height: 38px;
+    height: 44px;
     font-size: 20px;
   }
 }

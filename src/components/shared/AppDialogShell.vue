@@ -30,44 +30,32 @@
         :class="{ 'dialog-shell__swipe-zone--expandable': canExpandSheet }"
       >
         <div
-          class="dialog-shell__grabber-row dialog-shell__surface--card row justify-center"
-          aria-hidden="true"
+          class="dialog-shell__header dialog-shell__header--mobile dialog-shell__surface--card row items-center no-wrap"
         >
-          <span class="dialog-shell__grabber" />
-        </div>
-        <div
-          class="dialog-shell__header dialog-shell__header--mobile dialog-shell__surface--card relative-position row items-center justify-center q-pb-md q-pr-md q-pl-sm"
-        >
-          <div class="absolute-left row items-center q-pl-sm">
-            <q-btn
-              icon="eva-close-outline"
-              flat
-              round
-              dense
-              size="sm"
-              aria-label="Close dialog"
-              class="mobile-touch-target"
-              @click="closeDialog"
-            />
-          </div>
-
-          <div
-            class="dialog-shell__title-block dialog-shell__title-block--mobile full-width min-w-0 text-center"
-          >
-            <h2 class="text-subtitle1 text-weight-medium ellipsis q-my-none">
-              {{ title }}
-            </h2>
+          <div class="dialog-shell__title-block col min-w-0">
+            <h2 class="dialog-shell__mobile-title q-my-none">{{ title }}</h2>
             <p
               v-if="subtitle"
-              class="dialog-shell__subtitle text-caption ellipsis q-mt-xs q-mb-none"
+              class="dialog-shell__subtitle text-caption q-ma-none"
             >
               {{ subtitle }}
             </p>
           </div>
-
-          <div class="dialog-shell__mobile-extra absolute-right row items-center q-pr-md">
+          <div
+            v-if="$slots['mobile-header-extra']"
+            class="dialog-shell__mobile-extra row items-center no-wrap"
+          >
             <slot name="mobile-header-extra" />
           </div>
+          <q-btn
+            icon="eva-close-outline"
+            flat
+            round
+            dense
+            aria-label="Close dialog"
+            class="dialog-shell__close mobile-touch-target"
+            @click="closeDialog"
+          />
         </div>
       </div>
 
@@ -104,7 +92,7 @@
         />
       </q-card-section>
 
-      <q-separator />
+      <q-separator v-if="!isMobile" />
 
       <div
         class="dialog-shell__body column no-wrap"
@@ -574,19 +562,6 @@ onBeforeUnmount(() => {
   overscroll-behavior-y: contain;
 }
 
-.dialog-shell__grabber-row {
-  padding-top: 8px;
-  padding-bottom: 4px;
-}
-
-.dialog-shell__grabber {
-  display: block;
-  width: 36px;
-  height: 5px;
-  border-radius: var(--radius-full);
-  background: hsl(var(--muted-foreground) / 0.35);
-}
-
 :global(.q-dialog__backdrop) {
   opacity: calc(1 - var(--sheet-dismiss-progress, 0));
 }
@@ -595,8 +570,30 @@ onBeforeUnmount(() => {
   cursor: grabbing;
 }
 
-.dialog-shell__title-block--mobile {
-  padding-inline: 72px;
+.dialog-shell__header--mobile {
+  padding: 12px 10px 10px 18px;
+  gap: 6px;
+}
+.dialog-shell__mobile-title {
+  color: hsl(var(--ink));
+  font: 650 20px/1.2 var(--font-display);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.dialog-shell__close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: hsl(var(--ink));
+  background: radial-gradient(circle, hsl(var(--muted-foreground) / 0.11) 16px, transparent 17px);
+  :deep(.q-icon) {
+    font-size: 20px;
+  }
+}
+.dialog-shell__swipe-zone:not(:has(+ .dialog-shell__body--mobile-card-surface))
+  .dialog-shell__surface--card,
+.dialog-shell__body--mobile:not(.dialog-shell__body--mobile-card-surface) {
+  background: hsl(var(--background));
 }
 
 .dialog-shell__surface--card {

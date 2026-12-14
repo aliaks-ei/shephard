@@ -1,47 +1,24 @@
 <template>
   <div>
-    <!-- Header with Statistics -->
-    <q-card
-      class="bg-transparent"
-      flat
+    <div
+      v-if="plan && totalItemsCount"
+      class="items-summary row items-center justify-between q-pa-md q-mb-sm"
     >
-      <q-card-section :class="$q.screen.lt.md ? 'q-px-sm' : 'q-px-md'">
-        <!-- Responsive Title and Progress Layout -->
-        <div class="row items-center q-col-gutter-md">
-          <!-- Title -->
-          <div class="col-12 col-md-4">
-            <div class="row items-center">
-              <q-icon
-                name="eva-checkmark-square-2-outline"
-                class="q-mr-sm"
-                size="20px"
-              />
-              <h2 class="text-h6 q-my-none">Items progress</h2>
-            </div>
-          </div>
-
-          <!-- Progress Bar with Status -->
-          <div class="col-12 col-md">
-            <div class="row items-center q-gutter-sm">
-              <div class="col">
-                <q-linear-progress
-                  :value="overallProgress"
-                  color="primary"
-                  size="md"
-                  class="rounded-borders"
-                />
-              </div>
-              <div class="col-auto">
-                <div class="text-subtitle2 text-weight-medium">
-                  {{ completedItemsCount }} of {{ totalItemsCount }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </q-card-section>
-    </q-card>
-
+      <div>
+        <h2 class="text-subtitle1 text-weight-bold q-ma-none">
+          {{ unpaidCount }} unpaid fixed {{ unpaidCount === 1 ? 'item' : 'items' }}
+        </h2>
+        <div class="text-caption">{{ completedItemsCount }} of {{ totalItemsCount }} paid</div>
+      </div>
+      <span class="text-h6 text-amount">{{ format(unpaidAmount, currency) }}</span>
+      <q-linear-progress
+        class="full-width rounded-borders"
+        :value="completedItemsCount / totalItemsCount"
+        size="6px"
+        color="primary"
+        aria-label="Fixed items paid"
+      />
+    </div>
     <q-card
       class="bg-transparent"
       flat
@@ -194,18 +171,36 @@
                   :name="item.name"
                   :amount="item.amount"
                   :currency="currency"
-                  clickable
+                  :clickable="canEdit"
                   :dense="$q.screen.lt.md"
                   :strike="item.is_completed === true"
                   @click="handleToggleItemCompletion(item)"
                 >
                   <template #leading>
                     <q-checkbox
+                      :aria-label="`Mark ${item.name} complete`"
                       :model-value="item.is_completed"
                       dense
                       @update:model-value="(value) => handleToggleItemCompletion(item, value)"
                       :disable="!canEdit"
                       color="primary"
+                    />
+                  </template>
+                  <template
+                    v-if="canAddExpenses && !item.is_completed"
+                    #trailing
+                  >
+                    <q-btn
+                      flat
+                      round
+                      dense
+                      class="mobile-touch-target"
+                      icon="eva-plus-outline"
+                      color="primary"
+                      :aria-label="`Record expense for ${item.name}`"
+                      @click.stop="emit('add-expense', item.category_id, item.id)"
+                      @keydown.stop
+                      @keyup.stop
                     />
                   </template>
                 </CompactDisplayItemRow>
@@ -256,6 +251,7 @@ import { MOTION_MS } from 'src/utils/motion'
 import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import CompactDisplayItemRow from 'src/components/shared/CompactDisplayItemRow.vue'
 import { useCategoryHelpers } from 'src/composables/useCategoryHelpers'
+import { useMoneyFormat } from 'src/composables/useMoneyFormat'
 import { useItemCompletion } from 'src/composables/useItemCompletion'
 import {
   groupTrackablePlanItemsByCategory,
@@ -269,6 +265,7 @@ import type { PlanWithItems } from 'src/api'
 const props = defineProps<{
   plan: (PlanWithItems & { permission_level?: string }) | null
   canEdit: boolean
+  canAddExpenses?: boolean
   currency: CurrencyCode
 }>()
 
@@ -287,13 +284,29 @@ const categoryGroups = computed((): TrackableCategoryGroup[] =>
   groupTrackablePlanItemsByCategory(planItems.value, getCategoryById),
 )
 
-const overallProgress = computed(() => {
-  if (totalItemsCount.value === 0) return 0
-  return completedItemsCount.value / totalItemsCount.value
-})
+const { format } = useMoneyFormat()
+const unpaidCount = computed(() => totalItemsCount.value - completedItemsCount.value)
+const unpaidAmount = computed(() =>
+  categoryGroups.value.reduce(
+    (sum, group) =>
+      sum +
+      group.items.reduce((subtotal, item) => subtotal + (item.is_completed ? 0 : item.amount), 0),
+    0,
+  ),
+)
 
 function handleToggleItemCompletion(item: PlanItem, value?: boolean) {
   if (!props.canEdit) return
   toggleCompletion(item, value, () => emit('refresh'))
 }
 </script>
+
+<style scoped lang="scss">
+.items-summary {
+  background: hsl(var(--primary) / 0.09);
+  color: hsl(var(--primary));
+  border-radius: var(--radius-card);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+</style>

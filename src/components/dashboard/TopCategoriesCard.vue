@@ -26,40 +26,39 @@
         />
       </div>
 
-      <!-- One stacked bar: each segment is a category's share of the budget -->
-      <div
-        class="category-stack"
-        role="img"
-        :aria-label="stackLabel"
-      >
-        <div
-          v-for="segment in segments"
-          :key="segment.categoryId"
-          class="category-stack__segment category-tone-fg"
-          :style="[getCategoryToneStyle(segment.categoryColor), { width: `${segment.share}%` }]"
-        />
-      </div>
-
-      <ul class="category-legend q-mt-md q-mb-none q-pl-none">
+      <ul class="category-legend q-ma-none q-pa-none">
         <li
           v-for="category in topCategories"
           :key="category.categoryId"
           class="category-legend__row row items-center no-wrap"
         >
-          <span
-            class="category-legend__dot category-tone-fg"
-            :style="getCategoryToneStyle(category.categoryColor)"
+          <CategoryIcon
+            :icon="category.categoryIcon || 'eva-folder-outline'"
+            :color="category.categoryColor || 'primary'"
           />
-          <span class="col ellipsis q-pl-sm">{{ category.categoryName }}</span>
-          <span
-            v-if="category.actualAmount > category.plannedAmount"
-            class="text-over text-amount text-weight-bold q-mr-sm category-legend__over"
-          >
-            {{ formatAmount(category.actualAmount - category.plannedAmount) }} over
-          </span>
-          <span class="text-ink text-amount text-weight-bold">
-            {{ formatAmount(category.actualAmount) }}
-          </span>
+          <div class="col min-w-0 q-ml-md">
+            <div class="row items-baseline no-wrap">
+              <span class="col ellipsis">{{ category.categoryName }}</span>
+              <span class="text-amount text-weight-bold q-ml-sm">{{
+                formatAmount(category.actualAmount)
+              }}</span>
+            </div>
+            <div
+              class="category-stack q-mt-xs"
+              aria-hidden="true"
+            >
+              <div
+                class="category-stack__segment category-tone-fg"
+                :style="[getCategoryToneStyle(category.categoryColor), { width: category.fill }]"
+              />
+            </div>
+            <div
+              v-if="category.over > 0"
+              class="text-over text-caption"
+            >
+              {{ formatAmount(category.over) }} over
+            </div>
+          </div>
         </li>
       </ul>
     </q-card-section>
@@ -69,6 +68,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
+import CategoryIcon from 'src/components/categories/CategoryIcon.vue'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import type { CurrencyCode } from 'src/utils/currency'
 import { useMoneyFormat } from 'src/composables/useMoneyFormat'
@@ -97,23 +97,15 @@ const spentCategories = computed(() =>
     .sort((a, b) => b.actualAmount - a.actualAmount),
 )
 
-const topCategories = computed(() => spentCategories.value.slice(0, 3))
-
-// Segments share the whole budget, so the empty track is what is left
-const segments = computed(() => {
-  const totalSpent = spentCategories.value.reduce((sum, c) => sum + c.actualAmount, 0)
-  const scale = Math.max(props.overview?.totalBudget ?? 0, totalSpent)
-  if (scale <= 0) return []
-  return spentCategories.value.map((category) => ({
+const topCategories = computed(() =>
+  spentCategories.value.slice(0, 3).map((category) => ({
     ...category,
-    share: (category.actualAmount / scale) * 100,
-  }))
-})
-
-const stackLabel = computed(() =>
-  topCategories.value
-    .map((category) => `${category.categoryName} ${formatAmount(category.actualAmount)}`)
-    .join(', '),
+    fill:
+      category.plannedAmount > 0
+        ? `${Math.min(100, (100 * category.actualAmount) / category.plannedAmount)}%`
+        : '100%',
+    over: category.actualAmount - category.plannedAmount,
+  })),
 )
 
 function formatAmount(amount: number | null | undefined): string {
@@ -130,7 +122,7 @@ function retry(): void {
 .category-stack {
   display: flex;
   gap: 2px;
-  height: 10px;
+  height: 6px;
   overflow: hidden;
   border-radius: var(--radius-full);
   background: hsl(var(--muted-foreground) / 0.14);
@@ -149,18 +141,6 @@ function retry(): void {
 }
 
 .category-legend__row {
-  min-height: 32px;
-}
-
-.category-legend__dot {
-  width: 10px;
-  height: 10px;
-  flex: 0 0 auto;
-  border-radius: 3px;
-  background: currentColor;
-}
-
-.category-legend__over {
-  font-size: 13px;
+  min-height: 60px;
 }
 </style>

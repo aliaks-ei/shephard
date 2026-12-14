@@ -2,7 +2,7 @@
   <q-card
     v-if="isLoading || hasLoadError || recentExpenses.length > 0"
     :bordered="$q.dark.isActive"
-    class="shadow-1 dashboard-mobile-section"
+    class="shadow-1 dashboard-mobile-section dashboard-recent"
   >
     <q-card-section class="q-pb-none">
       <div class="row items-center justify-between">
@@ -153,5 +153,19 @@ function openExpensePlan(expense: ExpenseWithCategoryAndPlan) {
 // Leaving rows are absolutely positioned by the list transition
 .recent-activity__list {
   position: relative;
+}
+</style>
+
+<style scoped lang="scss">
+@media (max-width: 1023px) {
+  .q-card.dashboard-recent {
+    background: transparent;
+    border: 0;
+    box-shadow: none !important;
+    :deep(.q-card__section) {
+      padding-inline: 4px;
+      padding-top: 0;
+    }
+  }
 }
 </style>

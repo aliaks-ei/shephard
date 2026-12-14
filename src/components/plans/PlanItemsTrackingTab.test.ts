@@ -103,7 +103,7 @@ const renderPlanItemsTrackingTab = (props: PlanItemsTrackingTabProps) => {
         CategoryIcon: { template: '<div class="category-icon" />' },
         CompactDisplayItemRow: {
           template:
-            '<div class="compact-row" @click="$emit(\'click\')"><slot name="leading" />{{ name }} {{ amount }}</div>',
+            '<div class="compact-row" @click="$emit(\'click\')"><slot name="leading" />{{ name }} {{ amount }}<slot name="trailing" /></div>',
           props: ['name', 'amount', 'currency', 'clickable', 'dense', 'strike', 'muted'],
         },
         'q-card': { template: '<div><slot /></div>' },
@@ -144,6 +144,15 @@ describe('PlanItemsTrackingTab', () => {
     expect(wrapper.text()).toContain('Test Item')
     expect(wrapper.find('.compact-row').exists()).toBe(true)
     expect(wrapper.find('.q-linear-progress').exists()).toBe(true)
+  })
+
+  it('only offers expense registration with permission and emits the fixed item id', async () => {
+    const wrapper = renderPlanItemsTrackingTab({ plan: mockPlan, canEdit: true, currency: 'USD' })
+    const selector = '[aria-label="Record expense for Test Item"]'
+    expect(wrapper.find(selector).exists()).toBe(false)
+    await wrapper.setProps({ canAddExpenses: true })
+    await wrapper.get(selector).trigger('click')
+    expect(wrapper.emitted('add-expense')).toEqual([['cat-1', 'item-1']])
   })
 
   it('should show empty state when no items', () => {

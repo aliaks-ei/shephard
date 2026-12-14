@@ -4,18 +4,13 @@
     data-pwa-update-blocker="form"
     @submit="$emit('submit')"
   >
-    <q-card
-      class="bg-transparent q-mb-md"
-      flat
-    >
-      <q-card-section class="q-px-none">
-        <PlanInformationForm
-          :model-value="form"
-          :template-duration="templateDuration"
-          @update:model-value="handleFormUpdate"
-        />
-      </q-card-section>
-    </q-card>
+    <div class="q-mb-md">
+      <PlanInformationForm
+        :model-value="form"
+        :template-duration="templateDuration"
+        @update:model-value="handleFormUpdate"
+      />
+    </div>
 
     <q-card
       class="bg-transparent"
@@ -68,12 +63,7 @@
       <q-card-section>
         <div class="row items-center justify-between">
           <div class="row items-center">
-            <q-icon
-              name="eva-credit-card-outline"
-              class="q-mr-sm"
-              size="20px"
-            />
-            <h3 class="text-h6 q-my-none">Total amount</h3>
+            <h3 class="text-h6 q-my-none">Total budget</h3>
           </div>
           <div
             :class="[

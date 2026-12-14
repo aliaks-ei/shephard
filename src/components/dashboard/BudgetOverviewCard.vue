@@ -1,6 +1,6 @@
 <template>
   <q-card
-    class="budget-hero-card"
+    class="budget-hero-card budget-surface"
     :class="{ 'cursor-pointer': !hasLoadError }"
     :role="hasLoadError ? undefined : 'button'"
     :tabindex="hasLoadError ? -1 : 0"
@@ -62,7 +62,7 @@
           <div class="budget-hero-card__plan-name ellipsis col">
             {{ plan.name }}
           </div>
-          <span class="budget-hero-card__days">{{ getStatusText(plan) }}</span>
+          <span class="budget-hero-card__days">{{ pace ? paceLabel : getStatusText(plan) }}</span>
         </div>
 
         <div class="text-display budget-hero-card__amount">
@@ -90,36 +90,16 @@
             :class="`budget-hero-card__bar-fill--${paceStatus}`"
             :style="{ width: `${overallProgress * 100}%` }"
           />
-          <div
-            v-if="pace"
-            class="budget-hero-card__bar-today"
-            :style="{ left: `${pace.elapsedRatio * 100}%` }"
-          />
         </div>
-
-        <div
-          v-if="pace"
-          class="row items-center justify-between no-wrap q-mt-md"
-        >
-          <span
-            class="budget-hero-card__pace-chip"
-            :class="`budget-hero-card__pace-chip--${paceStatus}`"
-          >
-            {{ paceLabel }}
-          </span>
-          <span
-            v-if="paceStatus !== 'over'"
-            class="budget-hero-card__daily text-amount"
-          >
-            {{ formatAmount(pace.dailyAllowance) }} a day
-          </span>
+        <div class="row justify-between budget-hero-card__caption q-mt-sm">
+          <span>{{ formatAmount(totalSpent) }} spent</span>
+          <span>{{ Math.round(progressPercentage) }}% used</span>
         </div>
-        <div
-          v-else
-          class="budget-hero-card__caption q-mt-sm"
-        >
-          {{ Math.round(progressPercentage) }}% spent
-        </div>
+        <BudgetDaily
+          v-if="pace && paceStatus !== 'over'"
+          :pace="pace"
+          :amount="formatAmount(pace.dailyAllowance)"
+        />
       </template>
     </q-card-section>
   </q-card>
@@ -127,6 +107,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BudgetDaily from 'src/components/shared/BudgetDaily.vue'
 import QueryErrorState from 'src/components/shared/QueryErrorState.vue'
 import { useCountUp } from 'src/composables/useCountUp'
 import { getStatusText, getPlanPace, type PlanPaceStatus } from 'src/utils/plans'
@@ -212,16 +193,6 @@ function formatAmount(amount: number | null | undefined): string {
 </script>
 
 <style lang="scss" scoped>
-.budget-hero-card {
-  border-radius: var(--radius-hero);
-  border: none;
-  color: hsl(var(--hero-foreground));
-  background:
-    radial-gradient(90% 120% at 100% 0%, hsl(var(--hero-glow)) 0%, transparent 60%),
-    hsl(var(--hero-bg));
-  box-shadow: var(--shadow-md);
-}
-
 .budget-hero-card__section {
   padding: 20px;
 }
@@ -280,41 +251,5 @@ function formatAmount(amount: number | null | undefined): string {
   &--over {
     background: hsl(var(--over));
   }
-}
-
-// "Today" marker: where spend would be at an even pace
-.budget-hero-card__bar-today {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: hsl(var(--hero-marker));
-}
-
-.budget-hero-card__pace-chip {
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 600;
-  background: hsl(var(--hero-track));
-  color: hsl(var(--hero-foreground));
-
-  &--ahead {
-    background: hsl(var(--pace-soft-bg));
-    color: hsl(var(--pace));
-  }
-
-  &--over {
-    background: hsl(var(--over) / 0.28);
-    color: hsl(355 100% 86%);
-  }
-}
-
-.budget-hero-card__daily {
-  color: hsl(var(--hero-foreground));
-  font-size: 15px;
-  font-weight: 600;
 }
 </style>

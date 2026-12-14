@@ -25,7 +25,7 @@
   --duration-reveal: 700ms; // one-shot data reveals (progress bars, rings)
 
   // Core colors (HSL values without hsl() wrapper for Tailwind-style usage)
-  --background: 210 24% 97%;
+  --background: 90 16% 97%;
   --foreground: 30 5% 18%;
 
   --card: 0 0% 100%;
@@ -40,7 +40,7 @@
   --secondary: 200 15% 40%; // slate teal #576b75
   --secondary-foreground: 0 0% 100%;
 
-  --muted: 210 40% 96%;
+  --muted: 165 15% 95%;
   --muted-foreground: 215 16% 47%;
 
   --accent: 183 100% 24%; // Same as primary
@@ -77,7 +77,7 @@
 
   // Hero money surface (dashboard brand moment): flat pine with one soft glow
   --hero-bg: 182 52% 12%; // pine #0f2e2f
-  --hero-glow: 176 70% 40% / 0.22;
+  --hero-glow: 168 70% 41% / 0.45;
   --hero-foreground: 0 0% 100%;
   --hero-muted: 180 22% 78%;
   --hero-track: 0 0% 100% / 0.16;
@@ -101,8 +101,8 @@
   // Surface radius hierarchy
   --radius-hero: 24px;
   --radius-card: 20px;
-  --radius-tile: 11px;
-  --radius-field: 12px;
+  --radius-tile: 13px;
+  --radius-field: 15px;
 
   --border: 214 32% 91%;
   --input: 214 32% 91%;
@@ -118,18 +118,18 @@
   --card-border: 0 0% 100% / 0;
 
   // Tabs
-  --tab-surface: 210 35% 95%;
+  --tab-surface: 150 15% 92%;
   --tab-surface-border: 214 32% 90%;
   --tab-surface-highlight: 0 0% 100% / 0.7;
   --tab-surface-hover: 0 0% 100% / 0.52;
   --tab-active-bg: 0 0% 100%;
   --tab-active-foreground: 183 100% 24%;
-  --tab-inactive-foreground: 220 16% 47%;
+  --tab-inactive-foreground: 168 9% 36%;
   --tab-active-shadow: 0 10px 18px -18px rgb(15 23 42 / 0.4), 0 2px 6px -4px rgb(15 23 42 / 0.16);
   --tab-track-padding: 0.25rem;
   --tab-gap: 0.25rem;
-  --tab-min-height: 2.25rem;
-  --tab-min-height-dense: 2.25rem;
+  --tab-min-height: 2.75rem;
+  --tab-min-height-dense: 2.75rem;
 
   // Liquid glass surface tokens (mobile floating toolbars)
   --glass-blur: 24px;
@@ -151,7 +151,7 @@
   --glass-bottom-gap: max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
 
   // Mobile bottom navbar: borderless, lighter glass than the other glass surfaces
-  --glass-nav-bg: 0 0% 100% / 0.68;
+  --glass-nav-bg: 0 0% 100% / 0.96;
   --glass-nav-saturation: 170%;
   --glass-nav-highlight: 0 0% 100% / 0.35;
   --glass-nav-shadow: 0 10px 24px -14px rgb(15 23 42 / 0.28), 0 2px 6px -2px rgb(15 23 42 / 0.1);
@@ -198,13 +198,13 @@
 // Dark mode variables
 .body--dark {
   // Layered dark surfaces (#121212 family) instead of near-black
-  --background: 0 0% 7%;
+  --background: 170 18% 8%;
   --foreground: 0 0% 98%;
 
-  --card: 0 0% 11%;
+  --card: 170 15% 13%;
   --card-foreground: 0 0% 98%;
 
-  --popover: 0 0% 11%;
+  --popover: 170 15% 13%;
   --popover-foreground: 0 0% 98%;
 
   // Bright teal for text and accents on dark surfaces. Filled buttons keep --q-primary.
@@ -300,7 +300,7 @@
   --glass-fab-shadow: 0 20px 34px -24px rgb(0 0 0 / 0.6), 0 12px 20px -14px rgb(0 131 138 / 0.5);
   --glass-focus-ring: 184 100% 55% / 0.48;
 
-  --glass-nav-bg: 0 0% 10% / 0.68;
+  --glass-nav-bg: 170 18% 11% / 0.96;
   --glass-nav-highlight: 0 0% 100% / 0.1;
   --glass-nav-shadow: 0 12px 26px -14px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
 

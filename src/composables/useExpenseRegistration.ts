@@ -1,4 +1,4 @@
-import { ref, computed, type Ref } from 'vue'
+import { ref, computed, watch, type Ref } from 'vue'
 import { usePlansQuery, usePlanItemsQuery } from 'src/queries/plans'
 import { useCategoriesQuery } from 'src/queries/categories'
 import {
@@ -38,7 +38,7 @@ export type ExpenseSuggestion = {
   amount: number
   currency: string
   categoryId: string
-  planItemId: string
+  planItemId: string | null
 }
 
 export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undefined>) {
@@ -70,6 +70,18 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     ),
   )
   const selectedPlanItems = ref<PlanItem[]>([])
+  const pendingItemId = ref<string | null>(null)
+  watch([planItems, isLoadingPlanItems, pendingItemId], ([available, loading, id]) => {
+    if (loading) return
+    if (id) {
+      const match = available.find((item) => item.id === id && item.plan_id === form.value.planId)
+      selectedPlanItems.value = match ? [match] : []
+      pendingItemId.value = null
+    } else if (selectedPlanItems.value.length) {
+      const selected = new Set(selectedPlanItems.value.map((item) => item.id))
+      selectedPlanItems.value = available.filter((item) => selected.has(item.id))
+    }
+  })
   const lastExpenseCurrency = computed(() => lastExpenseQuery.data.value?.original_currency ?? null)
   const getTodayExpenseDate = () => formatDateInput(new Date())
 
@@ -158,7 +170,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
 
   const expenseSuggestions = computed((): ExpenseSuggestion[] => {
     const planCurrency = selectedPlan.value?.currency || 'EUR'
-    return planItems.value.map((item) => ({
+    const suggestions: ExpenseSuggestion[] = planItems.value.map((item) => ({
       key: `plan-item:${item.id}`,
       name: item.name,
       amount: item.amount,
@@ -166,6 +178,26 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
       categoryId: item.category_id,
       planItemId: item.id,
     }))
+    const last = lastExpenseQuery.data.value
+    if (
+      last &&
+      last.plan_id === form.value.planId &&
+      last.name &&
+      last.category_id &&
+      !last.plan_item_id &&
+      last.amount > 0 &&
+      !suggestions.some((item) => item.name === last.name)
+    ) {
+      suggestions.push({
+        key: `recent:${last.id}`,
+        name: last.name,
+        amount: last.amount,
+        currency: planCurrency,
+        categoryId: last.category_id,
+        planItemId: null,
+      })
+    }
+    return suggestions
   })
 
   const hasNoPlans = computed(() => !isLoadingPlans.value && plansForExpenses.value.length === 0)
@@ -196,9 +228,6 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
 
   const getSubmitButtonLabel = computed(() => {
     if (currentMode.value === 'quick-select') {
-      if (quickSelectPhase.value === 'selection') {
-        return 'Continue'
-      }
       const count = selectedPlanItems.value.length
       return count > 0 ? `Add ${count} expense${count !== 1 ? 's' : ''}` : 'Add expenses'
     }
@@ -207,9 +236,6 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
 
   const canSubmit = computed(() => {
     if (currentMode.value === 'quick-select') {
-      if (quickSelectPhase.value === 'selection') {
-        return selectedPlanItems.value.length > 0
-      }
       return selectedPlanItems.value.length > 0
     }
     return (
@@ -252,12 +278,10 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
       quickSelectPhase.value = 'selection'
       return
     }
-    selectedPlanItems.value = []
     currentMode.value = 'custom-entry'
   }
 
   function openPlanItems() {
-    selectedPlanItems.value = []
     quickSelectPhase.value = 'selection'
     currentMode.value = 'quick-select'
   }
@@ -294,6 +318,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
   }
 
   function resetForm() {
+    pendingItemId.value = null
     form.value = {
       planId: null,
       categoryId: null,
@@ -317,8 +342,7 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     }
 
     try {
-      const expenseDate = getTodayExpenseDate()
-      form.value.expenseDate = expenseDate
+      const expenseDate = form.value.expenseDate || getTodayExpenseDate()
 
       const expensesForCreate = selectedPlanItems.value.map((item) => ({
         plan_id: item.plan_id,
@@ -390,12 +414,16 @@ export function useExpenseRegistration(defaultPlanId?: Ref<string | null | undef
     }
   }
 
-  function initialize(autoSelectRecentPlan: boolean) {
+  function initialize(autoSelectRecentPlan: boolean, defaultItemId?: string | null) {
     resetForm()
 
     if (defaultPlanId?.value) {
       form.value.planId = defaultPlanId.value
       activeSummaryPlanId.value = defaultPlanId.value
+      if (defaultItemId) {
+        openPlanItems()
+        pendingItemId.value = defaultItemId
+      }
       form.value.currency = defaultExpenseCurrency.value
     } else if (autoSelectRecentPlan && mostRecentlyUsedPlan.value) {
       form.value.planId = mostRecentlyUsedPlan.value.id

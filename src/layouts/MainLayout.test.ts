@@ -14,6 +14,7 @@ installQuasarPlugin()
 const mockRouterPush = vi.fn()
 const mockRouterReplace = vi.fn(() => Promise.resolve())
 const mockRouter = { push: mockRouterPush, replace: mockRouterReplace }
+const mockPath = ref('/templates')
 const mockRouteQuery = ref<Record<string, string>>({})
 
 vi.mock('vue-router', () => ({
@@ -21,7 +22,9 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({
     fullPath: '/templates',
     params: {},
-    path: '/templates',
+    get path() {
+      return mockPath.value
+    },
     get query() {
       return mockRouteQuery.value
     },
@@ -137,6 +140,7 @@ const renderMainLayout = (props: MainLayoutProps = {}, authLoading = false) => {
       plugins: [pinia],
       stubs: {
         'router-view': true,
+        DashboardHeader: true,
         PrivacyModeToggle: true,
         ExpenseDeleteDialog: true,
         NavigationDrawer: {
@@ -173,6 +177,7 @@ const renderMainLayout = (props: MainLayoutProps = {}, authLoading = false) => {
 
 beforeEach(() => {
   Screen.setDebounce(0)
+  mockPath.value = '/templates'
   setScreenWidth(1280)
   vi.clearAllMocks()
   mockIsInstallable.value = false
@@ -217,6 +222,19 @@ it('should show a non-blocking content skeleton while the profile is loading', (
   expect(wrapper.findComponent({ name: 'router-view' }).exists()).toBe(false)
   expect(wrapper.find('header').exists()).toBe(true)
 })
+
+it.each([320, 390, 768, 1024, 1440])(
+  'keeps home actions in the correct header at %ipx',
+  (width) => {
+    mockPath.value = '/'
+    setScreenWidth(width)
+    const wrapper = renderMainLayout()
+    expect(wrapper.find('dashboard-header-stub').exists()).toBe(width < 1024)
+    expect(wrapper.find('[data-testid="mobile-bottom-navigation"]').exists()).toBe(width < 1024)
+    expect(wrapper.find('[aria-label="Settings"]').exists()).toBe(false)
+    wrapper.unmount()
+  },
+)
 
 it('should load expense dialog only after the mobile expense action is triggered', async () => {
   setScreenWidth(600)

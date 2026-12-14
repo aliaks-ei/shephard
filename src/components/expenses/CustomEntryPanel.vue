@@ -1,182 +1,184 @@
 <template>
   <div class="custom-entry column no-wrap">
-    <div class="custom-entry__fields q-px-md q-pb-sm">
-      <ExpenseAmountCurrencyFields
-        ref="amountFieldRef"
-        :display-amount="displayAmount"
-        :amount-text="amountText"
-        :amount-rules="amountRules"
-        :currency-symbol="currencySymbol"
-        :keypad="useKeypad"
-        :keypad-active="isKeypadActive"
-        :disable="loading ?? false"
-        :should-show-conversion="shouldShowConversion"
-        :is-converting="isConverting"
-        :has-conversion-error="hasConversionError"
-        :conversion-error="conversionError ?? ''"
-        :conversion-result="conversionResult"
-        :converted-amount-display="convertedAmountDisplay"
-        :autofocus="!useKeypad"
-        @update:amount="handleUpdateAmount"
-        @activate="activateKeypad"
-        @key="handleKeypadKey"
-      />
+    <div class="custom-entry__scroll col min-h-0 overflow-auto">
+      <div class="custom-entry__fields q-px-md q-pb-sm">
+        <ExpenseAmountCurrencyFields
+          ref="amountFieldRef"
+          :display-amount="displayAmount"
+          :amount-text="amountText"
+          :amount-rules="amountRules"
+          :currency-symbol="currencySymbol"
+          :keypad="useKeypad"
+          :keypad-active="isKeypadActive"
+          :disable="loading ?? false"
+          :should-show-conversion="shouldShowConversion"
+          :is-converting="isConverting"
+          :has-conversion-error="hasConversionError"
+          :conversion-error="conversionError ?? ''"
+          :conversion-result="conversionResult"
+          :converted-amount-display="convertedAmountDisplay"
+          :autofocus="!useKeypad"
+          @update:amount="handleUpdateAmount"
+          @activate="activateKeypad"
+          @key="handleKeypadKey"
+        />
 
-      <label
-        class="block q-mt-sm"
-        for="expense-name-input"
-      >
-        <span class="sr-only">What was it?</span>
-        <q-input
+        <label
+          class="block q-mt-sm"
           for="expense-name-input"
-          :model-value="name"
-          placeholder="What was it?"
-          outlined
-          no-error-icon
-          inputmode="text"
-          enterkeyhint="done"
-          autocomplete="off"
-          :rules="nameRules"
-          :disable="loading ?? false"
-          hide-bottom-space
-          class="custom-entry__name"
-          @update:model-value="handleUpdateName"
-          @focus="isTypingName = true"
-          @blur="isTypingName = false"
         >
-          <template #append>
-            <q-btn
-              flat
-              round
-              dense
-              icon="eva-camera-outline"
-              aria-label="Scan receipt"
-              aria-controls="receipt-photo-panel"
-              :aria-expanded="String(isReceiptOpen)"
-              :color="isReceiptOpen ? 'primary' : undefined"
-              :disable="loading ?? false"
-              class="custom-entry__scan"
-              @click="toggleReceipt"
-            />
-          </template>
-        </q-input>
-      </label>
+          <span class="sr-only">What was it?</span>
+          <q-input
+            for="expense-name-input"
+            :model-value="name"
+            placeholder="What was it?"
+            outlined
+            no-error-icon
+            inputmode="text"
+            enterkeyhint="done"
+            autocomplete="off"
+            :rules="nameRules"
+            :disable="loading ?? false"
+            hide-bottom-space
+            class="custom-entry__name"
+            @update:model-value="handleUpdateName"
+            @focus="isTypingName = true"
+            @blur="isTypingName = false"
+          >
+            <template #append>
+              <q-btn
+                flat
+                round
+                dense
+                icon="eva-camera-outline"
+                aria-label="Scan receipt"
+                aria-controls="receipt-photo-panel"
+                :aria-expanded="String(isReceiptOpen)"
+                :color="isReceiptOpen ? 'primary' : undefined"
+                :disable="loading ?? false"
+                class="custom-entry__scan"
+                @click="toggleReceipt"
+              />
+            </template>
+          </q-input>
+        </label>
 
-      <ExpensePhotoAnalysisSection
-        ref="photoAnalysisSectionRef"
-        v-model:open="isReceiptOpen"
-        :plan-id="planId"
-        :selected-plan-currency="selectedPlan?.currency ?? null"
-        :default-category-id="defaultCategoryId ?? null"
-        @analysis-applied="handlePhotoAnalysisApplied"
-      />
+        <ExpensePhotoAnalysisSection
+          ref="photoAnalysisSectionRef"
+          v-model:open="isReceiptOpen"
+          :plan-id="planId"
+          :selected-plan-currency="selectedPlan?.currency ?? null"
+          :default-category-id="defaultCategoryId ?? null"
+          @analysis-applied="handlePhotoAnalysisApplied"
+        />
 
-      <ExpenseFieldChips
-        class="q-mt-sm"
-        :category-id="categoryId"
-        :category-options="categoryOptions"
-        :category-status="categoryStatus"
-        :category-empty-label="categoryEmptyLabel"
-        :category-disable="!selectedPlan || isLoadingCategories || (loading ?? false)"
-        :category-readonly="!!defaultCategoryId"
-        :plan-id="planId"
-        :plan-options="planOptions"
-        :plan-display-value="planDisplayValue"
-        :plan-readonly="readonly ?? false"
-        :plan-currency="planCurrency"
-        :currency="selectedCurrency"
-        :currency-options="currencyOptions"
-        :expense-date="expenseDate ?? ''"
-        :disable="loading ?? false"
-        @update:category-id="handleUpdateCategoryId"
-        @update:plan-id="handlePlanSelected"
-        @update:currency="selectedCurrency = $event"
-        @update:expense-date="emit('update:expenseDate', $event)"
-      />
-
-      <BudgetImpactCard
-        v-if="!loading && categoryId && selectedCategoryOption"
-        class="q-mt-md"
-        :category-id="categoryId"
-        :amount="effectiveAmount"
-        :currency="(selectedPlan?.currency as CurrencyCode) ?? null"
-        :category-option="selectedCategoryOption ?? null"
-      />
-    </div>
-
-    <section
-      v-if="planSuggestions.length"
-      class="custom-entry__plan column no-wrap q-px-md q-pt-sm"
-      aria-labelledby="custom-entry-plan-title"
-    >
-      <div class="custom-entry__plan-header row items-center no-wrap">
-        <h2
-          id="custom-entry-plan-title"
-          class="custom-entry__plan-title"
-        >
-          Planned
-        </h2>
-        <span class="custom-entry__plan-count text-muted q-ml-sm">{{ planCountLabel }}</span>
-        <q-space />
-        <q-btn
-          no-caps
-          flat
-          dense
-          color="primary"
-          label="Pick several"
-          class="custom-entry__all-items"
+        <ExpenseFieldChips
+          class="q-mt-sm"
+          :category-id="categoryId"
+          :category-options="categoryOptions"
+          :category-status="categoryStatus"
+          :category-empty-label="categoryEmptyLabel"
+          :category-disable="!selectedPlan || isLoadingCategories || (loading ?? false)"
+          :category-readonly="!!defaultCategoryId"
+          :plan-id="planId"
+          :plan-options="planOptions"
+          :plan-display-value="planDisplayValue"
+          :plan-readonly="readonly ?? false"
+          :plan-currency="planCurrency"
+          :currency="selectedCurrency"
+          :currency-options="currencyOptions"
+          :expense-date="expenseDate ?? ''"
           :disable="loading ?? false"
-          @click="emit('open-plan-items')"
+          @update:category-id="handleUpdateCategoryId"
+          @update:plan-id="handlePlanSelected"
+          @update:currency="selectedCurrency = $event"
+          @update:expense-date="emit('update:expenseDate', $event)"
+        />
+
+        <BudgetImpactCard
+          v-if="!loading && categoryId && selectedCategoryOption"
+          class="q-mt-md"
+          :category-id="categoryId"
+          :amount="effectiveAmount"
+          :currency="(selectedPlan?.currency as CurrencyCode) ?? null"
+          :category-option="selectedCategoryOption ?? null"
         />
       </div>
 
-      <div class="custom-entry__plan-list">
-        <button
-          v-for="suggestion in visibleSuggestions"
-          :key="suggestion.key"
-          type="button"
-          class="custom-entry__plan-item"
-          :class="{
-            'custom-entry__plan-item--selected': suggestion.key === selectedSuggestionKey,
-          }"
-          :aria-pressed="suggestion.key === selectedSuggestionKey"
-          :disabled="loading ?? false"
-          @click="handleSuggestionClick(suggestion)"
-        >
-          <span
-            v-if="suggestion.key === selectedSuggestionKey"
-            class="custom-entry__plan-check"
-            aria-hidden="true"
+      <section
+        v-if="planSuggestions.length"
+        class="custom-entry__plan column no-wrap q-px-md q-pt-sm"
+        aria-labelledby="custom-entry-plan-title"
+      >
+        <div class="custom-entry__plan-header row items-center no-wrap">
+          <h2
+            id="custom-entry-plan-title"
+            class="custom-entry__plan-title"
           >
-            <q-icon
-              name="eva-checkmark-outline"
-              size="20px"
-            />
-          </span>
-          <CategoryIcon
-            v-else
-            :color="categoryFor(suggestion)?.color ?? 'grey'"
-            :icon="categoryFor(suggestion)?.icon ?? 'eva-pricetags-outline'"
+            {{ hasRecent ? 'Suggestions' : 'Planned' }}
+          </h2>
+          <span class="custom-entry__plan-count text-muted q-ml-sm">{{ planCountLabel }}</span>
+          <q-space />
+          <q-btn
+            no-caps
+            flat
+            dense
+            color="primary"
+            v-if="hasFixed"
+            label="Pick several"
+            class="custom-entry__all-items"
+            :disable="loading ?? false"
+            @click="emit('open-plan-items')"
           />
-          <span class="custom-entry__plan-text">
-            <span class="custom-entry__plan-name ellipsis">{{ suggestion.name }}</span>
-            <span class="custom-entry__plan-category text-muted ellipsis">
-              {{ categoryFor(suggestion)?.label }}
-            </span>
-          </span>
-          <span class="custom-entry__plan-amount text-amount">
-            {{ suggestionAmountLabel(suggestion) }}
-          </span>
-        </button>
-        <p
-          v-if="!visibleSuggestions.length"
-          class="custom-entry__plan-empty text-muted"
-        >
-          No planned item matches “{{ name.trim() }}”. It will be saved as a new expense.
-        </p>
-      </div>
-    </section>
+        </div>
 
+        <div class="custom-entry__plan-list">
+          <button
+            v-for="suggestion in visibleSuggestions"
+            :key="suggestion.key"
+            type="button"
+            class="custom-entry__plan-item"
+            :class="{
+              'custom-entry__plan-item--selected': suggestion.key === selectedSuggestionKey,
+            }"
+            :aria-pressed="suggestion.key === selectedSuggestionKey"
+            :disabled="loading ?? false"
+            @click="handleSuggestionClick(suggestion)"
+          >
+            <span
+              v-if="suggestion.key === selectedSuggestionKey"
+              class="custom-entry__plan-check"
+              aria-hidden="true"
+            >
+              <q-icon
+                name="eva-checkmark-outline"
+                size="20px"
+              />
+            </span>
+            <CategoryIcon
+              v-else
+              :color="categoryFor(suggestion)?.color ?? 'grey'"
+              :icon="categoryFor(suggestion)?.icon ?? 'eva-pricetags-outline'"
+            />
+            <span class="custom-entry__plan-text">
+              <span class="custom-entry__plan-name ellipsis">{{ suggestion.name }}</span>
+              <span class="custom-entry__plan-category text-muted ellipsis">
+                {{ categoryFor(suggestion)?.label }}
+              </span>
+            </span>
+            <span class="custom-entry__plan-amount text-amount">
+              {{ suggestionAmountLabel(suggestion) }}
+            </span>
+          </button>
+          <p
+            v-if="!visibleSuggestions.length"
+            class="custom-entry__plan-empty text-muted"
+          >
+            No planned item matches “{{ name.trim() }}”. It will be saved as a new expense.
+          </p>
+        </div>
+      </section>
+    </div>
     <div class="custom-entry__bottom col-auto q-px-md q-pt-sm">
       <AmountKeypad
         v-if="isKeypadActive"
@@ -423,10 +425,14 @@ const visibleSuggestions = computed(() => {
   )
 })
 
+const hasFixed = computed(() => planSuggestions.value.some((item) => item.planItemId))
+const hasRecent = computed(() => planSuggestions.value.some((item) => !item.planItemId))
 const planCountLabel = computed(() =>
   props.name.trim()
     ? `${visibleSuggestions.value.length} of ${planSuggestions.value.length}`
-    : `${planSuggestions.value.length} unpaid`,
+    : hasRecent.value
+      ? ''
+      : `${planSuggestions.value.length} unpaid`,
 )
 
 function categoryFor(suggestion: ExpenseSuggestion) {
@@ -607,7 +613,6 @@ defineExpose({
   white-space: nowrap;
 }
 
-// min-width 0 down the chain, so the sideways chip row scrolls instead of widening the sheet
 .custom-entry {
   width: 100%;
   min-width: 0;
@@ -620,33 +625,23 @@ defineExpose({
   min-width: 0;
 }
 
-.custom-entry__fields {
-  flex: 0 1 auto;
-  min-height: 0;
+.custom-entry__scroll {
   overflow-x: hidden;
-  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-
 .custom-entry__name :deep(.q-field__control) {
   border-radius: var(--radius-field);
   background: hsl(var(--card));
 }
 
 .custom-entry__scan {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .custom-entry__all-items {
   min-height: 36px;
   font-size: 13px;
-}
-
-// The plan list takes the free space between the fields and the keypad and scrolls on its own
-.custom-entry__plan {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 132px;
 }
 
 .custom-entry__plan-header {
@@ -668,13 +663,9 @@ defineExpose({
 }
 
 .custom-entry__plan-list {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-xl);
   background: hsl(var(--card));
-  overscroll-behavior: contain;
 }
 
 .custom-entry__plan-item {

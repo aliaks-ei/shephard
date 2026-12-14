@@ -22,6 +22,7 @@
         >
           <PlanItemSelector
             :plan-items="planItems"
+            :selected-items="selectedPlanItems"
             :currency="(selectedPlan.currency as CurrencyCode) || 'USD'"
             :is-loading="isLoadingPlanItems ?? false"
             :selected-category-id="selectedCategoryId || null"
@@ -43,7 +44,7 @@
               class="q-mr-sm"
               size="20px"
             />
-            <h2 class="text-h6 q-my-none">Review & Finalize</h2>
+            <h2 class="text-h6 q-my-none">Review expenses</h2>
           </div>
 
           <!-- Selected plan Info -->

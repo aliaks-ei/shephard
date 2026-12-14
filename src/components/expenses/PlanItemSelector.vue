@@ -1,5 +1,17 @@
 <template>
   <div>
+    <q-input
+      v-if="planItems.length && !isLoading"
+      v-model="search"
+      outlined
+      dense
+      clearable
+      placeholder="Search unpaid items"
+      aria-label="Search unpaid items"
+      class="q-mb-md"
+    >
+      <template #prepend><q-icon name="eva-search-outline" /></template>
+    </q-input>
     <div
       v-if="isLoading"
       class="q-gutter-sm"
@@ -80,7 +92,7 @@
             size="sm"
           />
         </template>
-        No items available in this plan for expense registration.
+        {{ search ? 'No matching fixed items.' : 'No unpaid fixed items in this plan.' }}
       </q-banner>
     </div>
 
@@ -139,7 +151,7 @@
                 v-for="item in group.availableItems"
                 :key="item.id"
                 clickable
-                class="q-pa-sm"
+                class="q-py-sm q-px-xs"
                 @click="toggleItemSelection(item)"
               >
                 <q-item-section
@@ -147,6 +159,7 @@
                   avatar
                 >
                   <q-checkbox
+                    :aria-label="item.name"
                     :model-value="isItemSelected(item.id)"
                     color="primary"
                     dense
@@ -156,7 +169,9 @@
 
                 <q-item-section>
                   <q-item-label>{{ item.name }}</q-item-label>
-                  <q-item-label caption>
+                </q-item-section>
+                <q-item-section side>
+                  <q-item-label class="text-amount text-weight-bold">
                     {{ format(item.amount, currency) }}
                   </q-item-label>
                 </q-item-section>
@@ -192,6 +207,7 @@ const props = defineProps<{
   currency: CurrencyCode
   isLoading?: boolean
   selectedCategoryId?: string | null
+  selectedItems?: PlanItem[]
 }>()
 
 const { format } = useMoneyFormat()
@@ -203,7 +219,11 @@ const emit = defineEmits<{
 
 const { getCategoryById } = useCategoryHelpers()
 
-const selectedItemIds = ref<Set<string>>(new Set())
+const search = ref<string | null>('')
+const localSelection = ref(new Set<string>())
+const selectedItemIds = computed(() =>
+  props.selectedItems ? new Set(props.selectedItems.map((item) => item.id)) : localSelection.value,
+)
 
 const categoryGroups = computed((): CategoryGroup[] => {
   const groups = new Map<string, CategoryGroup>()
@@ -227,6 +247,17 @@ const categoryGroups = computed((): CategoryGroup[] => {
     group.availableItems.push(item)
   }
 
+  const term = search.value?.trim().toLowerCase()
+  if (term) {
+    for (const group of groups.values()) {
+      group.availableItems = group.availableItems.filter(
+        (item) =>
+          item.name.toLowerCase().includes(term) || group.categoryName.toLowerCase().includes(term),
+      )
+      if (!group.availableItems.length) groups.delete(group.categoryId)
+    }
+  }
+
   // Update selected counts
   for (const group of groups.values()) {
     group.selectedCount = group.availableItems.filter((item) =>
@@ -244,10 +275,6 @@ const categoryGroups = computed((): CategoryGroup[] => {
   })
 })
 
-const selectedItems = computed(() =>
-  props.planItems.filter((item) => selectedItemIds.value.has(item.id)),
-)
-
 function isItemSelected(itemId: string): boolean {
   return selectedItemIds.value.has(itemId)
 }
@@ -255,32 +282,28 @@ function isItemSelected(itemId: string): boolean {
 function toggleItemSelection(item: PlanItem, value?: boolean) {
   const shouldSelect = value !== undefined ? value : !selectedItemIds.value.has(item.id)
 
-  if (shouldSelect) {
-    selectedItemIds.value.add(item.id)
-  } else {
-    selectedItemIds.value.delete(item.id)
-  }
-
-  emitSelectionChanged()
+  const next = new Set(selectedItemIds.value)
+  if (shouldSelect) next.add(item.id)
+  else next.delete(item.id)
+  emitSelectionChanged(next)
 }
 
-function emitSelectionChanged() {
-  const items = selectedItems.value
+function emitSelectionChanged(ids: Set<string>) {
+  localSelection.value = ids
+  const items = props.planItems.filter((item) => ids.has(item.id))
   emit('selection-changed', items)
-  if (items.length > 0) {
-    emit('item-selected', items)
-  }
+  if (items.length > 0) emit('item-selected', items)
 }
 
-// Expose methods to manage selection
 defineExpose({
   clearSelection: () => {
-    selectedItemIds.value.clear()
-    emitSelectionChanged()
+    search.value = ''
+    emitSelectionChanged(new Set())
   },
   deselectItem: (itemId: string) => {
-    selectedItemIds.value.delete(itemId)
-    emitSelectionChanged()
+    const next = new Set(selectedItemIds.value)
+    next.delete(itemId)
+    emitSelectionChanged(next)
   },
 })
 </script>

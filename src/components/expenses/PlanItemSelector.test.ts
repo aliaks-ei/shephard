@@ -47,6 +47,16 @@ describe('PlanItemSelector', () => {
     expect(wrapper.find('.q-skeleton').exists()).toBe(true)
   })
 
+  it('filters unpaid items without discarding the selection', async () => {
+    const wrapper = mount(PlanItemSelector, { props: defaultProps })
+    await wrapper.findAllComponents({ name: 'QCheckbox' })[0]!.vm.$emit('update:modelValue', true)
+    const input = wrapper.get('input[placeholder="Search unpaid items"]')
+    await input.setValue('Gas')
+    expect(wrapper.text()).not.toContain('Milk')
+    await input.setValue('')
+    expect(wrapper.text()).toContain('1 selected')
+  })
+
   it('should display empty state when no plan items available', () => {
     const wrapper = mount(PlanItemSelector, {
       props: {
@@ -55,7 +65,7 @@ describe('PlanItemSelector', () => {
       },
     })
 
-    expect(wrapper.text()).toContain('No items available in this plan for expense registration')
+    expect(wrapper.text()).toContain('No unpaid fixed items in this plan')
   })
 
   it('should group items by category with counts, amounts and a checkbox per item', () => {
